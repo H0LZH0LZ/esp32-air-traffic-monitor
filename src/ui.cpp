@@ -463,12 +463,13 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
     txt(kSmall, xl, route_y - 4, msg, kTextDim);
   }
 
-  g->drawFastHLine(x0 + 3, 83, w - 6, kDivider);
+  // Divider on the same row as the radar's horizontal line (kRadarCy).
+  g->drawFastHLine(x0 + 3, cfg::kRadarCy, w - 6, kDivider);
 
   // Data grid: 2 columns x 3 rows.
   const int16_t col_w = (w - 8) / 2;
   const int16_t c1 = xl, c2 = xl + col_w + 2;
-  int16_t y = 87;
+  int16_t y = cfg::kRadarCy + 3;
 
   fmtAltitude(a, f.units, buf, sizeof(buf), &unit);
   drawCell(c1, y, col_w, "HÖHE", buf, unit, kText);

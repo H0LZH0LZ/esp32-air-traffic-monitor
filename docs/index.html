@@ -1424,8 +1424,8 @@ onLang.push(thLang);
     } else {
       small(); txt(p.cs ? T('Route unbekannt', 'Route unknown') : T('kein Rufzeichen', 'no callsign'), xl, 62, C.dim);
     }
-    ctx.fillStyle = C.divider; ctx.fillRect(x0 + 3, 83, w - 6, 1);
-    var cw = Math.floor((w - 8) / 2), c1 = xl, c2 = xl + cw + 2, y = 87;
+    ctx.fillStyle = C.divider; ctx.fillRect(x0 + 3, CY, w - 6, 1);
+    var cw = Math.floor((w - 8) / 2), c1 = xl, c2 = xl + cw + 2, y = CY + 3;   // Trennlinie auf Höhe der Radar-Querlinie
     var altLbl = T('HÖHE', 'ALT');
     cell(c1, y, cw, altLbl, String(Math.round(p.alt * 0.3048)), 'm');
     if (Math.abs(p.vr) > 250) {
