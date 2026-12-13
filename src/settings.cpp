@@ -31,6 +31,9 @@ void load() {
   s_settings.theme = theme <= 2 ? static_cast<Theme>(theme) : Theme::Dark;
   s_settings.motion = p.getUChar("motion", 1) == 0 ? Motion::Radar : Motion::Smooth;
   p.getString("fr24key", s_settings.fr24_key, sizeof(s_settings.fr24_key));
+  p.getString("aplkey", s_settings.apl_key, sizeof(s_settings.apl_key));
+  p.getString("oskyid", s_settings.osky_id, sizeof(s_settings.osky_id));
+  p.getString("oskysec", s_settings.osky_secret, sizeof(s_settings.osky_secret));
   s_settings.fr24_poll_s = p.getUShort("fr24poll", cfg::kFr24DefaultPollS);
   if (s_settings.fr24_poll_s < cfg::kFr24MinPollS) s_settings.fr24_poll_s = cfg::kFr24MinPollS;
   p.end();
@@ -53,6 +56,9 @@ void save() {
   p.putUChar("theme", static_cast<uint8_t>(s_settings.theme));
   p.putUChar("motion", static_cast<uint8_t>(s_settings.motion));
   p.putString("fr24key", s_settings.fr24_key);
+  p.putString("aplkey", s_settings.apl_key);
+  p.putString("oskyid", s_settings.osky_id);
+  p.putString("oskysec", s_settings.osky_secret);
   p.putUShort("fr24poll", s_settings.fr24_poll_s);
   p.end();
 }

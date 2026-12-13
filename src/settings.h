@@ -16,8 +16,12 @@ struct Settings {
   Lang lang = Lang::De;         // display and portal language
   Theme theme = Theme::Dark;    // colour scheme
   Motion motion = Motion::Smooth;  // how aircraft move on the scope
-  char fr24_key[512] = "";      // Flightradar24 API token; empty = use adsb.fi
-  uint16_t fr24_poll_s = cfg::kFr24DefaultPollS;  // seconds between Flightradar24 queries
+  // Access data of optional services (empty = not used). Never shown in the portal.
+  char fr24_key[512] = "";      // Flightradar24 API token
+  char apl_key[128] = "";       // airplanes.live API key
+  char osky_id[128] = "";       // OpenSky API client ID
+  char osky_secret[128] = "";   // OpenSky API client secret
+  uint16_t fr24_poll_s = cfg::kFr24DefaultPollS;  // seconds between queries of these services
 };
 
 namespace settings {

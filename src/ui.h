@@ -38,10 +38,11 @@ struct Frame {
   bool has_data = false;
   uint32_t data_age_ms = 0;
   int http_error = 0;    // last HTTP status when polling fails, 0 = ok
-  bool fr24 = false;       // Flightradar24 token configured
+
   const char* source_tag = nullptr;  // shown bottom right when not adsb.fi ("FR24", "adsb.lol", ...)
   uint32_t stale_after_ms = 30000;   // data older than this is flagged
-  int fr24_error = 0;      // last FR24 error (adsb.fi is used meanwhile)
+  const char* key_error_tag = nullptr;  // service with access data that fails ("FR24", "APL", "OSKY")
+  int key_error = 0;                    // its HTTP error; the next sources are used meanwhile
 };
 
 void drawFrame(Arduino_Canvas* g, const Frame& f);

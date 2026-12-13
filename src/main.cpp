@@ -161,7 +161,13 @@ void pushQuery() {
   const Settings& s = settings::get();
   // Fetch a bit beyond the outer ring so traffic shows up on the rim before entering.
   feed::setQuery(s.lat, s.lon, currentRangeKm() * 1.5f + 2.0f, s.alt_floor_ft);
-  feed::setFr24(s.fr24_key, s.fr24_poll_s * 1000UL);
+  feed::Credentials c;
+  c.fr24_token = s.fr24_key;
+  c.apl_key = s.apl_key;
+  c.osky_id = s.osky_id;
+  c.osky_secret = s.osky_secret;
+  c.poll_ms = s.fr24_poll_s * 1000UL;
+  feed::setCredentials(c);
 }
 
 // ---------------------------------------------------------------------------
@@ -305,16 +311,50 @@ const String kPortalApLine = String("*") + cfg::kPortalApName;
 // Text fields. WiFiManager keeps pointers to labels and HTML, so all texts
 // live in buffers that are rewritten when the language changes.
 char g_lat_buf[16], g_lon_buf[16], g_bright_buf[6], g_floor_buf[8], g_fr24poll_buf[6];
-char g_lbl_lat[40], g_lbl_lon[40], g_lbl_bright[48], g_lbl_floor[80], g_lbl_fr24[160],
-    g_lbl_fr24poll[96];
-char g_html_hdr[200], g_html_fr24[360];
+char g_lbl_lat[40], g_lbl_lon[40], g_lbl_bright[48], g_lbl_floor[80], g_lbl_fr24poll[120];
+char g_html_hdr[200], g_html_keys[700];
 WiFiManagerParameter g_hdr(g_html_hdr);
-WiFiManagerParameter g_fr24_hdr(g_html_fr24);
+WiFiManagerParameter g_keys_hdr(g_html_keys);
+
+/**
+ * Password field for access data. The stored value is never sent back to the
+ * browser: empty = keep, "-" = delete, anything else = replace.
+ */
+struct Secret {
+  const char* id;
+  char* store;
+  size_t size;
+  char label[200] = "";
+  WiFiManagerParameter* param = nullptr;
+
+  void create(const char* field_id, char* dst, size_t dst_size) {
+    id = field_id;
+    store = dst;
+    size = dst_size;
+    param = new WiFiManagerParameter(id, label, "", size - 1, "type='password' autocomplete='off'");
+  }
+  void set(const char* name) {
+    snprintf(label, sizeof(label), "%s (%s)", name,
+             store[0] ? ui::tr("gespeichert; leer = behalten, - = l&ouml;schen",
+                               "stored; empty = keep, - = delete")
+                      : ui::tr("keiner", "none"));
+    if (param != nullptr) param->setValue("", size - 1);
+  }
+  void save() {
+    String v = param->getValue();
+    v.trim();
+    if (v == "-") {
+      store[0] = '\0';
+    } else if (v.length() > 0) {
+      snprintf(store, size, "%s", v.c_str());
+    }
+  }
+};
+Secret g_fr24, g_apl, g_osky_id, g_osky_sec;
 WiFiManagerParameter* g_p_lat = nullptr;
 WiFiManagerParameter* g_p_lon = nullptr;
 WiFiManagerParameter* g_p_bright = nullptr;
 WiFiManagerParameter* g_p_floor = nullptr;
-WiFiManagerParameter* g_p_fr24 = nullptr;
 WiFiManagerParameter* g_p_fr24poll = nullptr;
 
 /**
@@ -366,13 +406,16 @@ void fillPortal() {
   snprintf(g_html_hdr, sizeof(g_html_hdr), "<h3>Air Traffic Monitor</h3><p>%s</p>",
            ui::tr("Position in Dezimalgrad, z.&nbsp;B. 50.0379 / 8.5622",
                   "Position in decimal degrees, e.g. 50.0379 / 8.5622"));
-  snprintf(g_html_fr24, sizeof(g_html_fr24), "<h3>Flightradar24 (optional)</h3><p>%s</p>",
-           ui::tr("Mit einem API-Token von fr24api.flightradar24.com kommen die Daten von "
-                  "Flightradar24 statt von adsb.fi. Jede Abfrage verbraucht Credits deines "
-                  "FR24-Tarifs.",
-                  "With an API token from fr24api.flightradar24.com the data comes from "
-                  "Flightradar24 instead of adsb.fi. Every request uses credits of your FR24 "
-                  "plan."));
+  snprintf(g_html_keys, sizeof(g_html_keys), "<h3>%s</h3><p>%s</p>",
+           ui::tr("Dienste mit Zugang (optional)", "Services with access (optional)"),
+           ui::tr("Ohne Eintrag kommen die Daten kostenlos von adsb.fi, adsb.lol oder OpenSky. "
+                  "Eingetragene Dienste werden zuerst gefragt, in dieser Reihenfolge: "
+                  "Flightradar24, airplanes.live, OpenSky-Konto. Zugangsdaten bleiben im "
+                  "Ger&auml;t und werden hier nie wieder angezeigt.",
+                  "Without entries the data comes for free from adsb.fi, adsb.lol or OpenSky. "
+                  "Services entered here are asked first, in this order: Flightradar24, "
+                  "airplanes.live, OpenSky account. Access data stays on the device and is "
+                  "never shown here again."));
   snprintf(g_lbl_lat, sizeof(g_lbl_lat), "%s", ui::tr("Breitengrad", "Latitude"));
   snprintf(g_lbl_lon, sizeof(g_lbl_lon), "%s", ui::tr("L&auml;ngengrad", "Longitude"));
   snprintf(g_lbl_bright, sizeof(g_lbl_bright), "%s",
@@ -380,15 +423,13 @@ void fillPortal() {
   snprintf(g_lbl_floor, sizeof(g_lbl_floor), "%s",
            ui::tr("Mindesth&ouml;he in ft (0 = alles, auch am Boden)",
                   "Minimum altitude in ft (0 = everything, incl. on the ground)"));
-  // The token itself is never sent back to the browser.
-  snprintf(g_lbl_fr24, sizeof(g_lbl_fr24), "%s",
-           s.fr24_key[0]
-               ? ui::tr("API-Token (gespeichert; leer lassen = unver&auml;ndert, - = l&ouml;schen)",
-                        "API token (stored; leave empty = keep, - = delete)")
-               : ui::tr("API-Token (keiner, adsb.fi aktiv)", "API token (none, adsb.fi active)"));
+  g_fr24.set(ui::tr("Flightradar24: API-Token", "Flightradar24: API token"));
+  g_apl.set(ui::tr("airplanes.live: API-Schl&uuml;ssel", "airplanes.live: API key"));
+  g_osky_id.set(ui::tr("OpenSky: Client-ID", "OpenSky: client ID"));
+  g_osky_sec.set(ui::tr("OpenSky: Client-Secret", "OpenSky: client secret"));
   snprintf(g_lbl_fr24poll, sizeof(g_lbl_fr24poll), "%s",
-           ui::tr("Abfrage alle &hellip; Sekunden (min. 5; seltener = weniger Credits)",
-                  "Request every &hellip; seconds (min. 5; less often = fewer credits)"));
+           ui::tr("Abfrage dieser Dienste alle &hellip; Sekunden (min. 5; OpenSky min. 20)",
+                  "Query these services every &hellip; seconds (min. 5; OpenSky min. 20)"));
 
   g_lang.set("Sprache / Language", s.lang == Lang::En ? 1 : 0, {"Deutsch", "English"});
   g_units.set(ui::tr("Einheiten", "Units"), s.units == Units::Aviation ? 1 : 0,
@@ -413,7 +454,6 @@ void fillPortal() {
     g_p_lon->setValue(g_lon_buf, 15);
     g_p_bright->setValue(g_bright_buf, 4);
     g_p_floor->setValue(g_floor_buf, 6);
-    g_p_fr24->setValue("", sizeof(s.fr24_key) - 1);
     g_p_fr24poll->setValue(g_fr24poll_buf, 5);
   }
 }
@@ -434,14 +474,7 @@ void saveParams() {
   s.auto_cycle = g_cycle.get() == 1;
   s.brightness = static_cast<uint8_t>(constrain(atoi(g_p_bright->getValue()), 10, 255));
   s.alt_floor_ft = constrain(atol(g_p_floor->getValue()), 0L, 60000L);
-  // Token: empty = keep, "-" = delete, otherwise replace.
-  String token = g_p_fr24->getValue();
-  token.trim();
-  if (token == "-") {
-    s.fr24_key[0] = '\0';
-  } else if (token.length() > 0) {
-    snprintf(s.fr24_key, sizeof(s.fr24_key), "%s", token.c_str());
-  }
+  for (Secret* k : {&g_fr24, &g_apl, &g_osky_id, &g_osky_sec}) k->save();
   s.fr24_poll_s = static_cast<uint16_t>(
       constrain(atoi(g_p_fr24poll->getValue()), static_cast<int>(cfg::kFr24MinPollS), 3600));
   settings::save();
@@ -463,14 +496,16 @@ void setupWifiManager() {
   g_cycle.create("cycle");
   g_theme.create("theme");
   g_motion.create("motion");
+  Settings& st = settings::get();
+  g_fr24.create("fr24key", st.fr24_key, sizeof(st.fr24_key));
+  g_apl.create("aplkey", st.apl_key, sizeof(st.apl_key));
+  g_osky_id.create("oskyid", st.osky_id, sizeof(st.osky_id));
+  g_osky_sec.create("oskysec", st.osky_secret, sizeof(st.osky_secret));
   fillPortal();
   g_p_lat = new WiFiManagerParameter("lat", g_lbl_lat, g_lat_buf, 15);
   g_p_lon = new WiFiManagerParameter("lon", g_lbl_lon, g_lon_buf, 15);
   g_p_bright = new WiFiManagerParameter("bright", g_lbl_bright, g_bright_buf, 4);
   g_p_floor = new WiFiManagerParameter("floor", g_lbl_floor, g_floor_buf, 6);
-  g_p_fr24 = new WiFiManagerParameter("fr24key", g_lbl_fr24, "",
-                                      sizeof(settings::get().fr24_key) - 1,
-                                      "type='password' autocomplete='off'");
   g_p_fr24poll = new WiFiManagerParameter("fr24poll", g_lbl_fr24poll, g_fr24poll_buf, 5);
 
   g_wm.addParameter(&g_hdr);
@@ -486,8 +521,8 @@ void setupWifiManager() {
   }
   g_wm.addParameter(g_p_bright);
   g_wm.addParameter(g_p_floor);
-  g_wm.addParameter(&g_fr24_hdr);
-  g_wm.addParameter(g_p_fr24);
+  g_wm.addParameter(&g_keys_hdr);
+  for (Secret* k : {&g_fr24, &g_apl, &g_osky_id, &g_osky_sec}) g_wm.addParameter(k->param);
   g_wm.addParameter(g_p_fr24poll);
 
   std::vector<const char*> menu = {"wifi", "param", "info", "sep", "restart", "exit"};
@@ -758,11 +793,11 @@ void render(uint32_t now) {
   f.has_data = st.last_ok_ms != 0;
   f.data_age_ms = f.has_data ? now - st.last_ok_ms : 0;
   f.http_error = st.fail_streak > 0 ? st.last_http_code : 0;
-  f.fr24 = st.fr24_enabled;
+  f.key_error_tag = st.key_error != 0 ? feed::sourceTag(st.key_error_source) : nullptr;
   f.source_tag = st.source == Source::AdsbFi ? nullptr : feed::sourceName(st.source);
   // slow sources (FR24, OpenSky) are not "stale" between two regular polls
   f.stale_after_ms = std::max(cfg::kStaleAfterMs, st.poll_interval_ms + 15000);
-  f.fr24_error = st.fr24_error;
+  f.key_error = st.key_error;
 
   const uint32_t t0 = micros();
   ui::drawFrame(g_canvas, f);

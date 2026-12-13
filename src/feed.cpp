@@ -27,6 +27,9 @@ namespace {
 
 constexpr char kAdsbBase[] = "https://opendata.adsb.fi/api/v3/lat/";
 constexpr char kLolBase[] = "https://api.adsb.lol/v2/point/";
+constexpr char kAplBase[] = "https://api.airplanes.live/v2/point/";
+constexpr char kOpenSkyTokenUrl[] =
+    "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token";
 constexpr char kOpenSkyBase[] = "https://opensky-network.org/api/states/all?";
 constexpr char kAdsbDbBase[] = "https://api.adsbdb.com/v0/callsign/";
 constexpr char kFr24Base[] =
@@ -105,8 +108,16 @@ struct Query {
 };
 Query s_query;
 
-String s_fr24_token;            // empty = free sources only
-uint32_t s_fr24_poll_ms = cfg::kFr24DefaultPollS * 1000UL;
+// Access data (empty = service not used); guarded by s_mutex.
+String s_fr24_token;
+String s_apl_key;
+String s_osky_id;
+String s_osky_secret;
+uint32_t s_key_poll_ms = cfg::kFr24DefaultPollS * 1000UL;
+
+// OpenSky OAuth2 access token (only touched by the feed task).
+String s_osky_token;
+uint32_t s_osky_token_until = 0;  // millis()
 
 /** Per-source failover state (index = Source value). */
 struct SourceState {
@@ -117,7 +128,25 @@ struct SourceState {
 SourceState s_src[kSourceCount];
 
 /** Order in which the sources are tried. */
-constexpr Source kOrder[] = {Source::Fr24, Source::AdsbFi, Source::AdsbLol, Source::OpenSky};
+constexpr Source kOrder[] = {Source::Fr24,   Source::AirplanesLive, Source::OpenSkyAcct,
+                             Source::AdsbFi, Source::AdsbLol,       Source::OpenSky};
+
+/** Copy of the access data for one poll round. */
+struct Keys {
+  String fr24, apl, osky_id, osky_secret;
+  uint32_t poll_ms;
+  bool has(Source s) const {
+    switch (s) {
+      case Source::Fr24: return fr24.length() > 0;
+      case Source::AirplanesLive: return apl.length() > 0;
+      case Source::OpenSkyAcct: return osky_id.length() > 0 && osky_secret.length() > 0;
+      default: return true;
+    }
+  }
+};
+bool isKeyed(Source s) {
+  return s == Source::Fr24 || s == Source::AirplanesLive || s == Source::OpenSkyAcct;
+}
 
 Aircraft* s_list = nullptr;  // published list (PSRAM)
 int s_count = 0;
@@ -174,23 +203,38 @@ void buildAdsbFilter(JsonDocument& f) {
   }
 }
 
-/** GET url into sink. With a bearer token the server certificate is checked. */
-bool httpGet(const String& url, PsramSink* sink, int* code_out, const char* bearer = nullptr) {
-  WiFiClientSecure client;
-  if (bearer == nullptr) {
+/** Check the server certificate (needed whenever access data is sent). */
+void secure(WiFiClientSecure& client, bool verify) {
+  if (!verify) {
     client.setInsecure();  // public, read-only data; no secrets are sent
-  } else {
-#if ATM_HAVE_CA_BUNDLE
-    client.setCACertBundle(kCaBundle);
-#else
-    client.setInsecure();
-    static bool warned = false;
-    if (!warned) {
-      Serial.println("[fr24] WARNING: built without src/certs/ca_bundle.h, certificate not checked");
-      warned = true;
-    }
-#endif
+    return;
   }
+#if ATM_HAVE_CA_BUNDLE
+  client.setCACertBundle(kCaBundle);
+#else
+  client.setInsecure();
+  static bool warned = false;
+  if (!warned) {
+    Serial.println("[feed] WARNING: built without src/certs/ca_bundle.h, certificate not checked");
+    warned = true;
+  }
+#endif
+}
+
+/** Extra request header; with one set the server certificate is checked. */
+struct Header {
+  const char* name = nullptr;
+  String value;
+};
+
+/**
+ * GET url into sink. With headers (access data) the server certificate is
+ * checked against the built-in root certificates.
+ */
+bool httpGet(const String& url, PsramSink* sink, int* code_out, const Header& h1 = Header(),
+             const Header& h2 = Header()) {
+  WiFiClientSecure client;
+  secure(client, h1.name != nullptr);
   HTTPClient http;
   http.setTimeout(cfg::kHttpTimeoutMs);
   http.setConnectTimeout(cfg::kHttpTimeoutMs);
@@ -200,10 +244,8 @@ bool httpGet(const String& url, PsramSink* sink, int* code_out, const char* bear
     return false;
   }
   http.addHeader("Accept", "application/json");
-  if (bearer != nullptr) {
-    http.addHeader("Accept-Version", "v1");
-    http.addHeader("Authorization", String("Bearer ") + bearer);
-  }
+  if (h1.name != nullptr) http.addHeader(h1.name, h1.value);
+  if (h2.name != nullptr) http.addHeader(h2.name, h2.value);
   const int code = http.GET();
   *code_out = code;
   bool ok = false;
@@ -243,7 +285,7 @@ void publish(Aircraft* staging, int n, uint16_t total, int code, Source src) {
  * adsb.fi and adsb.lol: both answer in the readsb format ({"ac": [...]}).
  * Returns the HTTP code; 200 = list published, < 0 = network/JSON error.
  */
-int pollReadsb(Source src) {
+int pollReadsb(Source src, const String& key = String()) {
   Query q;
   {
     Lock l;
@@ -256,9 +298,14 @@ int pollReadsb(Source src) {
   if (dist_nm < 1) dist_nm = 1;
 
   String url;
-  if (src == Source::AdsbLol) {  // /v2/point/{lat}/{lon}/{radius nm}
-    url = kLolBase;
+  Header auth;
+  if (src == Source::AdsbLol || src == Source::AirplanesLive) {  // /v2/point/{lat}/{lon}/{nm}
+    url = src == Source::AdsbLol ? kLolBase : kAplBase;
     url += String(q.lat, 5) + "/" + String(q.lon, 5) + "/" + String(dist_nm, 1);
+    if (src == Source::AirplanesLive) {
+      auth.name = "X-API-Key";
+      auth.value = key;
+    }
   } else {  // /api/v3/lat/{lat}/lon/{lon}/dist/{nm}
     url = kAdsbBase;
     url += String(q.lat, 5);
@@ -270,7 +317,7 @@ int pollReadsb(Source src) {
 
   PsramSink body;
   int code = 0;
-  if (!httpGet(url, &body, &code)) {
+  if (!httpGet(url, &body, &code, auth)) {
     Serial.printf("[%s] fetch failed (HTTP %d)\n", sourceName(src), code);
     return (code == 0 || code == 200) ? -1 : code;
   }
@@ -346,8 +393,68 @@ int pollReadsb(Source src) {
 // ---------------------------------------------------------------------------
 // OpenSky Network (anonymous REST API, last resort)
 
-/** Returns the HTTP code; 200 = list published. */
-int pollOpenSky() {
+/**
+ * OpenSky API client: exchange client ID and secret for an access token
+ * (OAuth2 client credentials, valid about 30 minutes). Returns the HTTP code.
+ */
+int openSkyToken(const String& id, const String& secret) {
+  if (s_osky_token.length() > 0 && static_cast<int32_t>(millis() - s_osky_token_until) < 0) {
+    return 200;
+  }
+  s_osky_token = "";
+  auto enc = [](const String& v) {
+    String o;
+    for (size_t i = 0; i < v.length(); ++i) {
+      const char c = v[i];
+      if (isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '_' || c == '.' || c == '~') {
+        o += c;
+      } else {
+        char b[4];
+        snprintf(b, sizeof(b), "%%%02X", static_cast<unsigned char>(c));
+        o += b;
+      }
+    }
+    return o;
+  };
+  WiFiClientSecure client;
+  secure(client, true);
+  HTTPClient http;
+  http.setTimeout(cfg::kHttpTimeoutMs);
+  http.setConnectTimeout(cfg::kHttpTimeoutMs);
+  http.setUserAgent(kUserAgent);
+  if (!http.begin(client, kOpenSkyTokenUrl)) return -1;
+  http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+  const int code = http.POST("grant_type=client_credentials&client_id=" + enc(id) +
+                             "&client_secret=" + enc(secret));
+  if (code == HTTP_CODE_OK) {
+    JsonDocument filter;
+    filter["access_token"] = true;
+    filter["expires_in"] = true;
+    JsonDocument doc;
+    if (!deserializeJson(doc, http.getString(), DeserializationOption::Filter(filter)) &&
+        doc["access_token"].is<const char*>()) {
+      s_osky_token = doc["access_token"].as<const char*>();
+      const uint32_t life_s = doc["expires_in"] | 1800;
+      s_osky_token_until = millis() + (life_s > 120 ? life_s - 60 : life_s / 2) * 1000UL;
+    }
+  }
+  http.end();
+  if (code != HTTP_CODE_OK) {
+    Serial.printf("[OpenSky] token request failed (HTTP %d)\n", code);
+    return code > 0 ? code : -1;
+  }
+  return s_osky_token.length() > 0 ? 200 : -2;
+}
+
+/** Returns the HTTP code; 200 = list published. With an account the token is sent. */
+int pollOpenSky(const Keys* acct = nullptr) {
+  Header auth;
+  if (acct != nullptr) {
+    const int tc = openSkyToken(acct->osky_id, acct->osky_secret);
+    if (tc != 200) return tc == 400 ? 401 : tc;  // 400/401 = wrong client ID or secret
+    auth.name = "Authorization";
+    auth.value = "Bearer " + s_osky_token;
+  }
   Query q;
   {
     Lock l;
@@ -367,8 +474,9 @@ int pollOpenSky() {
 
   PsramSink body;
   int code = 0;
-  if (!httpGet(url, &body, &code)) {
+  if (!httpGet(url, &body, &code, auth)) {
     Serial.printf("[OpenSky] fetch failed (HTTP %d)\n", code);
+    if (code == 401) s_osky_token = "";  // token expired early: fetch a new one next time
     return (code == 0 || code == 200) ? -1 : code;
   }
   JsonDocument doc(&s_json_alloc);
@@ -430,13 +538,15 @@ int pollOpenSky() {
     staging[n++] = a;
   }
 
-  publish(staging, n, total, code, Source::OpenSky);
+  publish(staging, n, total, code, acct != nullptr ? Source::OpenSkyAcct : Source::OpenSky);
   return code;
 }
 
-uint32_t pollIntervalFor(Source s, uint32_t fr24_poll_ms) {
+uint32_t pollIntervalFor(Source s, uint32_t key_poll_ms) {
   switch (s) {
-    case Source::Fr24: return fr24_poll_ms;
+    case Source::Fr24: return key_poll_ms;
+    case Source::AirplanesLive: return key_poll_ms;
+    case Source::OpenSkyAcct: return std::max(key_poll_ms, cfg::kOpenSkyAcctMinPollMs);
     case Source::AdsbLol: return cfg::kLolPollIntervalMs;
     case Source::OpenSky: return cfg::kOpenSkyPollIntervalMs;
     default: return cfg::kAdsbPollIntervalMs;
@@ -448,6 +558,11 @@ uint32_t pollIntervalFor(Source s, uint32_t fr24_poll_ms) {
 
 /** Returns the HTTP code; 200 = list published. */
 int pollFr24(const String& token) {
+  Header ver, auth;
+  ver.name = "Accept-Version";
+  ver.value = "v1";
+  auth.name = "Authorization";
+  auth.value = "Bearer " + token;
   Query q;
   {
     Lock l;
@@ -469,7 +584,7 @@ int pollFr24(const String& token) {
 
   PsramSink body;
   int code = 0;
-  if (!httpGet(url, &body, &code, token.c_str())) {
+  if (!httpGet(url, &body, &code, auth, ver)) {
     Serial.printf("[fr24] fetch failed (HTTP %d)\n", code);
     return (code == 0 || code == 200) ? -1 : code;
   }
@@ -620,14 +735,14 @@ bool nextPendingRoute(char* out, size_t out_len) {
  * the block ends it is tried again, so the device returns to the preferred
  * source by itself.
  */
-void pollSources(const String& token, uint32_t fr24_poll_ms) {
+void pollSources(const Keys& keys) {
   const uint32_t now = millis();
   Source src = Source::AdsbFi;
   bool found = false;
   {
     Lock l;
     for (Source s : kOrder) {
-      if (s == Source::Fr24 && token.length() == 0) continue;
+      if (!keys.has(s)) continue;
       SourceState& st = s_src[static_cast<int>(s)];
       if (st.blocked_until != 0 && static_cast<int32_t>(now - st.blocked_until) >= 0) {
         st.blocked_until = 0;
@@ -644,13 +759,15 @@ void pollSources(const String& token, uint32_t fr24_poll_ms) {
   if (!found) return;  // all blocked: keep the last list until a block ends
 
   SourceState& st = s_src[static_cast<int>(src)];
-  const uint32_t interval = pollIntervalFor(src, fr24_poll_ms);
+  const uint32_t interval = pollIntervalFor(src, keys.poll_ms);
   if (st.last_poll_ms != 0 && now - st.last_poll_ms < interval) return;
   st.last_poll_ms = now == 0 ? 1 : now;
 
   int code;
   switch (src) {
-    case Source::Fr24: code = pollFr24(token); break;
+    case Source::Fr24: code = pollFr24(keys.fr24); break;
+    case Source::AirplanesLive: code = pollReadsb(src, keys.apl); break;
+    case Source::OpenSkyAcct: code = pollOpenSky(&keys); break;
     case Source::OpenSky: code = pollOpenSky(); break;
     default: code = pollReadsb(src); break;
   }
@@ -660,18 +777,21 @@ void pollSources(const String& token, uint32_t fr24_poll_ms) {
   if (code == 200) {
     st.fails = 0;
     s_status.poll_interval_ms = interval;
-    if (src == Source::Fr24) s_status.fr24_error = 0;
+    if (isKeyed(src) && s_status.key_error_source == src) s_status.key_error = 0;
     return;
   }
   s_status.fail_streak++;
   s_status.last_http_code = code;
-  if (src == Source::Fr24) s_status.fr24_error = code;
+  if (isKeyed(src)) {
+    s_status.key_error_source = src;
+    s_status.key_error = code;
+  }
   st.fails++;
   uint32_t block_ms = 0;
   if (code == 429) {
     block_ms = src == Source::OpenSky ? cfg::kOpenSkyLimitMs : cfg::kSourceLimitMs;
-  } else if (src == Source::Fr24 && (code == 401 || code == 402 || code == 403)) {
-    block_ms = cfg::kFr24BlockMs;  // invalid token or no credits left
+  } else if (isKeyed(src) && (code == 401 || code == 402 || code == 403)) {
+    block_ms = cfg::kFr24BlockMs;  // invalid access data or no credits left
   } else if ((code >= 400 && code < 500) || st.fails >= 2) {
     block_ms = cfg::kSourceRetryMs;
   }
@@ -689,14 +809,16 @@ void workerTask(void*) {
       vTaskDelay(pdMS_TO_TICKS(500));
       continue;
     }
-    String token;
-    uint32_t fr24_poll_ms;
+    Keys keys;
     {
       Lock l;
-      token = s_fr24_token;
-      fr24_poll_ms = s_fr24_poll_ms;
+      keys.fr24 = s_fr24_token;
+      keys.apl = s_apl_key;
+      keys.osky_id = s_osky_id;
+      keys.osky_secret = s_osky_secret;
+      keys.poll_ms = s_key_poll_ms;
     }
-    pollSources(token, fr24_poll_ms);
+    pollSources(keys);
 
     char cs[9];
     if (nextPendingRoute(cs, sizeof(cs))) {
@@ -714,14 +836,25 @@ void begin() {
   xTaskCreatePinnedToCore(workerTask, "feed", 12288, nullptr, 1, nullptr, 0);
 }
 
-void setFr24(const char* token, uint32_t poll_ms) {
+void setCredentials(const Credentials& c) {
+  auto take = [](String& dst, const char* v) {
+    String n = v != nullptr ? v : "";
+    n.trim();
+    const bool changed = n != dst;
+    dst = n;
+    return changed;
+  };
   Lock l;
-  s_fr24_token = token != nullptr ? token : "";
-  s_fr24_token.trim();
-  s_fr24_poll_ms = poll_ms;
-  s_src[static_cast<int>(Source::Fr24)] = SourceState{};
-  s_status.fr24_enabled = s_fr24_token.length() > 0;
-  s_status.fr24_error = 0;
+  // Changed access data: forget pauses and errors of that service.
+  if (take(s_fr24_token, c.fr24_token)) s_src[static_cast<int>(Source::Fr24)] = SourceState{};
+  if (take(s_apl_key, c.apl_key)) s_src[static_cast<int>(Source::AirplanesLive)] = SourceState{};
+  const bool id_changed = take(s_osky_id, c.osky_id);
+  if (take(s_osky_secret, c.osky_secret) || id_changed) {
+    s_src[static_cast<int>(Source::OpenSkyAcct)] = SourceState{};
+    s_osky_token_until = millis();  // new token on the next request
+  }
+  s_key_poll_ms = c.poll_ms;
+  s_status.key_error = 0;
 }
 
 const char* sourceName(Source s) {
@@ -729,7 +862,18 @@ const char* sourceName(Source s) {
     case Source::Fr24: return "FR24";
     case Source::AdsbLol: return "adsb.lol";
     case Source::OpenSky: return "OpenSky";
+    case Source::OpenSkyAcct: return "OpenSky";
+    case Source::AirplanesLive: return "airplanes.live";
     default: return "adsb.fi";
+  }
+}
+
+const char* sourceTag(Source s) {
+  switch (s) {
+    case Source::Fr24: return "FR24";
+    case Source::AirplanesLive: return "APL";
+    case Source::OpenSkyAcct: return "OSKY";
+    default: return sourceName(s);
   }
 }
 

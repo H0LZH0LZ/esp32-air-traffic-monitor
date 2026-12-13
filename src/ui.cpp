@@ -366,8 +366,8 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
   } else if (f.data_age_ms > f.stale_after_ms) {
     snprintf(buf, sizeof(buf), "%lus", static_cast<unsigned long>(f.data_age_ms / 1000));
     textRight(kSmall, pane_w - 2, yb, buf, C.warn);
-  } else if (f.fr24 && f.fr24_error != 0) {
-    snprintf(buf, sizeof(buf), "FR24 %d", f.fr24_error);  // free sources are used meanwhile
+  } else if (f.key_error_tag != nullptr && f.key_error != 0) {
+    snprintf(buf, sizeof(buf), "%s %d", f.key_error_tag, f.key_error);  // next sources are used meanwhile
     textRight(kSmall, pane_w - 2, yb, buf, C.warn);
   } else if (f.source_tag != nullptr) {
     textRight(kSmall, pane_w - 2, yb, f.source_tag, C.textDim);

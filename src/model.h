@@ -48,11 +48,19 @@ struct Aircraft {
 };
 
 /**
- * Data source of the aircraft list. Tried in this order: Flightradar24 (only
- * with a token), adsb.fi, adsb.lol, OpenSky; the first one that answers wins.
+ * Data source of the aircraft list. Services with access data come first
+ * (Flightradar24, airplanes.live, OpenSky account), then the free ones
+ * (adsb.fi, adsb.lol, anonymous OpenSky); the first one that answers wins.
  */
-enum class Source : uint8_t { AdsbFi = 0, Fr24 = 1, AdsbLol = 2, OpenSky = 3 };
-constexpr int kSourceCount = 4;
+enum class Source : uint8_t {
+  AdsbFi = 0,
+  Fr24 = 1,
+  AdsbLol = 2,
+  OpenSky = 3,        // anonymous
+  AirplanesLive = 4,  // with API key
+  OpenSkyAcct = 5,    // with OpenSky API client (OAuth2)
+};
+constexpr int kSourceCount = 6;
 
 /** Route / airline info for a callsign (from adsbdb.com). */
 struct RouteInfo {

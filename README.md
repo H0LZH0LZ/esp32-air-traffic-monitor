@@ -30,7 +30,7 @@ mit zwei Tasten, wahlweise mit oder ohne Touch.
 - **Reichweite:** 5 / 10 / 20 / 40 / 80 km, in Luftfahrt-Einheiten 3 / 5 / 10 / 20 / 40 nm.
 - **Deutsch oder Englisch** für Display und Einstellungsseite.
 - **Auto-Modus** (ab Werk an): wechselt alle 8 s zum nächsten Flugzeug in Reichweite.
-- **Flightradar24 (optional):** mit eigenem API-Token als bevorzugte Datenquelle, Token im Setup-Portal eintragen.
+- **Dienste mit Zugang (optional):** Flightradar24 (API-Token), airplanes.live (API-Schlüssel) oder OpenSky-Konto (Client-ID/Secret) im Setup-Portal eintragen; sie werden vor den freien Quellen gefragt.
 - **Einrichtung über das Handy:** WLAN und Einstellungen über ein Captive-Portal, ohne Code-Änderung.
 
 | Luftfahrt-Einheiten + Auto-Modus | Kein Verkehr | WLAN-Einrichtung |
@@ -77,8 +77,10 @@ rechte Hälfte antippen = nächstes Flugzeug, Reichweite oben links antippen = n
 | Helligkeit | 10–255 | 200 |
 | Mindesthöhe | Flugzeuge darunter ausblenden, in ft (`0` = alles, auch am Boden) | 0 |
 | Auto-Modus | An: alle 8 s nächstes Flugzeug · Aus: nur mit BOOT | An |
-| API-Token (Flightradar24) | optional; leer lassen = unverändert, `-` = löschen | leer |
-| Abfrage alle … Sekunden | Abstand der Flightradar24-Abfragen (min. 5) | 30 |
+| Flightradar24: API-Token | optional; leer lassen = unverändert, `-` = löschen | leer |
+| airplanes.live: API-Schlüssel | optional, wie oben | leer |
+| OpenSky: Client-ID / Client-Secret | optional, wie oben (API-Client im OpenSky-Konto anlegen) | leer |
+| Abfrage dieser Dienste alle … Sekunden | Abstand bei Diensten mit Zugang (min. 5, OpenSky min. 20) | 30 |
 
 ### Flightradar24
 
@@ -101,12 +103,14 @@ Das Gerät nimmt die erste Quelle, die antwortet:
 | # | Quelle | Abstand | Hinweis unten rechts |
 |---|--------|---------|----------------------|
 | 1 | Flightradar24 (nur mit Token) | 30 s (einstellbar) | `FR24` |
-| 2 | adsb.fi `/api/v3/lat/…/lon/…/dist/…` | 3 s | – |
-| 3 | adsb.lol `/v2/point/…/…/…` | 5 s | `adsb.lol` |
-| 4 | OpenSky `/api/states/all` (anonym, ca. 400 Abfragen/Tag) | 90 s | `OpenSky` |
+| 2 | airplanes.live `/v2/point/…` (nur mit API-Schlüssel) | wie 1 | `airplanes.live` |
+| 3 | OpenSky mit Konto (OAuth2-Client, ca. 4000 Abfragen/Tag) | wie 1, min. 20 s | `OpenSky` |
+| 4 | adsb.fi `/api/v3/lat/…/lon/…/dist/…` | 3 s | – |
+| 5 | adsb.lol `/v2/point/…/…/…` | 5 s | `adsb.lol` |
+| 6 | OpenSky `/api/states/all` (anonym, ca. 400 Abfragen/Tag) | 90 s | `OpenSky` |
 
 Zwei Fehler in Folge oder sofort ein HTTP-4xx: Quelle 2 Minuten aussetzen, sofort die nächste fragen.
-HTTP 429: 10 Minuten (OpenSky 30). Danach wird die Quelle wieder versucht, das Gerät kehrt also von
+HTTP 429: 10 Minuten (OpenSky 30); Dienste mit Zugang bei 401/402/403 10 Minuten, Anzeige rot z. B. `FR24 401`, `APL 403`, `OSKY 401`. Danach wird die Quelle wieder versucht, das Gerät kehrt also von
 selbst zur bevorzugten Quelle zurück. Jeder Wechsel steht in der seriellen Konsole (`[feed] …`).
 
 Die Einstellungen liegen im Flash (NVS) und bleiben nach einem Neustart erhalten.
@@ -150,14 +154,14 @@ Das Bild wird komplett in einem Puffer im PSRAM gezeichnet und in einem Stück �
 ```
 src/
   main.cpp       Setup, Hauptschleife, Tasten, Auswahl, WLAN-Portal
-  feed.cpp/.h    Hintergrund-Task (Core 0): Abfrage mit Umschaltung FR24 → adsb.fi → adsb.lol → OpenSky, adsbdb-Routen, Cache
+  feed.cpp/.h    Hintergrund-Task (Core 0): Abfrage mit Umschaltung FR24 → airplanes.live → OpenSky-Konto → adsb.fi → adsb.lol → OpenSky, adsbdb-Routen, Cache
   ui.cpp/.h      Zeichnen von Radar und Info-Panel (hardwareunabhängig)
   model.h        Datentypen, Einheiten, Geodäsie
   settings.*     Einstellungen im NVS
   button.h       Entprellte Tasten (kurz/lang)
   touch.cpp/.h   Touch-Controller CST816/CST328 (nur mit -D ATM_TOUCH=1)
   config.h       Pins, Layout, Zeiten
-  certs/         Stammzertifikate für die Flightradar24-Verbindung (erzeugt von tools/certs)
+  certs/         Stammzertifikate für Verbindungen mit Zugangsdaten (erzeugt von tools/certs)
   aa.cpp/.h      Geglättete Linien, Kreise, Flächen und Texte im Bildpuffer
   fonts/         B612 als geglättete 4-Bit-Schrift (erzeugt von tools/fontgen)
 tools/preview/   Rendert die Oberfläche am PC als PNG (--bench misst die Zeichenzeit)

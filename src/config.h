@@ -80,7 +80,9 @@ constexpr uint32_t kAutoCycleMs = 8000;    // auto-cycle dwell per aircraft
 // aircraft are moved along their track between queries.
 constexpr uint16_t kFr24DefaultPollS = 30;
 constexpr uint16_t kFr24MinPollS = 5;
-constexpr uint32_t kFr24BlockMs = 10 * 60 * 1000;  // after 401/402/403: free sources for 10 min
+constexpr uint32_t kFr24BlockMs = 10 * 60 * 1000;  // after 401/402/403: next sources for 10 min
+// OpenSky with an account: about 4000 credits per day, so not more often than this.
+constexpr uint32_t kOpenSkyAcctMinPollMs = 20000;
 constexpr uint32_t kMaxExtrapolateMs = 120000;      // dead reckoning limit
 
 // --- Limits ---
