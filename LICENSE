@@ -26,8 +26,8 @@ Under the following terms:
 Full legal code: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
 
 Third-party components:
-  - src/fonts/*: bitmap fonts generated from Montserrat (SIL Open Font License 1.1),
-    taken from FlightScnr.
+  - src/fonts/b612_aa.h and tools/fontgen/ttf/*: B612 font by the B612 Project
+    Authors (Airbus, Polarsys), SIL Open Font License 1.1 (tools/fontgen/ttf/OFL.txt).
   - Libraries fetched at build time keep their own licenses:
     GFX Library for Arduino (BSD), ArduinoJson (MIT), WiFiManager (MIT).
 

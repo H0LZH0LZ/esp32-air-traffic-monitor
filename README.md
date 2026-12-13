@@ -12,10 +12,14 @@ mit zwei Tasten und ohne Touch.
 
 ## Funktionen
 
-- **Radar (links, 170×170):** drei Entfernungsringe, Nord oben, Sweep mit Nachleuchten,
+- **Radar (links, 180×170):** Radius 88 Pixel, der äußere Ring ist oben und unten leicht
+  angeschnitten; drei Entfernungsringe, Nord oben, Sweep mit Nachleuchten,
   Flugzeugsymbole in Flugrichtung, Positionsspur der letzten Meldungen, Verkehr knapp
   außerhalb der Reichweite als Markierung am Rand.
   Militär in Orange, Notfall-Squawk (7500/7600/7700) in Rot.
+- **Geglättete Darstellung:** Linien, Ringe, Symbole und Texte mit weichen Kanten und
+  Positionen unterhalb eines Pixels; Schrift **B612** (Airbus-Cockpitschrift) mit Umlauten
+  und Sonderzeichen wie in „Zürich“ oder „São Paulo“.
 - **Flugdetails (rechts):** Rufzeichen, Airline, Route (IATA-Codes und Städte),
   Höhe mit Steig-/Sinkpfeil, Geschwindigkeit, Entfernung, Kurs, Typ, Kennzeichen.
 - **Daten:** [adsb.fi](https://adsb.fi) (offene API, etwa alle 3 s),
@@ -103,8 +107,10 @@ src/
   settings.*     Einstellungen im NVS
   button.h       Entprellte Tasten (kurz/lang)
   config.h       Pins, Layout, Zeiten
-  fonts/         Montserrat Bold (aus FlightScnr)
-tools/preview/   Rendert die Oberfläche am PC als PNG
+  aa.cpp/.h      Geglättete Linien, Kreise, Flächen und Texte im Bildpuffer
+  fonts/         B612 als geglättete 4-Bit-Schrift (erzeugt von tools/fontgen)
+tools/preview/   Rendert die Oberfläche am PC als PNG (--bench misst die Zeichenzeit)
+tools/fontgen/   Wandelt B612 in die Gerätefonts um (pip install freetype-py)
 boards/          PlatformIO-Boarddefinition (16 MB Flash, OPI-PSRAM)
 ```
 
@@ -121,5 +127,6 @@ Layout anpassen geht am schnellsten mit der PC-Vorschau, ohne jedes Mal zu flash
 
 ## Lizenz
 
-[CC BY-NC-SA 4.0](LICENSE). Das Projekt baut auf FlightScnr auf (gleiche Lizenz) und
-übernimmt daraus die Schrift-Header (`src/fonts/`, generiert aus *Montserrat*, SIL Open Font License).
+[CC BY-NC-SA 4.0](LICENSE). Das Projekt baut auf FlightScnr auf (gleiche Lizenz).
+Die Schrift *B612* (Airbus/Polarsys) steht unter der SIL Open Font License 1.1
+(`tools/fontgen/ttf/OFL.txt`).

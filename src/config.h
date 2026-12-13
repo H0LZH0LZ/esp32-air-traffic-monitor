@@ -42,15 +42,18 @@ constexpr int kPinButtonB = 14;  // KEY button
 constexpr int kScreenW = 320;
 constexpr int kScreenH = 170;
 
-/** Left pane: square radar scope. */
+/**
+ * Left pane: radar scope. The outer ring is a little larger than the panel
+ * height, so it is cut off by a few pixels at the top and bottom edge.
+ */
 constexpr int kRadarPaneX = 0;
-constexpr int kRadarPaneW = 170;
+constexpr int kRadarPaneW = 180;
 constexpr int kRadarCx = kRadarPaneX + kRadarPaneW / 2;
 constexpr int kRadarCy = kScreenH / 2;
-constexpr int kRadarRadius = 80;  // outer ring = selected range
+constexpr int kRadarRadius = 88;  // outer ring = selected range
 
 /** Right pane: details of the selected flight. */
-constexpr int kInfoPaneX = 172;
+constexpr int kInfoPaneX = 182;
 constexpr int kInfoPaneW = kScreenW - kInfoPaneX;
 
 // --- Timing ---

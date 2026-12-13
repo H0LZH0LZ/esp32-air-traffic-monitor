@@ -1,17 +1,14 @@
 #include "ui.h"
 
-#include <Arduino_GFX.h>
+#include <canvas/Arduino_Canvas.h>
 
 #include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 
-#include "fonts/MontserratBold10pt7b.h"
-#include "fonts/MontserratBold12pt7b.h"
-#include "fonts/MontserratBold14pt7b.h"
-#include "fonts/MontserratBold8pt7b.h"
-#include "fonts/MontserratBold9pt7b.h"
+#include "aa.h"
+#include "fonts/b612_aa.h"
 
 namespace ui {
 
@@ -44,18 +41,20 @@ constexpr uint16_t kCyan = rgb(0, 220, 255);
 constexpr uint16_t kMagenta = rgb(255, 80, 220);
 constexpr uint16_t kWarn = rgb(255, 80, 60);
 
+// --- Fonts (B612, anti-aliased) ---
+const aa::Font& kLabel = fonts::kB612Bold9;
+const aa::Font& kSmall = fonts::kB612Regular11;
+const aa::Font& kBody = fonts::kB612Bold14;
+const aa::Font& kValue = fonts::kB612Bold16;
+const aa::Font& kRoute = fonts::kB612Bold22;
+
 constexpr float kSweepTrailDeg = 50.0f;
 constexpr int kSweepWedges = 25;
 
 uint16_t blend(uint16_t a, uint16_t b, float t) {  // t=0 -> a, t=1 -> b
   if (t <= 0) return a;
   if (t >= 1) return b;
-  const int ar = (a >> 11) & 0x1F, ag = (a >> 5) & 0x3F, ab = a & 0x1F;
-  const int br = (b >> 11) & 0x1F, bg = (b >> 5) & 0x3F, bb = b & 0x1F;
-  const int r = ar + static_cast<int>((br - ar) * t);
-  const int g = ag + static_cast<int>((bg - ag) * t);
-  const int bl = ab + static_cast<int>((bb - ab) * t);
-  return static_cast<uint16_t>((r << 11) | (g << 5) | bl);
+  return aa::mix(a, b, static_cast<uint8_t>(t * 255.0f + 0.5f));
 }
 
 float rad(float deg) { return deg * 3.14159265f / 180.0f; }
@@ -66,47 +65,40 @@ void polar(float bearing_deg, float r_px, float* x, float* y) {
   *y = cfg::kRadarCy - cosf(rad(bearing_deg)) * r_px;
 }
 
-// --- Text helpers ---
+// --- Text helpers (y = baseline) ---
 
-void useFont(Arduino_GFX* g, const GFXfont* f) {
-  g->setFont(f);
-  g->setTextSize(1);
+int16_t tw(const aa::Font& f, const char* s) {
+  return static_cast<int16_t>(aa::textWidth(f, s));
 }
 
-void useSmallFont(Arduino_GFX* g) {
-  g->setFont(static_cast<const GFXfont*>(nullptr));
-  g->setTextSize(1);
+int16_t txt(const aa::Font& f, int16_t x, int16_t y, const char* s, uint16_t color) {
+  return static_cast<int16_t>(aa::text(f, x, y, s, color));
 }
 
-int16_t textWidth(Arduino_GFX* g, const char* s) {
-  int16_t x1, y1;
-  uint16_t w, h;
-  g->getTextBounds(s, 0, 50, &x1, &y1, &w, &h);
-  // Advance-based width is more stable for alignment than ink bounds.
-  return static_cast<int16_t>(w + (x1 > 0 ? x1 : 0));
+void textRight(const aa::Font& f, int16_t right_x, int16_t y, const char* s, uint16_t color) {
+  txt(f, right_x - tw(f, s), y, s, color);
 }
 
-void text(Arduino_GFX* g, int16_t x, int16_t y, const char* s, uint16_t color) {
-  g->setTextColor(color);
-  g->setCursor(x, y);
-  g->print(s);
+void textCenter(const aa::Font& f, int16_t cx, int16_t y, const char* s, uint16_t color) {
+  txt(f, cx - tw(f, s) / 2, y, s, color);
 }
 
-void textRight(Arduino_GFX* g, int16_t right_x, int16_t y, const char* s, uint16_t color) {
-  text(g, right_x - textWidth(g, s), y, s, color);
-}
-
-void textCenter(Arduino_GFX* g, int16_t cx, int16_t y, const char* s, uint16_t color) {
-  text(g, cx - textWidth(g, s) / 2, y, s, color);
+/** Removes the last UTF-8 character of buf. */
+void popChar(char* buf, size_t* n) {
+  while (*n > 0) {
+    const uint8_t c = static_cast<uint8_t>(buf[--*n]);
+    buf[*n] = '\0';
+    if ((c & 0xC0) != 0x80) break;
+  }
 }
 
 /**
- * Copy s into buf so it fits max_w with the current font: first drop whole
- * trailing words ("Frankfurt am Main" -> "Frankfurt"), then cut with '.'.
+ * Copy s into buf so it fits max_w: first drop whole trailing words
+ * ("Frankfurt am Main" -> "Frankfurt"), then cut with '.'.
  */
-const char* fit(Arduino_GFX* g, const char* s, int16_t max_w, char* buf, size_t buf_len) {
+const char* fit(const aa::Font& f, const char* s, int16_t max_w, char* buf, size_t buf_len) {
   snprintf(buf, buf_len, "%s", s);
-  if (textWidth(g, buf) <= max_w) return buf;
+  if (tw(f, buf) <= max_w) return buf;
   for (char* sp = strrchr(buf, ' '); sp != nullptr; sp = strrchr(buf, ' ')) {
     *sp = '\0';
     // Also drop trailing lowercase filler words ("Frankfurt am" -> "Frankfurt").
@@ -114,24 +106,28 @@ const char* fit(Arduino_GFX* g, const char* s, int16_t max_w, char* buf, size_t 
          w = strrchr(buf, ' ')) {
       *w = '\0';
     }
-    if (sp != buf && textWidth(g, buf) <= max_w) return buf;
+    if (sp != buf && tw(f, buf) <= max_w) return buf;
   }
   snprintf(buf, buf_len, "%s", s);
   size_t n = strlen(buf);
-  while (n > 2 && textWidth(g, buf) > max_w) {
-    buf[--n] = '\0';
-    while (n > 1 && buf[n - 2] == ' ') buf[--n] = '\0';
-    buf[n - 1] = '.';
+  while (n > 2 && tw(f, buf) > max_w) {
+    popChar(buf, &n);
+    popChar(buf, &n);
+    while (n > 1 && buf[n - 1] == ' ') buf[--n] = '\0';
+    if (n + 1 < buf_len) {
+      buf[n++] = '.';
+      buf[n] = '\0';
+    }
   }
   return buf;
 }
 
-/** Use the largest of the fonts in which s fits max_w. */
-void fitFont(Arduino_GFX* g, const char* s, int16_t max_w, const GFXfont* const* fonts, int n) {
-  for (int i = 0; i < n; ++i) {
-    useFont(g, fonts[i]);
-    if (textWidth(g, s) <= max_w) return;
+/** The largest of the fonts in which s fits max_w. */
+const aa::Font& fitFont(const char* s, int16_t max_w, const aa::Font* const* fonts, int n) {
+  for (int i = 0; i < n - 1; ++i) {
+    if (tw(*fonts[i], s) <= max_w) return *fonts[i];
   }
+  return *fonts[n - 1];
 }
 
 // --- Formatting: number and unit separately (unit is drawn small) ---
@@ -188,33 +184,32 @@ uint16_t aircraftColor(const Aircraft& a) {
 
 // --- Radar pane ---
 
-void drawAircraftIcon(Arduino_GFX* g, float x, float y, float track_deg, float size,
-                      uint16_t color) {
+void drawAircraftIcon(float x, float y, float track_deg, float size, uint16_t color) {
   if (track_deg < 0) {
-    const int s = static_cast<int>(size * 0.6f);
-    g->fillRect(static_cast<int16_t>(x) - s, static_cast<int16_t>(y) - s, 2 * s + 1, 2 * s + 1,
-                color);
+    aa::disc(x, y, size * 0.55f, color);
     return;
   }
   // Arrow-head silhouette pointing along the track.
   const float t = rad(track_deg);
   const float fx = sinf(t), fy = -cosf(t);  // forward
   const float rx = -fy, ry = fx;            // right
-  const float nx = x + fx * size, ny = y + fy * size;
-  const float lx = x - fx * size * 0.8f - rx * size * 0.8f;
+  const float nx = x + fx * size, ny = y + fy * size;                                // nose
+  const float bx = x - fx * size * 0.3f, by = y - fy * size * 0.3f;                  // notch
+  const float lx = x - fx * size * 0.8f - rx * size * 0.8f;                          // left
   const float ly = y - fy * size * 0.8f - ry * size * 0.8f;
-  const float qx = x - fx * size * 0.8f + rx * size * 0.8f;
+  const float qx = x - fx * size * 0.8f + rx * size * 0.8f;                          // right
   const float qy = y - fy * size * 0.8f + ry * size * 0.8f;
-  const float bx = x - fx * size * 0.3f, by = y - fy * size * 0.3f;
-  g->fillTriangle(nx, ny, lx, ly, bx, by, color);
-  g->fillTriangle(nx, ny, qx, qy, bx, by, color);
+  const float tris[] = {nx, ny, lx, ly, bx, by, nx, ny, qx, qy, bx, by};
+  aa::triangles(tris, 2, color);
 }
 
-void drawScope(Arduino_GFX* g, const Frame& f) {
-  const int cx = cfg::kRadarCx, cy = cfg::kRadarCy, R = cfg::kRadarRadius;
+void drawScope(Arduino_Canvas* g, const Frame& f) {
+  const float cx = cfg::kRadarCx, cy = cfg::kRadarCy, R = cfg::kRadarRadius;
+  const int16_t pane_w = cfg::kRadarPaneW;
 
-  g->fillRect(cfg::kRadarPaneX, 0, cfg::kRadarPaneW, cfg::kScreenH, kBlack);
-  g->fillCircle(cx, cy, R + 1, kScopeBg);
+  aa::clip(cfg::kRadarPaneX, 0, cfg::kRadarPaneX + pane_w, cfg::kScreenH);
+  g->fillRect(cfg::kRadarPaneX, 0, pane_w, cfg::kScreenH, kBlack);
+  aa::disc(cx, cy, R + 1, kScopeBg);
 
   // Sweep: fading wedges behind the leading edge.
   const float wedge = kSweepTrailDeg / kSweepWedges;
@@ -226,52 +221,51 @@ void drawScope(Arduino_GFX* g, const Frame& f) {
     float x0, y0, x1, y1;
     polar(a0, R, &x0, &y0);
     polar(a1, R, &x1, &y1);
-    g->fillTriangle(cx, cy, x0, y0, x1, y1, c);
+    g->fillTriangle(cx, cy, lroundf(x0), lroundf(y0), lroundf(x1), lroundf(y1), c);
   }
 
   // Grid
-  for (int i = 1; i <= 3; ++i) {
-    g->drawCircle(cx, cy, R * i / 3, i == 3 ? kRing : kRingDim);
-  }
-  g->drawCircle(cx, cy, R + 1, kRing);
-  for (int a = 0; a < 360; a += 30) {
-    float x0, y0, x1, y1;
-    polar(a, R - (a % 90 == 0 ? 6 : 3), &x0, &y0);
-    polar(a, R, &x1, &y1);
-    g->drawLine(x0, y0, x1, y1, kRing);
-  }
   g->drawFastHLine(cx - R, cy, 2 * R, kRingDim);
   g->drawFastVLine(cx, cy - R, 2 * R, kRingDim);
+  for (int i = 1; i <= 2; ++i) aa::ring(cx, cy, R * i / 3, 1.0f, kRingDim);
+  aa::ring(cx, cy, R * 2 / 3 + R / 3, 1.0f, kRing);
+  aa::ring(cx, cy, R + 1.5f, 1.3f, kRing);
+  for (int a = 0; a < 360; a += 30) {
+    float x0, y0, x1, y1;
+    polar(a, R - (a % 90 == 0 ? 7 : 4), &x0, &y0);
+    polar(a, R + 1, &x1, &y1);
+    aa::line(x0, y0, x1, y1, 1.0f, kRing);
+  }
 
   // Leading sweep edge on top of the grid.
   {
     float x, y;
     polar(f.sweep_deg, R, &x, &y);
-    g->drawLine(cx, cy, x, y, kSweep);
+    aa::line(cx, cy, x, y, 1.4f, kSweep);
   }
 
-  // North marker
-  useSmallFont(g);
-  g->fillRect(cx - 4, cy - R - 4, 9, 10, kBlack);
-  text(g, cx - 2, cy - R - 3, "N", kText);
+  // North marker inside the ring (the ring itself is cut off at the top edge).
+  g->fillRect(cx - 5, 1, 11, 11, kScopeBg);
+  textCenter(kSmall, cx + 1, 11, "N", kText);
 
   // Home
-  g->drawFastHLine(cx - 3, cy, 7, kText);
-  g->drawFastVLine(cx, cy - 3, 7, kText);
+  aa::line(cx - 3, cy, cx + 3, cy, 1.0f, kText);
+  aa::line(cx, cy - 3, cx, cy + 3, 1.0f, kText);
 
   const float px_per_km = R / f.range_km;
+  const float r2 = R * R;
 
-  // Position trails
+  // Position trails, fading with age.
   for (int t = 0; t < f.trail_count; ++t) {
     const Trail& tr = f.trails[t];
-    for (int k = 0; k + 1 < tr.count; ++k) {  // last point = current position
-      const float x = cx + tr.east_km[k] * px_per_km;
-      const float y = cy - tr.north_km[k] * px_per_km;
-      const float dx = x - cx, dy = y - cy;
-      if (dx * dx + dy * dy > static_cast<float>(R * R)) continue;
+    for (int k = 0; k + 1 < tr.count; ++k) {
+      const float x0 = cx + tr.east_km[k] * px_per_km, y0 = cy - tr.north_km[k] * px_per_km;
+      const float x1 = cx + tr.east_km[k + 1] * px_per_km;
+      const float y1 = cy - tr.north_km[k + 1] * px_per_km;
+      if ((x0 - cx) * (x0 - cx) + (y0 - cy) * (y0 - cy) > r2) continue;
+      if ((x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy) > r2) continue;
       const float age = static_cast<float>(tr.count - 1 - k) / cfg::kTrailPoints;
-      g->drawPixel(static_cast<int16_t>(x), static_cast<int16_t>(y),
-                   blend(kTrail, kScopeBg, age * 0.7f));
+      aa::line(x0, y0, x1, y1, 0.9f, kTrail, static_cast<uint8_t>(200 * (1.0f - age * 0.85f)));
     }
   }
 
@@ -283,11 +277,10 @@ void drawScope(Arduino_GFX* g, const Frame& f) {
       const Aircraft& a = f.aircraft[i];
 
       if (a.dist_km > f.range_km) {
-        // Beyond the outer ring: small tick on the rim.
+        // Beyond the outer ring: small dot just inside the rim.
         float x, y;
-        polar(a.bearing_deg, R + 4, &x, &y);
-        g->fillRect(static_cast<int16_t>(x) - 1, static_cast<int16_t>(y) - 1, 3, 3,
-                    sel ? kSelected : kRim);
+        polar(a.bearing_deg, R - 4, &x, &y);
+        aa::disc(x, y, 1.5f, sel ? kSelected : kRim);
         continue;
       }
 
@@ -295,9 +288,9 @@ void drawScope(Arduino_GFX* g, const Frame& f) {
       polar(a.bearing_deg, a.dist_km * px_per_km, &x, &y);
 
       if (sel) {
-        drawAircraftIcon(g, x, y, a.track_deg, 6.5f, kSelected);
+        drawAircraftIcon(x, y, a.track_deg, 6.5f, kSelected);
         // Corner brackets
-        const int16_t bx = static_cast<int16_t>(x), by = static_cast<int16_t>(y);
+        const int16_t bx = lroundf(x), by = lroundf(y);
         const int s = 10, l = 4;
         for (int sx = -1; sx <= 1; sx += 2) {
           for (int sy = -1; sy <= 1; sy += 2) {
@@ -307,108 +300,104 @@ void drawScope(Arduino_GFX* g, const Frame& f) {
           }
         }
         // Callsign tag, kept inside the pane.
-        useSmallFont(g);
         const char* lbl = a.label();
-        const int16_t w = textWidth(g, lbl);
-        int16_t tx = bx + 13;
-        if (tx + w > cfg::kRadarPaneW - 2) tx = bx - 13 - w;
-        int16_t ty = by - 4;
-        if (ty < 2) ty = 2;
-        if (ty > cfg::kScreenH - 10) ty = cfg::kScreenH - 10;
-        g->fillRect(tx - 1, ty - 1, w + 2, 9, kBlack);
-        text(g, tx, ty, lbl, kSelected);
+        const int16_t w = tw(kSmall, lbl);
+        int16_t tx = bx + 14;
+        if (tx + w > pane_w - 2) tx = bx - 14 - w;
+        int16_t ty = by + 4;  // baseline
+        if (ty < 11) ty = 11;
+        if (ty > cfg::kScreenH - 3) ty = cfg::kScreenH - 3;
+        g->fillRect(tx - 2, ty - 10, w + 4, 13, kBlack);
+        txt(kSmall, tx, ty, lbl, kSelected);
       } else {
         // Blips light up as the sweep passes and fade over one rotation.
         float since = fmodf(f.sweep_deg - a.bearing_deg + 720.0f, 360.0f) / 360.0f;
         const float glow = 1.0f - since;
         const uint16_t base = aircraftColor(a);
         const uint16_t c = blend(blend(base, kScopeBg, 0.5f), base, glow * glow);
-        drawAircraftIcon(g, x, y, a.track_deg, 4.5f, c);
+        drawAircraftIcon(x, y, a.track_deg, 4.5f, c);
       }
     }
   }
 
   // Corner info
-  useSmallFont(g);
   char buf[24];
   fmtRange(f.range_km, f.units, buf, sizeof(buf));
-  text(g, 2, 2, buf, kTextDim);
+  txt(kSmall, 2, 10, buf, kTextDim);
 
   const int in_range = countInRange(f.aircraft, f.count, f.range_km);
   snprintf(buf, sizeof(buf), "%d", in_range);
-  textRight(g, cfg::kRadarPaneW - 2, 2, buf, kTextDim);
-  drawAircraftIcon(g, cfg::kRadarPaneW - 2 - textWidth(g, buf) - 7, 5, 45, 3.5f, kTextDim);
+  textRight(kSmall, pane_w - 2, 10, buf, kTextDim);
+  drawAircraftIcon(pane_w - 2 - tw(kSmall, buf) - 7, 6, 45, 3.5f, kTextDim);
 
+  const int16_t yb = cfg::kScreenH - 3;
   if (f.auto_cycle) {
-    text(g, 2, cfg::kScreenH - 9, "AUTO", kAccent);
+    txt(kSmall, 2, yb, "AUTO", kAccent);
   }
 
   if (!f.wifi_ok) {
-    textRight(g, cfg::kRadarPaneW - 2, cfg::kScreenH - 9, "WLAN", kWarn);
+    textRight(kSmall, pane_w - 2, yb, "WLAN", kWarn);
   } else if (!f.has_data) {
-    textRight(g, cfg::kRadarPaneW - 2, cfg::kScreenH - 9, "...", kTextDim);
+    textRight(kSmall, pane_w - 2, yb, "...", kTextDim);
   } else if (f.data_age_ms > cfg::kStaleAfterMs) {
     snprintf(buf, sizeof(buf), "%lus", static_cast<unsigned long>(f.data_age_ms / 1000));
-    textRight(g, cfg::kRadarPaneW - 2, cfg::kScreenH - 9, buf, kWarn);
+    textRight(kSmall, pane_w - 2, yb, buf, kWarn);
   }
+  aa::noClip();
 }
 
 // --- Info pane ---
 
-void drawCell(Arduino_GFX* g, int16_t x, int16_t y, int16_t w, const char* label,
-              const char* value, const char* unit, uint16_t value_color) {
-  useSmallFont(g);
-  text(g, x, y, label, kTextDim);
-  const int16_t unit_w = (unit != nullptr && unit[0]) ? textWidth(g, unit) + 2 : 0;
-  static const GFXfont* const kFonts[] = {&MontserratBold9pt7b, &MontserratBold8pt7b};
-  fitFont(g, value, w - 2 - unit_w, kFonts, 2);
+/** Label above, value (with a small unit after it) below; y = top of the cell. */
+void drawCell(int16_t x, int16_t y, int16_t w, const char* label, const char* value,
+              const char* unit, uint16_t value_color) {
+  txt(kLabel, x, y + 8, label, kTextDim);
+  const int16_t unit_w = (unit != nullptr && unit[0]) ? tw(kSmall, unit) + 3 : 0;
+  static const aa::Font* const kFonts[] = {&fonts::kB612Bold16, &fonts::kB612Bold14};
+  const aa::Font& vf = fitFont(value, w - 2 - unit_w, kFonts, 2);
   char buf[16];
-  fit(g, value, w - 2 - unit_w, buf, sizeof(buf));
-  text(g, x, y + 22, buf, value_color);
+  fit(vf, value, w - 2 - unit_w, buf, sizeof(buf));
+  const int16_t end = txt(vf, x, y + 23, buf, value_color);
   if (unit_w > 0) {
-    const int16_t vx = x + textWidth(g, buf) + 2;
-    useSmallFont(g);
-    text(g, vx, y + 15, unit, kTextDim);
+    txt(kSmall, end + 3, y + 23, unit, kTextDim);
   }
 }
 
-void drawInfo(Arduino_GFX* g, const Frame& f) {
+void drawInfo(Arduino_Canvas* g, const Frame& f) {
   const int16_t x0 = cfg::kInfoPaneX, w = cfg::kInfoPaneW;
   const int16_t xr = x0 + w - 4;  // right text edge
-  const int16_t xl = x0 + 5;      // left text edge
+  const int16_t xl = x0 + 4;      // left text edge
 
   g->fillRect(cfg::kRadarPaneW, 0, cfg::kScreenW - cfg::kRadarPaneW, cfg::kScreenH, kPanelBg);
   g->drawFastVLine(cfg::kRadarPaneW, 0, cfg::kScreenH, kDivider);
+  aa::clip(x0, 0, cfg::kScreenW, cfg::kScreenH);
 
-  char buf[40];
-  char fitted[40];
+  char buf[48];
+  char fitted[48];
 
   if (f.selected < 0 || f.selected >= f.count) {
-    useFont(g, &MontserratBold10pt7b);
     const int16_t cx = x0 + w / 2;
     if (!f.wifi_ok) {
-      textCenter(g, cx, 66, "Kein WLAN", kWarn);
-      useSmallFont(g);
-      textCenter(g, cx, 82, "verbinde ...", kTextDim);
-      textCenter(g, cx, 100, "KEY 3s: Setup", kTextDim);
+      textCenter(kValue, cx, 70, "Kein WLAN", kWarn);
+      textCenter(kSmall, cx, 90, "verbinde ...", kTextDim);
+      textCenter(kSmall, cx, 108, "KEY 3s: Setup", kTextDim);
     } else if (!f.has_data) {
-      textCenter(g, cx, 66, "Lade Daten", kText);
-      useSmallFont(g);
+      textCenter(kValue, cx, 70, "Lade Daten", kText);
       if (f.http_error != 0) {
         snprintf(buf, sizeof(buf), "Fehler HTTP %d", f.http_error);
-        textCenter(g, cx, 82, buf, kWarn);
+        textCenter(kSmall, cx, 90, buf, kWarn);
       } else {
-        textCenter(g, cx, 82, "adsb.fi ...", kTextDim);
+        textCenter(kSmall, cx, 90, "adsb.fi ...", kTextDim);
       }
     } else {
-      textCenter(g, cx, 66, "Kein Verkehr", kText);
-      useSmallFont(g);
+      textCenter(kValue, cx, 70, "Kein Verkehr", kText);
       fmtRange(f.range_km, f.units, buf, sizeof(buf));
       char line[64];
       snprintf(line, sizeof(line), "im Umkreis von %s", buf);
-      textCenter(g, cx, 82, line, kTextDim);
-      textCenter(g, cx, 100, "KEY: Reichweite +", kTextDim);
+      textCenter(kSmall, cx, 90, line, kTextDim);
+      textCenter(kSmall, cx, 108, "KEY: Reichweite +", kTextDim);
     }
+    aa::noClip();
     return;
   }
 
@@ -418,20 +407,17 @@ void drawInfo(Arduino_GFX* g, const Frame& f) {
   const char* unit = "";
 
   // Header: callsign + index
-  useSmallFont(g);
   snprintf(buf, sizeof(buf), "%d/%d", f.selected + 1, f.count);
-  textRight(g, xr, 3, buf, kTextDim);
-  const int16_t idx_w = textWidth(g, buf);
+  textRight(kSmall, xr, 11, buf, kTextDim);
+  const int16_t idx_w = tw(kSmall, buf);
 
-  static const GFXfont* const kTitleFonts[] = {&MontserratBold14pt7b, &MontserratBold12pt7b,
-                                               &MontserratBold10pt7b};
+  static const aa::Font* const kTitleFonts[] = {&fonts::kB612Bold26, &fonts::kB612Bold22,
+                                                &fonts::kB612Bold18};
   const uint16_t title_color =
       a.isEmergency() ? kEmergency : (a.isMilitary() ? kMilitary : kText);
-  fitFont(g, a.label(), w - idx_w - 12, kTitleFonts, 3);
-  text(g, xl, 22, a.label(), title_color);
+  txt(fitFont(a.label(), w - idx_w - 12, kTitleFonts, 3), xl, 24, a.label(), title_color);
 
   // Airline / operator line
-  useFont(g, &MontserratBold8pt7b);
   const char* operator_name = nullptr;
   uint16_t operator_color = kTextDim;
   if (a.isEmergency()) {
@@ -448,27 +434,25 @@ void drawInfo(Arduino_GFX* g, const Frame& f) {
     operator_name = "...";
   }
   if (operator_name != nullptr) {
-    text(g, xl, 40, fit(g, operator_name, w - 9, fitted, sizeof(fitted)), operator_color);
+    txt(kBody, xl, 42, fit(kBody, operator_name, w - 8, fitted, sizeof(fitted)), operator_color);
   }
 
   // Route
   const int16_t route_y = 66;
   if (have_route && r->origin_code[0] && r->dest_code[0]) {
-    useFont(g, &MontserratBold12pt7b);
-    text(g, xl, route_y, r->origin_code, kAccent);
-    textRight(g, xr, route_y, r->dest_code, kAccent);
+    txt(kRoute, xl, route_y, r->origin_code, kAccent);
+    textRight(kRoute, xr, route_y, r->dest_code, kAccent);
     // plane arrow centered in the gap between the two codes
-    const int16_t gap_l = xl + textWidth(g, r->origin_code);
-    const int16_t gap_r = xr - textWidth(g, r->dest_code);
-    const int16_t mid = (gap_l + gap_r) / 2;
-    g->drawFastHLine(mid - 12, route_y - 8, 9, kTextDim);
-    drawAircraftIcon(g, mid + 2, route_y - 8, 90, 5.0f, kText);
-    useSmallFont(g);
-    text(g, xl, route_y + 5, fit(g, r->origin_city, w / 2 - 8, fitted, sizeof(fitted)), kTextDim);
-    textRight(g, xr, route_y + 5, fit(g, r->dest_city, w / 2 - 8, fitted, sizeof(fitted)),
-              kTextDim);
+    const int16_t gap_l = xl + tw(kRoute, r->origin_code);
+    const int16_t gap_r = xr - tw(kRoute, r->dest_code);
+    const float mid = (gap_l + gap_r) / 2.0f;
+    aa::line(mid - 11, route_y - 8, mid - 3, route_y - 8, 1.0f, kTextDim);
+    drawAircraftIcon(mid + 2, route_y - 8, 90, 5.0f, kText);
+    txt(kSmall, xl, route_y + 12, fit(kSmall, r->origin_city, w / 2 - 6, fitted, sizeof(fitted)),
+         kTextDim);
+    textRight(kSmall, xr, route_y + 12,
+              fit(kSmall, r->dest_city, w / 2 - 6, fitted, sizeof(fitted)), kTextDim);
   } else {
-    useSmallFont(g);
     const char* msg = "Route unbekannt";
     if (a.callsign[0] == '\0') {
       msg = "kein Rufzeichen";
@@ -476,53 +460,50 @@ void drawInfo(Arduino_GFX* g, const Frame& f) {
                r->state == RouteInfo::State::None) {
       msg = "Route wird geladen";
     }
-    text(g, xl, route_y - 12, msg, kTextDim);
+    txt(kSmall, xl, route_y - 4, msg, kTextDim);
   }
 
-  g->drawFastHLine(x0 + 4, 82, w - 8, kDivider);
+  g->drawFastHLine(x0 + 3, 83, w - 6, kDivider);
 
-  // Data grid: 2 columns x 3 rows. Labels use the CP437 glcd font (\x99 = Ö).
+  // Data grid: 2 columns x 3 rows.
   const int16_t col_w = (w - 8) / 2;
   const int16_t c1 = xl, c2 = xl + col_w + 2;
   int16_t y = 87;
 
   fmtAltitude(a, f.units, buf, sizeof(buf), &unit);
-  drawCell(g, c1, y, col_w, "H\x99HE", buf, unit, kText);
+  drawCell(c1, y, col_w, "HÖHE", buf, unit, kText);
   if (a.has_vrate && !a.on_ground && (a.vrate_fpm > 250 || a.vrate_fpm < -250)) {
     // climb / descent arrow next to the label
-    const int16_t ax = c1 + 30, ay = y + 3;
+    const float ax = c1 + tw(kLabel, "HÖHE") + 7, ay = y + 4.5f;
     if (a.vrate_fpm > 0) {
-      g->fillTriangle(ax, ay + 4, ax + 6, ay + 4, ax + 3, ay - 1, kCyan);
+      const float up[] = {ax - 3.5f, ay + 3, ax + 3.5f, ay + 3, ax, ay - 3};
+      aa::triangles(up, 1, kCyan);
     } else {
-      g->fillTriangle(ax, ay, ax + 6, ay, ax + 3, ay + 5, kMagenta);
+      const float dn[] = {ax - 3.5f, ay - 3, ax + 3.5f, ay - 3, ax, ay + 3};
+      aa::triangles(dn, 1, kMagenta);
     }
   }
   fmtSpeed(a, f.units, buf, sizeof(buf), &unit);
-  drawCell(g, c2, y, col_w, "TEMPO", buf, unit, kText);
+  drawCell(c2, y, col_w, "TEMPO", buf, unit, kText);
 
   y += 27;
   fmtDistance(a.dist_km, f.units, buf, sizeof(buf), &unit);
-  drawCell(g, c1, y, col_w, "ENTFERNUNG", buf, unit, kText);
+  drawCell(c1, y, col_w, "ENTFERNUNG", buf, unit, kText);
   if (a.track_deg >= 0) {
-    snprintf(buf, sizeof(buf), "%03d", static_cast<int>(lroundf(a.track_deg)) % 360);
+    snprintf(buf, sizeof(buf), "%03d°", static_cast<int>(lroundf(a.track_deg)) % 360);
   } else {
     snprintf(buf, sizeof(buf), "---");
   }
-  drawCell(g, c2, y, col_w, "KURS", buf, nullptr, kText);
-  if (a.track_deg >= 0) {
-    // degree sign (not in the 7-bit font)
-    useFont(g, &MontserratBold9pt7b);
-    const int16_t dx = c2 + textWidth(g, buf) + 3;
-    g->drawCircle(dx, y + 11, 2, kText);
-  }
+  drawCell(c2, y, col_w, "KURS", buf, nullptr, kText);
 
   y += 27;
-  drawCell(g, c1, y, col_w, "TYP", a.type[0] ? a.type : "---", nullptr, kText);
+  drawCell(c1, y, col_w, "TYP", a.type[0] ? a.type : "---", nullptr, kText);
   if (a.isEmergency()) {
-    drawCell(g, c2, y, col_w, "SQUAWK", a.squawk, nullptr, kEmergency);
+    drawCell(c2, y, col_w, "SQUAWK", a.squawk, nullptr, kEmergency);
   } else {
-    drawCell(g, c2, y, col_w, "KENNUNG", a.reg[0] ? a.reg : "---", nullptr, kText);
+    drawCell(c2, y, col_w, "KENNUNG", a.reg[0] ? a.reg : "---", nullptr, kText);
   }
+  aa::noClip();
 }
 
 }  // namespace
@@ -535,39 +516,39 @@ int countInRange(const Aircraft* list, int count, float range_km) {
   return n;
 }
 
-void drawFrame(Arduino_GFX* g, const Frame& f) {
+void drawFrame(Arduino_Canvas* g, const Frame& f) {
+  aa::begin(g->getFramebuffer(), g->width(), g->height());
   drawScope(g, f);
   drawInfo(g, f);
 }
 
-void drawMessage(Arduino_GFX* g, const char* title, const char* line1, const char* line2,
+void drawMessage(Arduino_Canvas* g, const char* title, const char* line1, const char* line2,
                  const char* line3, const char* line4) {
+  aa::begin(g->getFramebuffer(), g->width(), g->height());
   g->fillScreen(kPanelBg);
   // little scope as logo
-  const int cx = 44, cy = cfg::kScreenH / 2, r = 34;
-  g->fillCircle(cx, cy, r, kScopeBg);
-  for (int i = 1; i <= 3; ++i) g->drawCircle(cx, cy, r * i / 3, i == 3 ? kRing : kRingDim);
+  const float cx = 44, cy = cfg::kScreenH / 2, r = 34;
+  aa::disc(cx, cy, r, kScopeBg);
   for (int i = 11; i >= 0; --i) {
     const float a0 = rad(45 - (i + 1) * 4.0f), a1 = rad(45 - i * 4.0f + 0.5f);
     const uint16_t c = blend(blend(kScopeBg, kSweep, 0.45f), kScopeBg, i / 12.0f);
-    g->fillTriangle(cx, cy, cx + sinf(a0) * r, cy - cosf(a0) * r, cx + sinf(a1) * r,
-                    cy - cosf(a1) * r, c);
+    g->fillTriangle(cx, cy, lroundf(cx + sinf(a0) * r), lroundf(cy - cosf(a0) * r),
+                    lroundf(cx + sinf(a1) * r), lroundf(cy - cosf(a1) * r), c);
   }
-  g->drawLine(cx, cy, cx + sinf(rad(45)) * r, cy - cosf(rad(45)) * r, kSweep);
-  drawAircraftIcon(g, cx - 12, cy + 10, 60, 4.5f, kBlip);
-  drawAircraftIcon(g, cx + 8, cy - 18, 200, 4.5f, kSelected);
+  for (int i = 1; i <= 3; ++i) aa::ring(cx, cy, r * i / 3, 1.0f, i == 3 ? kRing : kRingDim);
+  aa::line(cx, cy, cx + sinf(rad(45)) * r, cy - cosf(rad(45)) * r, 1.4f, kSweep);
+  drawAircraftIcon(cx - 12, cy + 10, 60, 4.5f, kBlip);
+  drawAircraftIcon(cx + 8, cy - 18, 200, 4.5f, kSelected);
 
   const int16_t x = 92;
-  useFont(g, &MontserratBold12pt7b);
-  text(g, x, 40, title, kText);
-  useFont(g, &MontserratBold8pt7b);
+  txt(fonts::kB612Bold22, x, 40, title, kText);
   const char* lines[] = {line1, line2, line3, line4};
   int16_t y = 66;
   for (const char* l : lines) {
     if (l != nullptr) {
       // A leading '*' highlights the line (SSID, URL, ...).
       const bool hi = l[0] == '*';
-      text(g, x, y, hi ? l + 1 : l, hi ? kAccent : kTextDim);
+      txt(hi ? fonts::kB612Bold14 : kBody, x, y, hi ? l + 1 : l, hi ? kAccent : kTextDim);
     }
     y += 22;
   }

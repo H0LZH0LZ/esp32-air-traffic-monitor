@@ -390,8 +390,24 @@ void render(uint32_t now) {
   f.data_age_ms = f.has_data ? now - st.last_ok_ms : 0;
   f.http_error = st.fail_streak > 0 ? st.last_http_code : 0;
 
+  const uint32_t t0 = micros();
   ui::drawFrame(g_canvas, f);
+  const uint32_t t1 = micros();
   g_canvas->flush();
+  const uint32_t t2 = micros();
+
+  // Render timing for the serial console, every 10 s.
+  static uint32_t s_draw_us = 0, s_flush_us = 0, s_frames = 0, s_last_log_ms = 0;
+  s_draw_us += t1 - t0;
+  s_flush_us += t2 - t1;
+  ++s_frames;
+  if (now - s_last_log_ms > 10000) {
+    Serial.printf("Frame: draw %.1f ms, flush %.1f ms (%lu frames, %d aircraft)\n",
+                  s_draw_us / 1000.0f / s_frames, s_flush_us / 1000.0f / s_frames,
+                  static_cast<unsigned long>(s_frames), g_count);
+    s_draw_us = s_flush_us = s_frames = 0;
+    s_last_log_ms = now;
+  }
 }
 
 }  // namespace

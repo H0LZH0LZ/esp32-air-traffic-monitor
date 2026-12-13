@@ -27,8 +27,8 @@ var KEY = 'airtraffic.';
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Raleway für die Seite; Montserrat 700 nur für die Simulation der Geräteanzeige (gleiche Schrift wie die Firmware) -->
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Raleway:wght@300;400;600;700&display=swap" rel="stylesheet">
+<!-- Raleway für die Seite; B612 (Airbus-Cockpitschrift) nur für die Simulation der Geräteanzeige, wie in der Firmware -->
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Raleway:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
 /* ---------- Farben (ausschließlich über Variablen) ---------- */
 :root{
@@ -409,7 +409,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <li><b>Einrichtung per Handy</b> über ein WLAN-Portal: Netz, Standort, Einheiten, Drehung, Helligkeit, Mindesthöhe.</li>
     </ul>
     <h3 id="kap1-2"><span class="num">1.2</span>Aufbau des Bildschirms</h3>
-    <p>Das Display wird quer benutzt (320 × 170 Pixel). Die linke Hälfte zeigt das Radar, die rechte Hälfte die Daten des ausgewählten Flugs.</p>
+    <p>Das Display wird quer benutzt (320 × 170 Pixel). Links zeigt ein 180 Pixel breites Feld das Radar, rechts stehen die Daten des ausgewählten Flugs. Der äußere Ring ist etwas größer als die Displayhöhe und wird oben und unten leicht angeschnitten. Alle Kanten, Linien und Texte werden geglättet gezeichnet. Die Schrift ist B612, die Airbus für Cockpit-Anzeigen entwickelt hat.</p>
     <figure><img src="img/radar-metric.png" alt="Gerätebildschirm: links Radar mit markiertem Flugzeug DLH4AB, rechts Lufthansa, Route FRA nach JFK und Flugdaten" width="960" height="510" loading="lazy">
      <figcaption>Geräteanzeige (dreifach vergrößert, aus dem Zeichencode der Firmware gerendert)</figcaption></figure>
     <div class="tw"><table>
@@ -436,7 +436,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <li><b>Setup from your phone</b> through a Wi-Fi portal: network, location, units, rotation, brightness, minimum altitude.</li>
     </ul>
     <h3 id="kap1-2-en"><span class="num">1.2</span>Screen layout</h3>
-    <p>The display is used in landscape (320 × 170 pixels). The left half shows the radar, the right half the data of the selected flight. The device texts are German; the simulation above switches with the page language.</p>
+    <p>The display is used in landscape (320 × 170 pixels). A 180-pixel-wide field on the left shows the radar, the right side shows the data of the selected flight. The outer ring is slightly larger than the display height and is cut off a little at the top and bottom. All edges, lines and texts are drawn anti-aliased. The font is B612, which Airbus designed for cockpit displays. The device texts are German; the simulation above switches with the page language.</p>
     <figure><img src="img/radar-metric.png" alt="Device screen: radar with selected aircraft DLH4AB on the left, Lufthansa, route FRA to JFK and flight data on the right" width="960" height="510" loading="lazy">
      <figcaption>Device screen (three times enlarged, rendered from the firmware's drawing code)</figcaption></figure>
     <div class="tw"><table>
@@ -722,12 +722,14 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td><code>main.cpp</code></td><td>Start, Hauptschleife auf Kern 1, Tasten, Auswahl, Spuren, WLAN-Portal</td></tr>
       <tr><td><code>feed.cpp</code></td><td>Hintergrund-Task auf Kern 0: HTTPS-Abrufe, JSON auswerten, Routen-Zwischenspeicher</td></tr>
       <tr><td><code>ui.cpp</code></td><td>zeichnet Radar und Info-Panel; ohne Hardwarebezug, daher auch am PC lauffähig</td></tr>
+      <tr><td><code>aa.cpp</code></td><td>geglättete Linien, Kreise, Flächen und Texte direkt im Bildpuffer</td></tr>
+      <tr><td><code>fonts/b612_aa.h</code></td><td>B612 als geglättete 4-Bit-Schrift mit Umlauten und Sonderzeichen, erzeugt von <code>tools/fontgen</code></td></tr>
       <tr><td><code>model.h</code></td><td>Datentypen, Einheiten, Entfernung und Peilung</td></tr>
       <tr><td><code>settings.cpp</code></td><td>Einstellungen im NVS-Speicher</td></tr>
       <tr><td><code>button.h</code></td><td>entprellte Tasten mit kurz/lang</td></tr>
       <tr><td><code>config.h</code></td><td>Pins, Aufteilung des Bildschirms, Zeiten, Grenzen</td></tr>
      </tbody></table></div>
-    <p>Jedes Bild entsteht vollständig in einem Puffer im PSRAM (320 × 170 × 2 Byte) und wird in einem Zug über den Parallelbus übertragen, etwa 30-mal pro Sekunde und ohne Flackern. HTTP-Antworten und JSON-Bäume liegen ebenfalls im PSRAM, damit der interne Speicher für WLAN und TLS frei bleibt.</p>
+    <p>Jedes Bild entsteht vollständig in einem Puffer im PSRAM (320 × 170 × 2 Byte) und wird in einem Zug über den Parallelbus übertragen, etwa 30-mal pro Sekunde und ohne Flackern. Die serielle Konsole meldet alle zehn Sekunden, wie lange Zeichnen und Übertragen dauern. HTTP-Antworten und JSON-Bäume liegen ebenfalls im PSRAM, damit der interne Speicher für WLAN und TLS frei bleibt.</p>
     <h3 id="kap5-3"><span class="num">5.3</span>Vorschau am PC</h3>
     <p><code>tools/preview</code> übersetzt <code>ui.cpp</code> zusammen mit der Grafikbibliothek für den PC und rendert Beispielbildschirme als PNG. So lässt sich das Layout ändern, ohne jedes Mal zu flashen. Die Bilder auf dieser Seite sind so entstanden.</p>
     <pre><code>git clone --depth 1 -b v1.4.9 https://github.com/moononournation/Arduino_GFX /tmp/Arduino_GFX
@@ -749,12 +751,14 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
       <tr><td><code>main.cpp</code></td><td>start-up, main loop on core 1, buttons, selection, trails, Wi-Fi portal</td></tr>
       <tr><td><code>feed.cpp</code></td><td>background task on core 0: HTTPS requests, JSON parsing, route cache</td></tr>
       <tr><td><code>ui.cpp</code></td><td>draws radar and info panel; no hardware dependency, so it also runs on a PC</td></tr>
+      <tr><td><code>aa.cpp</code></td><td>anti-aliased lines, circles, shapes and text straight into the frame buffer</td></tr>
+      <tr><td><code>fonts/b612_aa.h</code></td><td>B612 as an anti-aliased 4-bit font with accented characters, generated by <code>tools/fontgen</code></td></tr>
       <tr><td><code>model.h</code></td><td>data types, units, distance and bearing</td></tr>
       <tr><td><code>settings.cpp</code></td><td>settings in NVS storage</td></tr>
       <tr><td><code>button.h</code></td><td>debounced buttons with short/long press</td></tr>
       <tr><td><code>config.h</code></td><td>pins, screen split, timings, limits</td></tr>
      </tbody></table></div>
-    <p>Each frame is drawn completely into a PSRAM buffer (320 × 170 × 2 bytes) and sent over the parallel bus in one go, about 30 times per second and without flicker. HTTP responses and JSON trees live in PSRAM as well, so the internal RAM stays free for Wi-Fi and TLS.</p>
+    <p>Each frame is drawn completely into a PSRAM buffer (320 × 170 × 2 bytes) and sent over the parallel bus in one go, about 30 times per second and without flicker. Every ten seconds the serial console reports how long drawing and transfer take. HTTP responses and JSON trees live in PSRAM as well, so the internal RAM stays free for Wi-Fi and TLS.</p>
     <h3 id="kap5-3-en"><span class="num">5.3</span>Desktop preview</h3>
     <p><code>tools/preview</code> compiles <code>ui.cpp</code> together with the graphics library for the PC and renders sample screens to PNG. That way the layout can be changed without flashing every time. The images on this page were made this way.</p>
     <pre><code>git clone --depth 1 -b v1.4.9 https://github.com/moononournation/Arduino_GFX /tmp/Arduino_GFX
@@ -820,7 +824,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
      <tr><td>WiFiManager</td><td><span data-l="de">WLAN- und Einstellungs-Portal</span><span data-l="en">Wi-Fi and settings portal</span></td><td>MIT</td></tr>
      <tr><td>Arduino-ESP32</td><td><span data-l="de">Laufzeitumgebung</span><span data-l="en">runtime framework</span></td><td>LGPL 2.1</td></tr>
      <tr><td>ESP Web Tools</td><td><span data-l="de">Installation im Browser (Ordner ewt/)</span><span data-l="en">browser installation (folder ewt/)</span></td><td>Apache 2.0</td></tr>
-     <tr><td>Montserrat</td><td><span data-l="de">Schrift auf dem Gerät und in der Simulation</span><span data-l="en">font on the device and in the simulation</span></td><td>SIL OFL 1.1</td></tr>
+     <tr><td>B612</td><td><span data-l="de">Schrift auf dem Gerät (Airbus, Polarsys) und in der Simulation</span><span data-l="en">font on the device (Airbus, Polarsys) and in the simulation</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>Raleway</td><td><span data-l="de">Schrift dieser Seite (Google Fonts)</span><span data-l="en">font of this page (Google Fonts)</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>adsb.fi</td><td><span data-l="de">Flugzeugpositionen</span><span data-l="en">aircraft positions</span></td><td><span data-l="de">offene Daten, Nutzungsbedingungen des Dienstes</span><span data-l="en">open data, service terms</span></td></tr>
      <tr><td>adsbdb.com</td><td><span data-l="de">Routen und Airlines</span><span data-l="en">routes and airlines</span></td><td><span data-l="de">Anzeige erlaubt, keine Weiterverbreitung der Routendaten</span><span data-l="en">display allowed, no redistribution of route data</span></td></tr>
@@ -1166,14 +1170,14 @@ onLang.push(thLang);
    Die Anzeige hat eigene Farben wie das echte Gerät (Abbildung, nicht Seitenfarben). */
 (function () {
   var cv = $('#simCv'), ctx = cv.getContext('2d'), simEl = $('#sim');
-  var W = 320, H = 170, CX = 85, CY = 85, R = 80, IX = 172, IW = W - IX;
+  var W = 320, H = 170, PW = 180, CX = 90, CY = 85, R = 88, IX = 182, IW = W - IX;
   var C = {
     black: '#000', scopeBg: '#020e05', ring: '#18602c', ringDim: '#0e3a1b', sweep: '#46ff78', blip: '#78ff96',
     ground: '#6e8273', sel: '#ffd600', mil: '#ff783c', emg: '#ff2828', trail: '#46be64', rim: '#3c9650',
     panel: '#060a0e', divider: '#1e3c2d', text: '#f0f5f0', dim: '#788c87', accent: '#ffbe32', cyan: '#00dcff',
     magenta: '#ff50dc', warn: '#ff503c'
   };
-  var BIG = 'Montserrat, Raleway, sans-serif', SMALL = '8px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  var FONT = 'B612, Raleway, sans-serif';
   var RANGES = [5, 10, 20, 40, 80], ri = 2;
   var POLL = 2000, SWEEP = 4000, SPEED = 10;   // Zeitraffer für sichtbare Bewegung
   var FLEET = [
@@ -1273,10 +1277,12 @@ onLang.push(thLang);
     return '#' + [0, 1, 2].map(function (i) { return Math.round(x[i] + (y[i] - x[i]) * t).toString(16).padStart(2, '0'); }).join('');
   }
   function polar(b, r) { var a = b * Math.PI / 180; return [CX + Math.sin(a) * r, CY - Math.cos(a) * r]; }
-  function big(px) { ctx.font = '700 ' + px + 'px ' + BIG; ctx.textBaseline = 'alphabetic'; }
-  function small() { ctx.font = SMALL; ctx.textBaseline = 'top'; }
+  /* Schriftgrößen wie in der Firmware (B612 in Pixeln), y ist immer die Grundlinie */
+  function big(px) { ctx.font = '700 ' + px + 'px ' + FONT; ctx.textBaseline = 'alphabetic'; }
+  function small() { ctx.font = '400 11px ' + FONT; ctx.textBaseline = 'alphabetic'; }
+  function label() { big(9); }
   function tw(s) { return ctx.measureText(s).width; }
-  function txt(s, x, y, c) { ctx.fillStyle = c; ctx.fillText(s, x, y); }
+  function txt(s, x, y, c) { ctx.fillStyle = c; ctx.fillText(s, x, y); return x + tw(s); }
   function txtR(s, x, y, c) { txt(s, x - tw(s), y, c); }
   function txtC(s, x, y, c) { txt(s, x - tw(s) / 2, y, c); }
   function fit(s, w) {
@@ -1295,7 +1301,7 @@ onLang.push(thLang);
   function fitBig(s, w, sizes) { for (var i = 0; i < sizes.length; i++) { big(sizes[i]); if (tw(s) <= w) { return; } } }
   function icon(x, y, trk, size, c) {
     ctx.fillStyle = c;
-    if (trk == null) { var s = size * 0.6; ctx.fillRect(x - s, y - s, 2 * s, 2 * s); return; }
+    if (trk == null) { ctx.beginPath(); ctx.arc(x, y, size * 0.55, 0, 2 * Math.PI); ctx.fill(); return; }
     var t = trk * Math.PI / 180, fx = Math.sin(t), fy = -Math.cos(t), rx = -fy, ry = fx;
     ctx.beginPath();
     ctx.moveTo(x + fx * size, y + fy * size);
@@ -1305,12 +1311,19 @@ onLang.push(thLang);
     ctx.closePath(); ctx.fill();
   }
   function color(p) { return p.mil ? C.mil : C.blip; }
-  function line(x0, y0, x1, y1, c) { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
-  function circle(r, c) { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(CX, CY, r, 0, 2 * Math.PI); ctx.stroke(); }
+  function line(x0, y0, x1, y1, c, w, a) {
+    ctx.globalAlpha = a == null ? 1 : a;
+    ctx.strokeStyle = c; ctx.lineWidth = w || 1; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  function circle(r, c, w) { ctx.strokeStyle = c; ctx.lineWidth = w || 1; ctx.beginPath(); ctx.arc(CX, CY, r, 0, 2 * Math.PI); ctx.stroke(); }
 
   function drawScope() {
     var rk = rangeKm(), ppk = R / rk;
-    ctx.fillStyle = C.black; ctx.fillRect(0, 0, 170, H);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, PW, H); ctx.clip();   // Radar bleibt im linken Feld
+    ctx.fillStyle = C.black; ctx.fillRect(0, 0, PW, H);
     ctx.fillStyle = C.scopeBg; ctx.beginPath(); ctx.arc(CX, CY, R + 1, 0, 2 * Math.PI); ctx.fill();
     // Sweep mit Nachleuchten
     var N = 25, span = 50;
@@ -1320,20 +1333,20 @@ onLang.push(thLang);
       var p0 = polar(a0, R), p1 = polar(a1, R);
       ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.closePath(); ctx.fill();
     }
-    circle(R / 3, C.ringDim); circle(2 * R / 3, C.ringDim); circle(R, C.ring); circle(R + 1, C.ring);
-    for (var a = 0; a < 360; a += 30) { var q0 = polar(a, R - (a % 90 === 0 ? 6 : 3)), q1 = polar(a, R); line(q0[0], q0[1], q1[0], q1[1], C.ring); }
     line(CX - R, CY + 0.5, CX + R, CY + 0.5, C.ringDim); line(CX + 0.5, CY - R, CX + 0.5, CY + R, C.ringDim);
-    var e = polar(sweepDeg, R); line(CX, CY, e[0], e[1], C.sweep);
-    small(); ctx.fillStyle = C.black; ctx.fillRect(CX - 4, CY - R - 4, 9, 10); txt('N', CX - 2, CY - R - 3, C.text);
-    line(CX - 3, CY + 0.5, CX + 4, CY + 0.5, C.text); line(CX + 0.5, CY - 3, CX + 0.5, CY + 4, C.text);
-    // Spuren
+    circle(R / 3, C.ringDim); circle(2 * R / 3, C.ringDim); circle(R, C.ring); circle(R + 1.5, C.ring, 1.3);
+    for (var a = 0; a < 360; a += 30) { var q0 = polar(a, R - (a % 90 === 0 ? 7 : 4)), q1 = polar(a, R + 1); line(q0[0], q0[1], q1[0], q1[1], C.ring); }
+    var e = polar(sweepDeg, R); line(CX, CY, e[0], e[1], C.sweep, 1.4);
+    // Nordmarke innerhalb des Rings (der Ring selbst ist oben angeschnitten)
+    ctx.fillStyle = C.scopeBg; ctx.fillRect(CX - 5, 1, 11, 11); small(); txtC('N', CX + 1, 11, C.text);
+    line(CX - 3, CY, CX + 3, CY, C.text); line(CX, CY - 3, CX, CY + 3, C.text);
+    // Spuren als verblassende Linien
     list.forEach(function (en) {
-      var tr = en.p.trail, n = tr.length;
+      var tr = en.p.trail.concat([[en.p.x, en.p.y]]), n = tr.length;
       for (var k = 0; k < n - 1; k++) {
-        var x = CX + tr[k][0] * ppk, y = CY - tr[k][1] * ppk;
-        if (Math.hypot(x - CX, y - CY) > R) { continue; }
-        ctx.fillStyle = blend(C.trail, C.scopeBg, (n - 1 - k) / 12 * 0.7);
-        ctx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+        var x0 = CX + tr[k][0] * ppk, y0 = CY - tr[k][1] * ppk, x1 = CX + tr[k + 1][0] * ppk, y1 = CY - tr[k + 1][1] * ppk;
+        if (Math.hypot(x0 - CX, y0 - CY) > R || Math.hypot(x1 - CX, y1 - CY) > R) { continue; }
+        line(x0, y0, x1, y1, C.trail, 0.9, 0.78 * (1 - (n - 1 - k) / 12 * 0.85));
       }
     });
     // Flugzeuge, ausgewähltes zuletzt
@@ -1343,23 +1356,23 @@ onLang.push(thLang);
         if (isSel !== pass) { return; }
         var p = en.p;
         if (en.dist > rk) {
-          var m = polar(en.brg, R + 4);
-          ctx.fillStyle = isSel ? C.sel : C.rim; ctx.fillRect(Math.round(m[0]) - 1, Math.round(m[1]) - 1, 3, 3);
+          var m = polar(en.brg, R - 4);
+          ctx.fillStyle = isSel ? C.sel : C.rim; ctx.beginPath(); ctx.arc(m[0], m[1], 1.5, 0, 2 * Math.PI); ctx.fill();
           return;
         }
         var pt = polar(en.brg, en.dist * ppk), x = pt[0], y = pt[1];
         if (isSel) {
           icon(x, y, p.trk, 6.5, C.sel);
-          ctx.strokeStyle = C.sel; ctx.lineWidth = 1;
+          ctx.strokeStyle = C.sel; ctx.lineWidth = 1; ctx.lineCap = 'butt';
           var bx = Math.round(x) + 0.5, by = Math.round(y) + 0.5, s = 10, l = 4;
           [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sy) {
             ctx.beginPath(); ctx.moveTo(bx + sx * s + -sx * l, by + sy * s); ctx.lineTo(bx + sx * s, by + sy * s); ctx.lineTo(bx + sx * s, by + sy * s - sy * l); ctx.stroke();
           }); });
           small();
-          var lbl = keyOf(p), w = tw(lbl), tx = Math.round(x) + 13;
-          if (tx + w > 168) { tx = Math.round(x) - 13 - w; }
-          var ty = Math.max(2, Math.min(H - 10, Math.round(y) - 4));
-          ctx.fillStyle = C.black; ctx.fillRect(tx - 1, ty - 1, w + 2, 9);
+          var lbl = keyOf(p), w = tw(lbl), tx = Math.round(x) + 14;
+          if (tx + w > PW - 2) { tx = Math.round(x) - 14 - w; }
+          var ty = Math.max(11, Math.min(H - 3, Math.round(y) + 4));
+          ctx.fillStyle = C.black; ctx.fillRect(tx - 2, ty - 10, w + 4, 13);
           txt(lbl, tx, ty, C.sel);
         } else {
           var since = (((sweepDeg - en.brg) % 360) + 360) % 360 / 360, glow = 1 - since, base = color(p);
@@ -1369,54 +1382,56 @@ onLang.push(thLang);
     });
     // Ecken
     small();
-    txt(rk + ' km', 2, 2, C.dim);
+    txt(rk + ' km', 2, 10, C.dim);
     var cnt = String(inRangeCount());
-    txtR(cnt, 168, 2, C.dim);
-    icon(168 - tw(cnt) - 7, 5, 45, 3.5, C.dim);
-    if (auto) { txt('AUTO', 2, H - 9, C.accent); }
+    txtR(cnt, PW - 2, 10, C.dim);
+    icon(PW - 2 - tw(cnt) - 7, 6, 45, 3.5, C.dim);
+    if (auto) { txt('AUTO', 2, H - 3, C.accent); }
+    ctx.restore();
   }
 
-  function cell(x, y, w, label, value, unit) {
-    small(); txt(label, x, y, C.dim);
-    small(); var uw = unit ? tw(unit) + 2 : 0;
-    fitBig(value, w - 2 - uw, [15, 13]);
+  function cell(x, y, w, lbl, value, unit) {
+    label(); txt(lbl, x, y + 8, C.dim);
+    small(); var uw = unit ? tw(unit) + 3 : 0;
+    fitBig(value, w - 2 - uw, [16, 14]);
     var v = fit(value, w - 2 - uw);
-    txt(v, x, y + 22, C.text);
-    if (uw) { var vx = x + tw(v) + 2; small(); txt(unit, vx, y + 15, C.dim); }
+    var end = txt(v, x, y + 23, C.text);
+    if (uw) { small(); txt(unit, end + 3, y + 23, C.dim); }
   }
   function drawInfo() {
-    var x0 = IX, w = IW, xr = x0 + w - 4, xl = x0 + 5;
-    ctx.fillStyle = C.panel; ctx.fillRect(170, 0, W - 170, H);
-    ctx.fillStyle = C.divider; ctx.fillRect(170, 0, 1, H);
+    var x0 = IX, w = IW, xr = x0 + w - 4, xl = x0 + 4;
+    ctx.fillStyle = C.panel; ctx.fillRect(PW, 0, W - PW, H);
+    ctx.fillStyle = C.divider; ctx.fillRect(PW, 0, 1, H);
     if (sel < 0 || !list[sel]) {
-      big(17); txtC(T('Kein Verkehr', 'No traffic'), x0 + w / 2, 66, C.text);
-      small(); txtC(T('im Umkreis von ', 'within ') + rangeKm() + ' km', x0 + w / 2, 82, C.dim);
-      txtC(T('KEY: Reichweite +', 'KEY: range +'), x0 + w / 2, 100, C.dim);
+      big(16); txtC(T('Kein Verkehr', 'No traffic'), x0 + w / 2, 70, C.text);
+      small(); txtC(T('im Umkreis von ', 'within ') + rangeKm() + ' km', x0 + w / 2, 90, C.dim);
+      txtC(T('KEY: Reichweite +', 'KEY: range +'), x0 + w / 2, 108, C.dim);
       return;
     }
-    var en = list[sel], p = en.p, label = keyOf(p);
-    small(); var idx = (sel + 1) + '/' + list.length; txtR(idx, xr, 3, C.dim);
-    fitBig(label, w - tw(idx) - 12, [24, 20, 17]);
-    txt(label, xl, 22, p.mil ? C.mil : C.text);
-    big(13);
+    var en = list[sel], p = en.p, lbl = keyOf(p);
+    small(); var idx = (sel + 1) + '/' + list.length; txtR(idx, xr, 11, C.dim);
+    fitBig(lbl, w - tw(idx) - 12, [26, 22, 18]);
+    txt(lbl, xl, 24, p.mil ? C.mil : C.text);
+    big(14);
     var op = p.al || (p.mil ? 'MIL' : null);
-    if (op) { txt(fit(op, w - 9), xl, 40, p.mil ? C.mil : C.dim); }
+    if (op) { txt(fit(op, w - 8), xl, 42, p.mil ? C.mil : C.dim); }
     if (p.o) {
-      big(20); txt(p.o, xl, 66, C.accent); txtR(p.d, xr, 66, C.accent);
+      big(22); txt(p.o, xl, 66, C.accent); txtR(p.d, xr, 66, C.accent);
       var gl = xl + tw(p.o), gr = xr - tw(p.d), mid = (gl + gr) / 2;
-      ctx.fillStyle = C.dim; ctx.fillRect(mid - 12, 58, 9, 1);
+      line(mid - 11, 58, mid - 3, 58, C.dim);
       icon(mid + 2, 58, 90, 5, C.text);
-      small(); txt(fit(p.oc, w / 2 - 8), xl, 71, C.dim); txtR(fit(p.dc, w / 2 - 8), xr, 71, C.dim);
+      small(); txt(fit(p.oc, w / 2 - 6), xl, 78, C.dim); txtR(fit(p.dc, w / 2 - 6), xr, 78, C.dim);
     } else {
-      small(); txt(p.cs ? T('Route unbekannt', 'Route unknown') : T('kein Rufzeichen', 'no callsign'), xl, 54, C.dim);
+      small(); txt(p.cs ? T('Route unbekannt', 'Route unknown') : T('kein Rufzeichen', 'no callsign'), xl, 62, C.dim);
     }
-    ctx.fillStyle = C.divider; ctx.fillRect(x0 + 4, 82, w - 8, 1);
+    ctx.fillStyle = C.divider; ctx.fillRect(x0 + 3, 83, w - 6, 1);
     var cw = Math.floor((w - 8) / 2), c1 = xl, c2 = xl + cw + 2, y = 87;
-    cell(c1, y, cw, T('HÖHE', 'ALT'), String(Math.round(p.alt * 0.3048)), 'm');
+    var altLbl = T('HÖHE', 'ALT');
+    cell(c1, y, cw, altLbl, String(Math.round(p.alt * 0.3048)), 'm');
     if (Math.abs(p.vr) > 250) {
-      var ax = c1 + 30, ay = y + 3; ctx.beginPath();
-      if (p.vr > 0) { ctx.fillStyle = C.cyan; ctx.moveTo(ax, ay + 4); ctx.lineTo(ax + 6, ay + 4); ctx.lineTo(ax + 3, ay - 1); }
-      else { ctx.fillStyle = C.magenta; ctx.moveTo(ax, ay); ctx.lineTo(ax + 6, ay); ctx.lineTo(ax + 3, ay + 5); }
+      label(); var ax = c1 + tw(altLbl) + 7, ay = y + 4.5; ctx.beginPath();
+      if (p.vr > 0) { ctx.fillStyle = C.cyan; ctx.moveTo(ax - 3.5, ay + 3); ctx.lineTo(ax + 3.5, ay + 3); ctx.lineTo(ax, ay - 3); }
+      else { ctx.fillStyle = C.magenta; ctx.moveTo(ax - 3.5, ay - 3); ctx.lineTo(ax + 3.5, ay - 3); ctx.lineTo(ax, ay + 3); }
       ctx.closePath(); ctx.fill();
     }
     cell(c2, y, cw, T('TEMPO', 'SPEED'), String(Math.round(p.gs * 1.852)), 'km/h');
@@ -1424,9 +1439,7 @@ onLang.push(thLang);
     var dk = en.dist < 10 ? en.dist.toFixed(1) : String(Math.round(en.dist));
     if (lang() === 'de') { dk = dk.replace('.', ','); }
     cell(c1, y, cw, T('ENTFERNUNG', 'DISTANCE'), dk, 'km');
-    var trk = String(Math.round(p.trk) % 360).padStart(3, '0');
-    cell(c2, y, cw, T('KURS', 'TRACK'), trk, '');
-    big(15); ctx.strokeStyle = C.text; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(c2 + tw(trk) + 3.5, y + 11.5, 2, 0, 2 * Math.PI); ctx.stroke();
+    cell(c2, y, cw, T('KURS', 'TRACK'), String(Math.round(p.trk) % 360).padStart(3, '0') + '°', '');
     y += 27;
     cell(c1, y, cw, T('TYP', 'TYPE'), p.t || '---', '');
     cell(c2, y, cw, T('KENNUNG', 'REG'), p.r || '---', '');
@@ -1435,10 +1448,10 @@ onLang.push(thLang);
     ctx.fillStyle = C.panel; ctx.fillRect(0, 0, W, H);
     var cx = 44, cy = 85, r = 34;
     ctx.fillStyle = C.scopeBg; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill();
-    [1, 2, 3].forEach(function (i) { ctx.strokeStyle = i === 3 ? C.ring : C.ringDim; ctx.beginPath(); ctx.arc(cx, cy, r * i / 3, 0, 2 * Math.PI); ctx.stroke(); });
-    var a = Math.PI / 4; ctx.strokeStyle = C.sweep; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a) * r, cy - Math.cos(a) * r); ctx.stroke();
-    big(20); txt(T('WLAN Setup', 'Wi-Fi setup'), 92, 40, C.text);
-    big(13);
+    [1, 2, 3].forEach(function (i) { ctx.lineWidth = 1; ctx.strokeStyle = i === 3 ? C.ring : C.ringDim; ctx.beginPath(); ctx.arc(cx, cy, r * i / 3, 0, 2 * Math.PI); ctx.stroke(); });
+    var a = Math.PI / 4; ctx.lineWidth = 1.4; ctx.strokeStyle = C.sweep; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a) * r, cy - Math.cos(a) * r); ctx.stroke();
+    big(22); txt(T('WLAN Setup', 'Wi-Fi setup'), 92, 40, C.text);
+    big(14);
     var lines = [[T('Mit WLAN verbinden:', 'Join Wi-Fi network:'), C.dim], ['AirTraffic-Setup', C.accent],
       [T('Dann im Browser:', 'Then open in browser:'), C.dim], ['192.168.4.1', C.accent]];
     lines.forEach(function (l, i) { txt(l[0], 92, 66 + i * 22, l[1]); });
@@ -1516,7 +1529,7 @@ onLang.push(thLang);
   cv.addEventListener('click', function (e) {
     if (msgUntil > simTime) { msgUntil = 0; redraw(); return; }
     var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-    if (x > 170) { selectNext(); lastManual = simTime; redraw(); return; }
+    if (x > PW) { selectNext(); lastManual = simTime; redraw(); return; }
     var best = -1, bd = 14, ppk = R / rangeKm();
     list.forEach(function (en, i) {
       if (en.dist > rangeKm()) { return; }

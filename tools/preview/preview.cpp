@@ -3,6 +3,9 @@
 #include <Arduino_GFX.h>
 #include <canvas/Arduino_Canvas.h>
 
+#include <chrono>
+#include <cstring>
+
 #include <cstdio>
 #include <vector>
 
@@ -105,6 +108,32 @@ int main(int argc, char** argv) {
   f.sweep_deg = 75;
   f.wifi_ok = true;
   f.has_data = true;
+
+  if (argc > 2 && strcmp(argv[2], "--bench") == 0) {
+    // Worst case: 80 aircraft with full trails, time per frame on the PC.
+    std::vector<Aircraft> many;
+    std::vector<Trail> many_trails;
+    for (int i = 0; i < cfg::kMaxAircraft; ++i) {
+      many.push_back(make("BENCH1", "3c0000", "A320", "D-AAAA", 1.0f + (i % 19), i * 37 % 360,
+                          i * 53 % 360, 10000, 300, 0));
+      many_trails.push_back(trailFor(many.back(), 0.35f));
+    }
+    ui::Frame b = f;
+    b.aircraft = many.data();
+    b.count = static_cast<int>(many.size());
+    b.trails = many_trails.data();
+    b.trail_count = static_cast<int>(many_trails.size());
+    const int n = 300;
+    const auto t0 = std::chrono::steady_clock::now();
+    for (int i = 0; i < n; ++i) {
+      b.sweep_deg = i * 3.0f;
+      ui::drawFrame(&canvas, b);
+    }
+    const double ms = std::chrono::duration<double, std::milli>(
+                          std::chrono::steady_clock::now() - t0).count() / n;
+    printf("%.3f ms per frame (%d aircraft)\n", ms, b.count);
+    return 0;
+  }
 
   char path[512];
   ui::drawFrame(&canvas, f);

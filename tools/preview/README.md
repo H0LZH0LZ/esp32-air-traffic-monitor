@@ -14,3 +14,11 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh
 Die Bilder landen in `tools/preview/out/` (Originalgröße und dreifach vergrößert).
 Beispieldaten und Szenarien stehen in `preview.cpp`; `stub/` enthält das Nötigste
 der Arduino-API, damit die Bibliothek auf dem PC kompiliert.
+
+Zeichenzeit messen (80 Flugzeuge mit Spuren, Zeit pro Bild am PC):
+
+```bash
+tools/preview/out/preview tools/preview/out --bench
+```
+
+Auf dem Gerät meldet die serielle Konsole alle 10 s die echte Zeit für Zeichnen und Übertragen.

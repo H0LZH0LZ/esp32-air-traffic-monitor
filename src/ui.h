@@ -4,16 +4,16 @@
 
 #include "model.h"
 
-class Arduino_GFX;
+class Arduino_Canvas;
 
 /**
- * Screen rendering. Pure drawing on an Arduino_GFX target (the RAM canvas on
- * the device, or a host canvas for the PNG preview) — no Wi-Fi / RTOS here.
+ * Screen rendering. Pure drawing into a RAM canvas (PSRAM on the device, a host
+ * canvas for the PNG preview), anti-aliased via aa.h — no Wi-Fi / RTOS here.
  *
  *   +-------------------+-----------------+
  *   |                   | DLH4AB     3/12 |
  *   |    radar scope    | Lufthansa       |
- *   |   (170 x 170)     | FRA  >  JFK     |
+ *   |   (180 x 170)     | FRA  >  JFK     |
  *   |                   | ALT  SPD  ...   |
  *   +-------------------+-----------------+
  */
@@ -38,10 +38,10 @@ struct Frame {
   int http_error = 0;    // last HTTP status when polling fails, 0 = ok
 };
 
-void drawFrame(Arduino_GFX* g, const Frame& f);
+void drawFrame(Arduino_Canvas* g, const Frame& f);
 
 /** Full-screen status message (boot, Wi-Fi setup, errors). Lines may be null. */
-void drawMessage(Arduino_GFX* g, const char* title, const char* line1, const char* line2,
+void drawMessage(Arduino_Canvas* g, const char* title, const char* line1, const char* line2,
                  const char* line3, const char* line4 = nullptr);
 
 /** Number of aircraft inside the outer ring. */
