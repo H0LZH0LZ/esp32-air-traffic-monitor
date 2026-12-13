@@ -243,8 +243,9 @@ esp-web-install-button{display:block}
 .lochits:empty{display:none}
 .simloc{margin:10px 0 0;padding:10px 12px}
 .simloc .locrow{margin-bottom:6px}
-.simloc .locrow label{flex:1 1 120px}
-.simloc .sbtn{padding:0 10px}
+/* Eingabefeld über die ganze Zeile, Knöpfe darunter, damit Koordinaten ganz sichtbar sind */
+.locbox .locrow label{flex:1 1 100%}
+.locbox .locrow .sbtn{flex:1 1 0;justify-content:center}
 .simloc .locout:empty{display:none}
 .simloc .locout{margin:4px 0 0}
 .aplbox{margin-top:6px;font-size:13px;color:var(--mute)}
