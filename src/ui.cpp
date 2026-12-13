@@ -2,6 +2,7 @@
 
 #include <Arduino_GFX.h>
 
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -108,6 +109,11 @@ const char* fit(Arduino_GFX* g, const char* s, int16_t max_w, char* buf, size_t 
   if (textWidth(g, buf) <= max_w) return buf;
   for (char* sp = strrchr(buf, ' '); sp != nullptr; sp = strrchr(buf, ' ')) {
     *sp = '\0';
+    // Also drop trailing lowercase filler words ("Frankfurt am" -> "Frankfurt").
+    for (char* w = strrchr(buf, ' '); w != nullptr && islower(static_cast<unsigned char>(w[1]));
+         w = strrchr(buf, ' ')) {
+      *w = '\0';
+    }
     if (sp != buf && textWidth(g, buf) <= max_w) return buf;
   }
   snprintf(buf, buf_len, "%s", s);

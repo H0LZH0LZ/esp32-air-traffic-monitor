@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Radar-Symbol in den Farben der Geräteanzeige -->
+  <defs>
+    <linearGradient id="sw" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#46ff78" stop-opacity="0"/>
+      <stop offset="1" stop-color="#46ff78" stop-opacity=".55"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" fill="#000"/>
+  <circle cx="64" cy="64" r="56" fill="#020e05"/>
+  <path d="M64 64 L64 8 A56 56 0 0 1 103.6 24.4 Z" fill="url(#sw)" transform="rotate(10 64 64)"/>
+  <g fill="none" stroke="#18602c" stroke-width="1.5">
+    <circle cx="64" cy="64" r="18.7"/>
+    <circle cx="64" cy="64" r="37.3"/>
+    <path d="M8 64H120M64 8V120"/>
+  </g>
+  <circle cx="64" cy="64" r="56" fill="none" stroke="#2a8a46" stroke-width="2"/>
+  <path d="M64 64 L103.6 24.4" stroke="#46ff78" stroke-width="2" transform="rotate(10 64 64)"/>
+  <path d="M42 86 l7 -15 l3 9 z M42 86 l15 -7 l-9 -3 z" fill="#78ff96"/>
+  <path d="M88 46 l-5 -14 l-2 9 z M88 46 l-14 -5 l9 -2 z" fill="#ffd600"/>
+  <g stroke="#ffd600" stroke-width="1.5" fill="none">
+    <path d="M73 34v-5h5M98 34v-5h-5M73 53v5h5M98 53v5h-5"/>
+  </g>
+</svg>

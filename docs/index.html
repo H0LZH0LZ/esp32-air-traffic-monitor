@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Air Traffic Monitor</title>
+<meta name="description" content="Air Traffic Monitor: live ADS-B radar for the LilyGO T-Display-S3 – radar scope on the left, flight details on the right.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%235f6368' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='%235f6368' stroke-width='2'/%3E%3Cpath d='M16 16 25 7' stroke='%235f6368' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='21' cy='21' r='2.2' fill='%235f6368'/%3E%3C/svg%3E">
+<script>
+/* Kopf-Skript: Darstellung, Sprache und Menüzustand vor dem ersten Zeichnen setzen.
+   Alle Seiten auf h0lzh0lz.github.io teilen sich einen localStorage → Präfix KEY. */
+var KEY = 'airtraffic.';
+(function () {
+  var d = document.documentElement;
+  try {
+    var t = localStorage.getItem(KEY + 'theme');
+    if (t === 'light' || t === 'dark') { d.setAttribute('data-theme', t); d.style.colorScheme = t; }
+  } catch (e) {}
+  try {
+    var m = /[?&]lang=(de|en)(&|$)/.exec(location.search), l = m ? m[1] : null;
+    if (!l) { l = localStorage.getItem(KEY + 'lang'); }
+    if (l !== 'de' && l !== 'en') { l = /^de/i.test(navigator.language || '') ? 'de' : 'en'; }
+    d.lang = l;
+  } catch (e) { d.lang = 'de'; }
+  try { if (localStorage.getItem(KEY + 'navoff') === '1') { d.classList.add('navoff'); } } catch (e) {}
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Raleway für die Seite; Montserrat 700 nur für die Simulation der Geräteanzeige (gleiche Schrift wie die Firmware) -->
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Raleway:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- Farben (ausschließlich über Variablen) ---------- */
+:root{
+ --rad:4px;
+ --bg:#f2f2f5;--card:#fff;--card2:#f2f2f5;--fg:#000;--mute:#38383d;--line:#e3e3e8;--hov:#e9e9ee;
+ --acc:#5f6368;--accfg:#fff;
+ --ok:#1e7e34;--okbg:#e5f2e8;--warn:#c2410c;--warnbg:#fbece4;--err:#c62828;--errbg:#fbe9e9;
+ --sans:'Raleway',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+ --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ --hh:64px;--nw:280px;
+ --sat:env(safe-area-inset-top,0px);--sal:env(safe-area-inset-left,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+ --bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;
+ --acc:#a1a1aa;--accfg:#0b0b0d;
+ --ok:#30d158;--okbg:rgba(48,209,88,.14);--warn:#ff9f0a;--warnbg:rgba(255,159,10,.14);--err:#ff6b6b;--errbg:rgba(255,107,107,.14)}}
+:root[data-theme="dark"]{
+ --bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;
+ --acc:#a1a1aa;--accfg:#0b0b0d;
+ --ok:#30d158;--okbg:rgba(48,209,88,.14);--warn:#ff9f0a;--warnbg:rgba(255,159,10,.14);--err:#ff6b6b;--errbg:rgba(255,107,107,.14)}
+
+/* ---------- Grundlagen ---------- */
+*{box-sizing:border-box}
+html{background:var(--card)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);
+ font:300 16px/1.45 var(--sans);letter-spacing:.01em;font-variant-numeric:lining-nums;
+ -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+b,strong{font-weight:600}
+a{color:var(--acc)}
+html[lang="de"] [data-l="en"],html[lang="en"] [data-l="de"]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+/* Fokusrahmen nur bei Tastaturbedienung (body.kbd) */
+:focus{outline:none}
+body.kbd :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button,select,input{font:inherit;color:inherit}
+
+/* ---------- Fortschrittsbalken ---------- */
+#prog{position:fixed;top:var(--sat);left:0;right:0;height:3px;background:var(--acc);transform:scaleX(0);
+ transform-origin:0 0;z-index:36;pointer-events:none}
+
+/* ---------- Menüknopf ---------- */
+#menuBtn{position:fixed;top:calc(10px + var(--sat));left:calc(10px + var(--sal));z-index:60;width:44px;height:44px;
+ display:flex;align-items:center;justify-content:center;border:0;border-radius:var(--rad);background:transparent;
+ color:var(--fg);font-size:22px;line-height:1;cursor:pointer}
+#menuBtn:hover{background:var(--hov)}
+
+/* ---------- Menü ---------- */
+#nav{position:fixed;left:0;top:0;bottom:0;z-index:50;width:min(78vw,280px);overflow-y:auto;overscroll-behavior:contain;
+ background:var(--card);border-right:1px solid var(--line);
+ padding:calc(64px + var(--sat)) 12px calc(24px + env(safe-area-inset-bottom)) calc(12px + var(--sal));
+ transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility .25s}
+html.navopen #nav{transform:none;visibility:visible}
+#navClose{position:absolute;top:calc(10px + var(--sat));right:8px;width:44px;height:44px;border:0;border-radius:var(--rad);
+ background:transparent;font-size:20px;cursor:pointer}
+#navClose:hover{background:var(--hov)}
+.navopt{margin:0 4px 14px}
+.navopt label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.navopt select{width:100%;min-height:44px;font-size:16px;padding:0 10px;background:var(--card2);color:var(--fg);
+ border:1px solid var(--line);border-radius:var(--rad)}
+#nav h3{margin:18px 4px 6px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;font-weight:600;
+ text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+#nav a{display:flex;align-items:center;min-height:44px;padding:6px 10px;border-radius:var(--rad);color:var(--fg);
+ text-decoration:none;font-weight:400;font-size:15px}
+#nav a:hover{background:var(--hov)}
+#nav a .num{min-width:22px;color:var(--mute)}
+#nav .navh{display:flex;align-items:center}
+#nav .navh a{flex:1;min-width:0}
+#nav .subnav a{min-height:34px;padding:4px 10px 4px 28px;font-size:14px;color:var(--mute)}
+#nav .subnav a .num{min-width:30px}
+#nav a.cur{background:var(--hov);color:var(--acc)}
+#nav a.cur .num{color:var(--acc)}
+/* Unterkapitel falten: nur das Kapitel der Lesestelle offen, Pfeil zum Öffnen von Hand */
+.navc{flex:none;width:44px;height:44px;border:0;border-radius:var(--rad);background:transparent;cursor:pointer;
+ display:flex;align-items:center;justify-content:center;color:var(--acc)}
+.navc:hover{background:var(--hov)}
+.navc::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s}
+.navg.open .navc::before{transform:rotate(45deg)}
+.navg:not(.open) .subnav{display:none}
+#shade{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.35);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+html.navopen #shade{opacity:1;visibility:visible}
+
+/* ---------- Inhalt ---------- */
+main{max-width:640px;margin:0 auto;padding:80px 16px 24px}
+@media (min-width:1000px){main{max-width:760px}}
+/* Kopfleiste */
+main>h1{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;margin:0;
+ height:calc(var(--hh) + var(--sat));padding:var(--sat) 60px 0 calc(68px + var(--sal));
+ background:var(--card);border-bottom:1px solid var(--line);font-weight:600;font-size:clamp(13px,4.4vw,17px);letter-spacing:.01em}
+main>h1::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:calc(var(--sat) + 50vh);background:var(--card)}
+main>h1 .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#printBtn{position:absolute;right:calc(8px + env(safe-area-inset-right));top:calc(var(--sat) + 10px);width:44px;height:44px;border:0;
+ border-radius:var(--rad);background:transparent;color:var(--fg);cursor:pointer;display:flex;align-items:center;justify-content:center}
+#printBtn:hover{background:var(--hov)}
+#printBtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+
+/* Gruppen */
+.grp>h2{display:flex;align-items:center;gap:10px;min-height:52px;margin:0;padding:0 2px;font-size:18px;font-weight:700;
+ scroll-margin-top:calc(var(--hh) + var(--sat))}
+.grp>h2 .num{color:var(--mute);font-weight:600;min-width:18px}
+.grp>section{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);margin:0 0 20px;padding:6px 16px}
+h2.coll{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;border-radius:var(--rad)}
+h2.coll:hover{background:var(--hov)}
+h2.coll::after{content:"";margin-left:auto;margin-right:12px;width:8px;height:8px;border:solid var(--acc);border-width:0 2px 2px 0;
+ transform:rotate(-135deg) translate(-2px,-2px);transition:transform .2s}
+.grp.closed>h2.coll::after{transform:rotate(45deg)}
+.grp.closed>section{display:none}
+#allBtn{margin-left:auto;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border:1px solid var(--line);
+ border-radius:var(--rad);background:var(--card);color:var(--acc);font:600 13px var(--sans);cursor:pointer;white-space:nowrap}
+#allBtn:hover{background:var(--hov)}
+#allBtn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:360px){#allBtn{width:44px;justify-content:center;padding:0}#allBtn .tx{display:none}}
+
+/* Einstieg */
+.intro{padding:0!important;overflow:hidden}
+.hero{display:flex;gap:20px;align-items:center;padding:20px;border-top:4px solid var(--acc)}
+.hero img{width:128px;height:128px;flex:none;border-radius:var(--rad)}
+.hero .ht{font-size:22px;font-weight:700;margin:0 0 6px;line-height:1.2}
+.hero p{margin:0;font-size:14px;color:var(--mute)}
+@media (max-width:600px){.hero{flex-direction:column;align-items:flex-start}}
+
+/* Simulation der Geräteanzeige */
+.sim{padding:0 20px 20px}
+.dev{background:#0c0c0e;border-radius:10px;padding:10px;box-shadow:inset 0 0 0 1px #2a2a2e}   /* Gehäuse: eigene Farben */
+.dev canvas{display:block;width:100%;aspect-ratio:320/170;background:#000;cursor:pointer;touch-action:manipulation;image-rendering:auto}
+.simbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.sbtn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card2);color:var(--fg);
+ font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sbtn:hover:not(:disabled){background:var(--hov)}
+.sbtn:disabled{opacity:.5;cursor:default}
+.sbtn.ico{width:44px;padding:0;justify-content:center}
+.sbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sbtn small{font-weight:400;color:var(--mute);font-size:12px}
+.sbtn.press{background:var(--hov)}
+.simbar .sp{flex:1}
+@media (max-width:480px){.sbtn small{display:none}}
+.simhint{font-size:12.5px;color:var(--mute);margin:8px 0 0}
+/* Vollbild (echt oder als Ersatz auf Geräten ohne Fullscreen-API) */
+.sim:fullscreen,.sim.pfs{background:#000;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sim.pfs{position:fixed;inset:0;z-index:100;padding:calc(16px + var(--sat)) 16px calc(16px + env(safe-area-inset-bottom))}
+.sim:fullscreen .dev,.sim.pfs .dev{width:min(100%,calc((100vh - 120px) * 320 / 170))}
+.sim:fullscreen .simbar,.sim.pfs .simbar{width:min(100%,calc((100vh - 120px) * 320 / 170))}
+.sim:fullscreen .simhint,.sim.pfs .simhint{display:none}
+.sim:fullscreen .sbtn,.sim.pfs .sbtn{background:#1c1c1e;color:#fff;border-color:#2c2c2e}
+
+/* Kacheln „Links & Dokumente“ */
+section.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;background:none!important;border:0!important;padding:0!important}
+a.row{display:flex;align-items:center;gap:10px;min-height:76px;padding:10px 14px;background:var(--card);border:1px solid var(--line);
+ border-left:4px solid var(--acc);border-radius:var(--rad);color:var(--fg);text-decoration:none}
+a.row:hover{background:var(--hov)}
+a.row .t{display:block;font-weight:700;font-size:15px;line-height:1.25}
+a.row small.note{display:block;font-size:12.5px;color:var(--mute);font-weight:400;margin-top:3px;line-height:1.35}
+a.row::after{content:"›";margin-left:auto;color:var(--acc);font-size:22px;font-weight:400;line-height:1}
+
+/* Fließtext */
+.doc{font-size:15px;line-height:1.5}
+.doc p,.doc ul,.doc ol{margin:10px 0}
+.doc ul,.doc ol{padding-left:22px}
+.doc li{margin:4px 0}
+.doc h3{font-size:16px;font-weight:700;margin:34px 0 10px;padding-left:10px;border-left:3px solid var(--acc);line-height:1.3;
+ scroll-margin-top:calc(120px + var(--sat))}
+.doc>:first-child,.doc>div>h3:first-child{margin-top:16px}
+.doc h3 .num{color:var(--mute);margin-right:6px;font-weight:600}
+.doc p,.doc li,.doc td{overflow-wrap:break-word}
+.tw{overflow-x:auto;margin:12px 0;-webkit-overflow-scrolling:touch}
+.doc table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.4}
+.doc th{background:var(--card2);font-weight:600;text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.doc td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.doc code{font:13px var(--mono);background:var(--card2);padding:1px 5px;border-radius:var(--rad);overflow-wrap:anywhere}
+.doc pre{font:13px/1.45 var(--mono);background:var(--card2);padding:12px;border-radius:var(--rad);overflow-x:auto;margin:12px 0}
+.doc pre code{padding:0;background:none}
+.doc .note,.doc .warn{background:var(--card2);border-left:3px solid var(--acc);border-radius:var(--rad);padding:10px 12px;margin:12px 0;font-size:14px}
+.doc .warn{border-left-color:var(--warn)}
+.doc .warn>b:first-child{color:var(--warn)}
+.step{display:flex;gap:10px;margin:12px 0;align-items:flex-start}
+.step b.n{flex:none;width:24px;height:24px;border-radius:var(--rad);background:var(--acc);color:var(--accfg);display:flex;
+ align-items:center;justify-content:center;font-size:13px;font-weight:700;margin-top:1px}
+.step>div{flex:1;min-width:0}
+.step~:is(figure,.note,.warn,.tw,pre,.flash,.sercon):has(~.step){margin-left:34px}
+.doc figure{margin:16px 0}
+.doc figure img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:var(--rad)}
+.doc figure img[src$=".svg"]{background:#fff}
+.doc figcaption{font-size:12.5px;color:var(--mute);text-align:center;margin-top:6px}
+kbd{font:12.5px var(--mono);background:var(--card2);border:1px solid var(--line);border-bottom-width:2px;border-radius:var(--rad);padding:1px 6px;white-space:nowrap}
+.mono{font-family:var(--mono);font-size:.9em}
+.hl{background:var(--hov)!important;transition:background .3s}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:6px}   /* Farbmuster der Geräteanzeige */
+@media (max-width:600px){
+ .tw{overflow:visible}
+ .doc table,.doc tbody,.doc tr,.doc td{display:block;width:auto}
+ .doc thead{display:none}
+ .doc tr{border-bottom:1px solid var(--line);padding:8px 0}
+ .doc td{border:0;padding:2px 0}
+ .doc td:first-child{font-weight:600}
+ .doc td:not(:first-child)::before{content:attr(data-th);display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-top:4px}
+ .doc pre{white-space:pre-wrap;word-break:break-word}
+ .step~:is(figure,.note,.warn,.tw,pre,.flash,.sercon):has(~.step){margin-left:0}
+}
+
+/* Browser-Installation und serielle Konsole */
+.flash{margin:12px 0}
+esp-web-install-button{display:block}
+.flashbtn{min-height:44px;padding:0 20px;border:0;border-radius:var(--rad);background:var(--acc);color:var(--accfg);font-weight:700;font-size:15px;cursor:pointer}
+.flashbtn:hover{filter:brightness(1.1)}
+.msg{display:block;padding:10px 12px;border-radius:var(--rad);border-left:3px solid var(--acc);background:var(--card2);font-size:14px}
+.msg.warn{border-left-color:var(--warn);background:var(--warnbg)}
+.sercon{margin:12px 0}
+.scbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stat{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:var(--rad);font-size:13px;font-weight:600;background:var(--card2);color:var(--mute)}
+.stat::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.stat.ok{background:var(--okbg);color:var(--ok)}
+.stat.err{background:var(--errbg);color:var(--err)}
+.scout{height:min(50vh,320px);overflow:auto;margin:10px 0 0!important;white-space:pre-wrap;word-break:break-word;border:1px solid var(--line)}
+
+/* Fußzeile */
+footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px 28px}
+
+/* ---------- Ab 1100 px: Menü fest links ---------- */
+@media (min-width:1100px){
+ #nav{top:calc(var(--hh) + var(--sat));width:var(--nw);z-index:25;padding:16px 12px 24px calc(12px + var(--sal));transform:none;visibility:visible}
+ html.navoff #nav{transform:translateX(-105%);visibility:hidden}
+ #navClose,#shade{display:none}
+ main{max-width:none;margin:0 0 0 var(--nw);padding:80px 40px 40px;transition:margin-left .25s}
+ main>:not(h1){max-width:900px;margin-left:auto;margin-right:auto}
+ footer.copy{margin-left:var(--nw);transition:margin-left .25s}
+ html.navoff main,html.navoff footer.copy{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{transition:none!important;scroll-behavior:auto!important}
+}
+
+/* ---------- Druckansicht ---------- */
+@media print{
+ :root,:root[data-theme]{--bg:#fff;--card:#fff;--card2:#f2f2f5;--fg:#000;--mute:#38383d;--line:#d0d0d6;--hov:#e9e9ee;--acc:#5f6368;--accfg:#fff;--warn:#c2410c;--warnbg:#fbece4}
+ html,body{background:#fff}
+ body{padding:0}
+ #prog,#menuBtn,#nav,#shade,#printBtn,#allBtn,.simbar,.simhint,.flash,.sercon .scbar,.navc{display:none!important}
+ main,html.navoff main{margin:0!important;padding:0!important;max-width:none}
+ main>h1{position:static;height:auto;padding:0 0 12px;border:0;font-size:22px}
+ main>h1::before{display:none}
+ .grp>section{display:block!important;break-inside:auto}
+ .grp>h2{break-after:avoid}
+ h2.coll::after{display:none}
+ .doc h3{break-after:avoid}
+ figure,.note,.warn,tr{break-inside:avoid}
+ a.row{min-height:0}
+ .dev{break-inside:avoid}
+ footer.copy{margin:0}
+}
+</style>
+</head>
+<body>
+<div id="prog" aria-hidden="true"></div>
+<button id="menuBtn" type="button" aria-controls="nav" aria-expanded="false" aria-label="Menü / Menu">☰</button>
+
+<nav id="nav" aria-hidden="true" aria-label="Menü / Menu">
+ <button id="navClose" type="button" aria-label="Menü schließen / Close menu">✕</button>
+ <div class="navopt">
+  <label for="sLang">Sprache / Language</label>
+  <select id="sLang"><option value="de">Deutsch</option><option value="en">English</option></select>
+ </div>
+ <div class="navopt">
+  <label for="sTheme">Darstellung / Appearance</label>
+  <select id="sTheme"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select>
+ </div>
+ <h3><span data-l="de">Abschnitte</span><span data-l="en">Sections</span></h3>
+ <a href="#projekt"><span data-l="de">Projekt</span><span data-l="en">Project</span></a>
+ <a href="#links"><span data-l="de">Links &amp; Dokumente</span><span data-l="en">Links &amp; documents</span></a>
+
+ <div class="navg" data-ch="kap1">
+  <div class="navh"><a href="#kap1"><span class="num">1</span><span data-l="de">Überblick</span><span data-l="en">Overview</span></a><button type="button" class="navc" aria-expanded="false"></button></div>
+  <div class="subnav">
+   <a href="#kap1-1" data-l="de"><span class="num">1.1</span>Funktionen</a><a href="#kap1-1-en" data-l="en"><span class="num">1.1</span>Features</a>
+   <a href="#kap1-2" data-l="de"><span class="num">1.2</span>Aufbau des Bildschirms</a><a href="#kap1-2-en" data-l="en"><span class="num">1.2</span>Screen layout</a>
+  </div>
+ </div>
+ <div class="navg" data-ch="kap2">
+  <div class="navh"><a href="#kap2"><span class="num">2</span>Hardware</a><button type="button" class="navc" aria-expanded="false"></button></div>
+  <div class="subnav">
+   <a href="#kap2-1" data-l="de"><span class="num">2.1</span>LilyGO T-Display-S3</a><a href="#kap2-1-en" data-l="en"><span class="num">2.1</span>LilyGO T-Display-S3</a>
+   <a href="#kap2-2" data-l="de"><span class="num">2.2</span>Pinbelegung</a><a href="#kap2-2-en" data-l="en"><span class="num">2.2</span>Pin map</a>
+  </div>
+ </div>
+ <div class="navg" data-ch="kap3">
+  <div class="navh"><a href="#kap3"><span class="num">3</span>Installation</a><button type="button" class="navc" aria-expanded="false"></button></div>
+  <div class="subnav">
+   <a href="#kap3-1" data-l="de"><span class="num">3.1</span>Im Browser installieren</a><a href="#kap3-1-en" data-l="en"><span class="num">3.1</span>Install in the browser</a>
+   <a href="#kap3-2" data-l="de"><span class="num">3.2</span>Serielle Konsole</a><a href="#kap3-2-en" data-l="en"><span class="num">3.2</span>Serial console</a>
+   <a href="#kap3-3" data-l="de"><span class="num">3.3</span>Mit PlatformIO bauen</a><a href="#kap3-3-en" data-l="en"><span class="num">3.3</span>Build with PlatformIO</a>
+   <a href="#kap3-4" data-l="de"><span class="num">3.4</span>WLAN einrichten</a><a href="#kap3-4-en" data-l="en"><span class="num">3.4</span>Wi-Fi setup</a>
+   <a href="#kap3-5" data-l="de"><span class="num">3.5</span>Einstellungen</a><a href="#kap3-5-en" data-l="en"><span class="num">3.5</span>Settings</a>
+  </div>
+ </div>
+ <div class="navg" data-ch="kap4">
+  <div class="navh"><a href="#kap4"><span class="num">4</span><span data-l="de">Bedienung</span><span data-l="en">Operation</span></a><button type="button" class="navc" aria-expanded="false"></button></div>
+  <div class="subnav">
+   <a href="#kap4-1" data-l="de"><span class="num">4.1</span>Tasten</a><a href="#kap4-1-en" data-l="en"><span class="num">4.1</span>Buttons</a>
+   <a href="#kap4-2" data-l="de"><span class="num">4.2</span>Anzeige lesen</a><a href="#kap4-2-en" data-l="en"><span class="num">4.2</span>Reading the display</a>
+  </div>
+ </div>
+ <div class="navg" data-ch="kap5">
+  <div class="navh"><a href="#kap5"><span class="num">5</span><span data-l="de">Technik</span><span data-l="en">How it works</span></a><button type="button" class="navc" aria-expanded="false"></button></div>
+  <div class="subnav">
+   <a href="#kap5-1" data-l="de"><span class="num">5.1</span>Datenquellen</a><a href="#kap5-1-en" data-l="en"><span class="num">5.1</span>Data sources</a>
+   <a href="#kap5-2" data-l="de"><span class="num">5.2</span>Software-Aufbau</a><a href="#kap5-2-en" data-l="en"><span class="num">5.2</span>Software structure</a>
+   <a href="#kap5-3" data-l="de"><span class="num">5.3</span>Vorschau am PC</a><a href="#kap5-3-en" data-l="en"><span class="num">5.3</span>Desktop preview</a>
+  </div>
+ </div>
+ <div class="navg" data-ch="kap6">
+  <div class="navh"><a href="#kap6"><span class="num">6</span><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span></a></div>
+ </div>
+ <a href="#herkunft"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licenses</span></a>
+</nav>
+
+<main>
+ <h1><span class="ttl">Air Traffic Monitor</span>
+  <button id="printBtn" type="button" aria-label="Drucken / Print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3"/><path d="M7 14h10v7H7z"/></svg></button>
+ </h1>
+
+ <!-- ===== Projekt ===== -->
+ <div class="grp" id="g-projekt">
+  <h2 id="projekt"><span data-l="de">Projekt</span><span data-l="en">Project</span>
+   <button id="allBtn" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="allIc" d="M4 3l4 4 4-4M4 9l4 4 4-4"/></svg><span class="tx"></span></button>
+  </h2>
+  <section class="intro">
+   <div class="hero">
+    <img src="img/icon.svg" alt="" width="128" height="128">
+    <div>
+     <p class="ht" data-l="de">Live-Flugverkehr auf 1,9 Zoll</p>
+     <p class="ht" data-l="en">Live air traffic on 1.9 inches</p>
+     <p data-l="de">Firmware für das LilyGO T-Display-S3: links ein Radar mit umlaufendem Sweep rund um deinen Standort, rechts Rufzeichen, Airline, Route und Flugdaten des ausgewählten Flugzeugs. Daten von adsb.fi und adsbdb.com, Einrichtung per Handy, Installation direkt im Browser.</p>
+     <p data-l="en">Firmware for the LilyGO T-Display-S3: a sweeping radar scope around your location on the left, callsign, airline, route and flight data of the selected aircraft on the right. Data from adsb.fi and adsbdb.com, set up from your phone, installed straight from the browser.</p>
+    </div>
+   </div>
+   <div class="sim" id="sim">
+    <div class="dev"><canvas id="simCv" width="960" height="510" role="img" aria-label=""></canvas></div>
+    <div class="simbar">
+     <button type="button" class="sbtn" id="bBoot">BOOT <small data-l="de">Flugzeug</small><small data-l="en">aircraft</small></button>
+     <button type="button" class="sbtn" id="bKey">KEY <small data-l="de">Reichweite</small><small data-l="en">range</small></button>
+     <span class="sp"></span>
+     <button type="button" class="sbtn ico" id="bPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIc" d="M8 5v14M16 5v14"/></svg></button>
+     <button type="button" class="sbtn ico" id="bFs"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fsIc" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen. Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 3 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus.</p>
+    <p class="simhint" data-l="en">Simulation with made-up flights. Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY 3 s = setup screen). Click an aircraft to select it.</p>
+    <p class="sr" id="simLive" aria-live="polite"></p>
+   </div>
+  </section>
+ </div>
+
+ <!-- ===== Links & Dokumente ===== -->
+ <div class="grp">
+  <h2 id="links" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Links &amp; Dokumente</span><span data-l="en">Links &amp; documents</span></h2>
+  <section class="tiles">
+   <a class="row" href="https://github.com/H0LZH0LZ/air-traffic-monitor" target="_blank" rel="noopener"><span><span class="t">GitHub</span><small class="note" data-l="de">Repository mit Quellcode und Dokumentation</small><small class="note" data-l="en">Repository with source code and documentation</small></span></a>
+   <a class="row" href="firmware/air-traffic-monitor.bin" download><span><span class="t">Firmware (.bin)</span><small class="note" data-l="de">Gesamtimage ab Adresse 0x0, 16 MB Flash</small><small class="note" data-l="en">Merged image at address 0x0, 16 MB flash</small></span></a>
+   <a class="row" href="https://github.com/H0LZH0LZ/air-traffic-monitor/tree/main/src" target="_blank" rel="noopener"><span><span class="t" data-l="de">Quellcode</span><span class="t" data-l="en">Source code</span><small class="note" data-l="de">Ordner src/ – Firmware in C++</small><small class="note" data-l="en">Folder src/ – firmware in C++</small></span></a>
+   <a class="row" href="https://github.com/H0LZH0LZ/air-traffic-monitor/blob/main/README.md" target="_blank" rel="noopener"><span><span class="t">README</span><small class="note" data-l="de">Kurzanleitung im Repository (Deutsch)</small><small class="note" data-l="en">Short guide in the repository (German)</small></span></a>
+   <a class="row" href="https://github.com/H0LZH0LZ/air-traffic-monitor/tree/main/tools/preview" target="_blank" rel="noopener"><span><span class="t" data-l="de">PC-Vorschau</span><span class="t" data-l="en">Desktop preview</span><small class="note" data-l="de">Oberfläche ohne Flashen als PNG rendern</small><small class="note" data-l="en">Render the UI to PNG without flashing</small></span></a>
+   <a class="row" href="https://github.com/yashmulgaonkar/FlightScnr" target="_blank" rel="noopener"><span><span class="t">FlightScnr</span><small class="note" data-l="de">Vorbild: ADS-B-Radar für runde Displays</small><small class="note" data-l="en">Original: ADS-B radar for round displays</small></span></a>
+   <a class="row" href="https://github.com/Xinyuan-LilyGO/T-Display-S3" target="_blank" rel="noopener"><span><span class="t">LilyGO T-Display-S3</span><small class="note" data-l="de">Hersteller-Repository mit Schaltplan</small><small class="note" data-l="en">Manufacturer repository with schematic</small></span></a>
+   <a class="row" href="https://adsb.fi" target="_blank" rel="noopener"><span><span class="t">adsb.fi</span><small class="note" data-l="de">Offene ADS-B-Daten (Flugzeugpositionen)</small><small class="note" data-l="en">Open ADS-B data (aircraft positions)</small></span></a>
+   <a class="row" href="https://www.adsbdb.com" target="_blank" rel="noopener"><span><span class="t">adsbdb.com</span><small class="note" data-l="de">Routen und Airlines zum Rufzeichen</small><small class="note" data-l="en">Routes and airlines by callsign</small></span></a>
+  </section>
+ </div>
+
+ <!-- ===== 1 Überblick ===== -->
+ <div class="grp">
+  <h2 id="kap1" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">1</span><span data-l="de">Überblick</span><span data-l="en">Overview</span></h2>
+  <section class="doc">
+   <div data-l="de">
+    <h3 id="kap1-1"><span class="num">1.1</span>Funktionen</h3>
+    <ul>
+     <li><b>Radar</b> mit drei Entfernungsringen, Nord oben und umlaufendem Sweep. Flugzeuge leuchten auf, wenn der Sweep sie überstreicht, und zeigen in ihre Flugrichtung.</li>
+     <li><b>Flugdetails</b> zum ausgewählten Flugzeug: Rufzeichen, Airline, Route mit Städten, Höhe mit Steig- oder Sinkpfeil, Geschwindigkeit, Entfernung, Kurs, Typ und Kennzeichen.</li>
+     <li><b>Spuren</b> der letzten zwölf Positionen und Markierungen am Rand für Verkehr knapp außerhalb der Reichweite.</li>
+     <li><b>Hervorhebung</b> von Militär (orange) und Notfall-Squawks 7500, 7600 und 7700 (rot).</li>
+     <li><b>Reichweite</b> 5, 10, 20, 40 oder 80 km; in Luftfahrt-Einheiten 3, 5, 10, 20 oder 40 nm.</li>
+     <li><b>Auto-Modus</b>, der alle 8 Sekunden zum nächsten Flugzeug wechselt.</li>
+     <li><b>Einrichtung per Handy</b> über ein WLAN-Portal: Netz, Standort, Einheiten, Drehung, Helligkeit, Mindesthöhe.</li>
+    </ul>
+    <h3 id="kap1-2"><span class="num">1.2</span>Aufbau des Bildschirms</h3>
+    <p>Das Display wird quer benutzt (320 × 170 Pixel). Die linke Hälfte zeigt das Radar, die rechte Hälfte die Daten des ausgewählten Flugs.</p>
+    <figure><img src="img/radar-metric.png" alt="Gerätebildschirm: links Radar mit markiertem Flugzeug DLH4AB, rechts Lufthansa, Route FRA nach JFK und Flugdaten" width="960" height="510" loading="lazy">
+     <figcaption>Geräteanzeige (dreifach vergrößert, aus dem Zeichencode der Firmware gerendert)</figcaption></figure>
+    <div class="tw"><table>
+     <thead><tr><th>Bereich</th><th>Inhalt</th></tr></thead>
+     <tbody>
+      <tr><td>Radar oben links</td><td>eingestellte Reichweite (Radius des äußeren Rings)</td></tr>
+      <tr><td>Radar oben rechts</td><td>Anzahl der Flugzeuge innerhalb des äußeren Rings</td></tr>
+      <tr><td>Radar unten links</td><td><span class="mono">AUTO</span>, wenn der Auto-Modus läuft</td></tr>
+      <tr><td>Radar unten rechts</td><td><span class="mono">WLAN</span> bei fehlender Verbindung, Sekunden seit dem letzten Datenabruf, wenn er älter als 30 s ist</td></tr>
+      <tr><td>Kopf rechts</td><td>Rufzeichen (sonst Kennzeichen), Position in der Liste, z. B. <span class="mono">1/6</span></td></tr>
+      <tr><td>Route</td><td>Start und Ziel (IATA-Code, darunter die Stadt)</td></tr>
+      <tr><td>Datenraster</td><td>Höhe, Tempo, Entfernung, Kurs, Typ, Kennung</td></tr>
+     </tbody></table></div>
+   </div>
+   <div data-l="en">
+    <h3 id="kap1-1-en"><span class="num">1.1</span>Features</h3>
+    <ul>
+     <li><b>Radar scope</b> with three range rings, north up and a sweeping beam. Aircraft light up as the sweep passes and point in their direction of flight.</li>
+     <li><b>Flight details</b> for the selected aircraft: callsign, airline, route with cities, altitude with climb or descent arrow, speed, distance, track, type and registration.</li>
+     <li><b>Trails</b> of the last twelve positions, and rim marks for traffic just outside the range.</li>
+     <li><b>Highlighting</b> of military traffic (orange) and emergency squawks 7500, 7600 and 7700 (red).</li>
+     <li><b>Range</b> 5, 10, 20, 40 or 80 km; in aviation units 3, 5, 10, 20 or 40 nm.</li>
+     <li><b>Auto mode</b> that moves to the next aircraft every 8 seconds.</li>
+     <li><b>Setup from your phone</b> through a Wi-Fi portal: network, location, units, rotation, brightness, minimum altitude.</li>
+    </ul>
+    <h3 id="kap1-2-en"><span class="num">1.2</span>Screen layout</h3>
+    <p>The display is used in landscape (320 × 170 pixels). The left half shows the radar, the right half the data of the selected flight. The device texts are German; the simulation above switches with the page language.</p>
+    <figure><img src="img/radar-metric.png" alt="Device screen: radar with selected aircraft DLH4AB on the left, Lufthansa, route FRA to JFK and flight data on the right" width="960" height="510" loading="lazy">
+     <figcaption>Device screen (three times enlarged, rendered from the firmware's drawing code)</figcaption></figure>
+    <div class="tw"><table>
+     <thead><tr><th>Area</th><th>Content</th></tr></thead>
+     <tbody>
+      <tr><td>Radar top left</td><td>selected range (radius of the outer ring)</td></tr>
+      <tr><td>Radar top right</td><td>number of aircraft inside the outer ring</td></tr>
+      <tr><td>Radar bottom left</td><td><span class="mono">AUTO</span> while auto mode is on</td></tr>
+      <tr><td>Radar bottom right</td><td><span class="mono">WLAN</span> without connection, seconds since the last data update once it is older than 30 s</td></tr>
+      <tr><td>Header right</td><td>callsign (otherwise registration), position in the list, e.g. <span class="mono">1/6</span></td></tr>
+      <tr><td>Route</td><td>origin and destination (IATA code, city below)</td></tr>
+      <tr><td>Data grid</td><td>altitude, speed, distance, track, type, registration</td></tr>
+     </tbody></table></div>
+   </div>
+  </section>
+ </div>
+
+ <!-- ===== 2 Hardware ===== -->
+ <div class="grp">
+  <h2 id="kap2" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">2</span>Hardware</h2>
+  <section class="doc">
+   <div data-l="de">
+    <h3 id="kap2-1"><span class="num">2.1</span>LilyGO T-Display-S3</h3>
+    <p>Es wird nur das Board selbst gebraucht, ohne Löten und ohne weitere Bauteile. Strom kommt über USB-C oder einen LiPo-Akku am JST-Anschluss.</p>
+    <div class="tw"><table>
+     <thead><tr><th>Merkmal</th><th>Wert</th></tr></thead>
+     <tbody>
+      <tr><td>Prozessor</td><td>ESP32-S3R8, zwei Kerne mit 240 MHz, WLAN 2,4 GHz</td></tr>
+      <tr><td>Speicher</td><td>16 MB Flash, 8 MB OPI-PSRAM</td></tr>
+      <tr><td>Display</td><td>1,9″ IPS, ST7789, 170 × 320, 8-Bit-Parallelbus</td></tr>
+      <tr><td>Tasten</td><td>BOOT (GPIO 0), KEY (GPIO 14), dazu RST</td></tr>
+      <tr><td>Variante</td><td>Version ohne Touch; die Touch-Version funktioniert ebenfalls, Touch wird nicht genutzt</td></tr>
+     </tbody></table></div>
+    <div class="warn"><b>PSRAM ist Pflicht.</b> Bildpuffer und Datenlisten liegen im PSRAM. Ohne ihn zeigt das Gerät „Kein PSRAM gefunden“ und hält an.</div>
+    <h3 id="kap2-2"><span class="num">2.2</span>Pinbelegung</h3>
+    <p>Fest auf dem Board verdrahtet und in <code>src/config.h</code> hinterlegt:</p>
+    <div class="tw"><table>
+     <thead><tr><th>Funktion</th><th>GPIO</th></tr></thead>
+     <tbody>
+      <tr><td>Display D0–D7</td><td class="mono">39, 40, 41, 42, 45, 46, 47, 48</td></tr>
+      <tr><td>Display WR / RD</td><td class="mono">8 / 9</td></tr>
+      <tr><td>Display DC / CS / RST</td><td class="mono">7 / 6 / 5</td></tr>
+      <tr><td>Hintergrundlicht</td><td class="mono">38 (PWM)</td></tr>
+      <tr><td>Display-Versorgung</td><td class="mono">15 (wird beim Start HIGH gesetzt, nötig im Akkubetrieb)</td></tr>
+      <tr><td>Taste BOOT / KEY</td><td class="mono">0 / 14</td></tr>
+      <tr><td>Akkuspannung</td><td class="mono">4 (derzeit nicht ausgewertet)</td></tr>
+     </tbody></table></div>
+   </div>
+   <div data-l="en">
+    <h3 id="kap2-1-en"><span class="num">2.1</span>LilyGO T-Display-S3</h3>
+    <p>Only the board itself is needed, no soldering and no extra parts. Power comes from USB-C or a LiPo battery on the JST connector.</p>
+    <div class="tw"><table>
+     <thead><tr><th>Property</th><th>Value</th></tr></thead>
+     <tbody>
+      <tr><td>Processor</td><td>ESP32-S3R8, two cores at 240 MHz, 2.4 GHz Wi-Fi</td></tr>
+      <tr><td>Memory</td><td>16 MB flash, 8 MB OPI PSRAM</td></tr>
+      <tr><td>Display</td><td>1.9″ IPS, ST7789, 170 × 320, 8-bit parallel bus</td></tr>
+      <tr><td>Buttons</td><td>BOOT (GPIO 0), KEY (GPIO 14), plus RST</td></tr>
+      <tr><td>Variant</td><td>non-touch version; the touch version works too, touch is not used</td></tr>
+     </tbody></table></div>
+    <div class="warn"><b>PSRAM is required.</b> Frame buffer and data lists live in PSRAM. Without it the device shows “Kein PSRAM gefunden” (no PSRAM found) and stops.</div>
+    <h3 id="kap2-2-en"><span class="num">2.2</span>Pin map</h3>
+    <p>Fixed on the board and defined in <code>src/config.h</code>:</p>
+    <div class="tw"><table>
+     <thead><tr><th>Function</th><th>GPIO</th></tr></thead>
+     <tbody>
+      <tr><td>Display D0–D7</td><td class="mono">39, 40, 41, 42, 45, 46, 47, 48</td></tr>
+      <tr><td>Display WR / RD</td><td class="mono">8 / 9</td></tr>
+      <tr><td>Display DC / CS / RST</td><td class="mono">7 / 6 / 5</td></tr>
+      <tr><td>Backlight</td><td class="mono">38 (PWM)</td></tr>
+      <tr><td>Display power</td><td class="mono">15 (set HIGH at start, needed on battery)</td></tr>
+      <tr><td>Button BOOT / KEY</td><td class="mono">0 / 14</td></tr>
+      <tr><td>Battery voltage</td><td class="mono">4 (not used yet)</td></tr>
+     </tbody></table></div>
+   </div>
+  </section>
+ </div>
+
+ <!-- ===== 3 Installation ===== -->
+ <div class="grp">
+  <h2 id="kap3" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">3</span>Installation</h2>
+  <section class="doc">
+   <div data-l="de">
+    <h3 id="kap3-1"><span class="num">3.1</span>Im Browser installieren</h3>
+    <p>Ohne Entwicklungsumgebung: Die Seite schreibt die fertige Firmware direkt per USB auf das Board. Das geht in Chrome oder Edge am Computer (Web Serial), nicht auf dem Handy und nicht in Safari oder Firefox.</p>
+    <div class="step"><b class="n">1</b><div>Board mit einem USB-C-<b>Datenkabel</b> an den Computer anschließen.</div></div>
+    <div class="step"><b class="n">2</b><div>Auf <b>Firmware installieren</b> klicken und den Anschluss wählen (meist „USB JTAG/serial debug unit“ oder „ESP32-S3“).</div></div>
+    <div class="flash">
+     <esp-web-install-button manifest="firmware/manifest.json">
+      <button slot="activate" type="button" class="flashbtn">Firmware installieren</button>
+      <span slot="unsupported" class="msg warn">Dieser Browser unterstützt kein Web Serial. Bitte Chrome oder Edge am Computer verwenden.</span>
+      <span slot="not-allowed" class="msg warn">Die Installation geht nur über HTTPS oder localhost.</span>
+     </esp-web-install-button>
+    </div>
+    <div class="step"><b class="n">3</b><div>Beim ersten Mal <b>Gerät löschen</b> bestätigen. Danach dauert das Schreiben etwa eine Minute.</div></div>
+    <div class="step"><b class="n">4</b><div>Zum Schluss <kbd>RST</kbd> drücken. Das Gerät startet und öffnet das WLAN-Portal (<a href="#kap3-4">3.4</a>).</div></div>
+    <div class="note">Wird kein Anschluss angeboten oder bricht die Verbindung ab: <kbd>BOOT</kbd> halten, <kbd>RST</kbd> kurz drücken, <kbd>BOOT</kbd> loslassen und es erneut versuchen.</div>
+
+    <h3 id="kap3-2"><span class="num">3.2</span>Serielle Konsole</h3>
+    <p>Zeigt die Ausgaben der Firmware mit 115 200 Baud, etwa den Start, die WLAN-Verbindung, Fehler beim Datenabruf (<span class="mono">[adsb]</span>) und gefundene Routen (<span class="mono">[route]</span>). Gleicher Browser-Hinweis wie oben; vorher den Installationsdialog schließen.</p>
+   </div>
+   <div data-l="en">
+    <h3 id="kap3-1-en"><span class="num">3.1</span>Install in the browser</h3>
+    <p>No development tools needed: this page writes the ready-made firmware to the board over USB. It works in Chrome or Edge on a computer (Web Serial), not on phones and not in Safari or Firefox.</p>
+    <div class="step"><b class="n">1</b><div>Connect the board to the computer with a USB-C <b>data cable</b>.</div></div>
+    <div class="step"><b class="n">2</b><div>Click <b>Install firmware</b> and choose the port (usually “USB JTAG/serial debug unit” or “ESP32-S3”).</div></div>
+    <div class="flash">
+     <esp-web-install-button manifest="firmware/manifest.json">
+      <button slot="activate" type="button" class="flashbtn">Install firmware</button>
+      <span slot="unsupported" class="msg warn">This browser does not support Web Serial. Please use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed" class="msg warn">Installing only works over HTTPS or on localhost.</span>
+     </esp-web-install-button>
+    </div>
+    <div class="step"><b class="n">3</b><div>On the first install, confirm <b>Erase device</b>. Writing then takes about a minute.</div></div>
+    <div class="step"><b class="n">4</b><div>Finally press <kbd>RST</kbd>. The device starts and opens the Wi-Fi portal (<a href="#kap3-4-en">3.4</a>).</div></div>
+    <div class="note">If no port is offered or the connection drops: hold <kbd>BOOT</kbd>, tap <kbd>RST</kbd>, release <kbd>BOOT</kbd> and try again.</div>
+
+    <h3 id="kap3-2-en"><span class="num">3.2</span>Serial console</h3>
+    <p>Shows the firmware output at 115,200 baud, such as start-up, the Wi-Fi connection, data fetch errors (<span class="mono">[adsb]</span>) and routes found (<span class="mono">[route]</span>). Same browser note as above; close the install dialog first.</p>
+   </div>
+   <!-- Konsole einmal für beide Sprachen (Texte per JS) -->
+   <div class="sercon">
+    <div class="scbar">
+     <button type="button" class="sbtn" id="scConn"></button>
+     <button type="button" class="sbtn" id="scReset" disabled></button>
+     <button type="button" class="sbtn" id="scClear"></button>
+     <span class="stat" id="scStat" role="status"></span>
+    </div>
+    <pre class="scout" id="scOut" tabindex="0"></pre>
+    <p class="msg warn" id="scNo" hidden></p>
+   </div>
+   <div data-l="de">
+    <h3 id="kap3-3"><span class="num">3.3</span>Mit PlatformIO bauen</h3>
+    <p>Für eigene Änderungen am Code. Voraussetzung ist <a href="https://platformio.org/" target="_blank" rel="noopener">PlatformIO</a> (VS-Code-Erweiterung oder Kommandozeile). Bibliotheken und Toolchain lädt PlatformIO beim ersten Bauen selbst.</p>
+    <pre><code>git clone https://github.com/H0LZH0LZ/air-traffic-monitor
+cd air-traffic-monitor
+pio run -t upload        # bauen und flashen
+pio device monitor       # serielles Log, 115200 Baud</code></pre>
+    <p>Das Image für den Browser-Installer erzeugt <code>tools/build-webflash.sh</code>; es landet in <code>docs/firmware/</code>.</p>
+
+    <h3 id="kap3-4"><span class="num">3.4</span>WLAN einrichten</h3>
+    <div class="step"><b class="n">1</b><div>Beim ersten Start öffnet das Gerät den Access Point <b class="mono">AirTraffic-Setup</b> und zeigt das auf dem Display an.</div></div>
+    <figure><img src="img/setup.png" alt="Geräteanzeige WLAN Setup mit Netzname AirTraffic-Setup und Adresse 192.168.4.1" width="960" height="510" loading="lazy"><figcaption>Setup-Bildschirm des Geräts</figcaption></figure>
+    <div class="step"><b class="n">2</b><div>Mit dem Handy in dieses WLAN gehen. Die Setup-Seite öffnet sich meist von selbst, sonst <span class="mono">http://192.168.4.1</span> aufrufen.</div></div>
+    <div class="step"><b class="n">3</b><div><b>Configure WiFi</b> wählen, das eigene Netz aussuchen, Passwort eingeben und speichern. Das Gerät verbindet sich und zeigt danach Netzname und IP-Adresse.</div></div>
+    <div class="step"><b class="n">4</b><div>Für den Standort <kbd>KEY</kbd> 3 Sekunden halten und im Portal <b>Setup</b> öffnen (<a href="#kap3-5">3.5</a>).</div></div>
+    <div class="note">Ein anderes WLAN später: <kbd>KEY</kbd> beim Einschalten gedrückt halten oder im Betrieb 3 Sekunden halten. Ohne Eingabe schließt das Portal nach 5 Minuten.</div>
+
+    <h3 id="kap3-5"><span class="num">3.5</span>Einstellungen</h3>
+    <p>Im Portal unter <b>Setup</b>. Gespeichert wird im Flash des Geräts; die Werte bleiben nach einem Neustart erhalten.</p>
+    <div class="tw"><table>
+     <thead><tr><th>Feld</th><th>Bedeutung</th><th>Standard</th></tr></thead>
+     <tbody>
+      <tr><td>Breitengrad / Längengrad</td><td>Mittelpunkt des Radars in Dezimalgrad, z. B. aus einem Kartendienst</td><td class="mono">50.0379 / 8.5622</td></tr>
+      <tr><td>Einheiten</td><td><span class="mono">0</span> = km, m, km/h · <span class="mono">1</span> = nm, ft, kt</td><td class="mono">0</td></tr>
+      <tr><td>Display drehen</td><td><span class="mono">1</span> = um 180° gedreht</td><td class="mono">0</td></tr>
+      <tr><td>Helligkeit</td><td>10 bis 255</td><td class="mono">200</td></tr>
+      <tr><td>Mindesthöhe</td><td>Flugzeuge darunter ausblenden, in ft; <span class="mono">0</span> zeigt alles, auch am Boden</td><td class="mono">0</td></tr>
+      <tr><td>Auto-Modus</td><td><span class="mono">1</span> = automatisch durchblättern</td><td class="mono">0</td></tr>
+     </tbody></table></div>
+    <p>Die Reichweite wird nicht im Portal, sondern mit <kbd>KEY</kbd> am Gerät eingestellt und ebenfalls gespeichert.</p>
+   </div>
+   <div data-l="en">
+    <h3 id="kap3-3-en"><span class="num">3.3</span>Build with PlatformIO</h3>
+    <p>For your own code changes. You need <a href="https://platformio.org/" target="_blank" rel="noopener">PlatformIO</a> (VS Code extension or command line). PlatformIO fetches the libraries and toolchain on the first build.</p>
+    <pre><code>git clone https://github.com/H0LZH0LZ/air-traffic-monitor
+cd air-traffic-monitor
+pio run -t upload        # build and flash
+pio device monitor       # serial log, 115200 baud</code></pre>
+    <p><code>tools/build-webflash.sh</code> creates the image for the browser installer in <code>docs/firmware/</code>.</p>
+
+    <h3 id="kap3-4-en"><span class="num">3.4</span>Wi-Fi setup</h3>
+    <div class="step"><b class="n">1</b><div>On first start the device opens the access point <b class="mono">AirTraffic-Setup</b> and shows it on the display.</div></div>
+    <figure><img src="img/setup.png" alt="Device screen Wi-Fi setup with network name AirTraffic-Setup and address 192.168.4.1" width="960" height="510" loading="lazy"><figcaption>Setup screen of the device</figcaption></figure>
+    <div class="step"><b class="n">2</b><div>Join this network with your phone. The setup page usually opens by itself; otherwise open <span class="mono">http://192.168.4.1</span>.</div></div>
+    <div class="step"><b class="n">3</b><div>Choose <b>Configure WiFi</b>, pick your network, enter the password and save. The device connects and then shows the network name and IP address.</div></div>
+    <div class="step"><b class="n">4</b><div>For the location, hold <kbd>KEY</kbd> for 3 seconds and open <b>Setup</b> in the portal (<a href="#kap3-5-en">3.5</a>).</div></div>
+    <div class="note">To use another network later: hold <kbd>KEY</kbd> while powering on, or hold it for 3 seconds during operation. Without input the portal closes after 5 minutes.</div>
+
+    <h3 id="kap3-5-en"><span class="num">3.5</span>Settings</h3>
+    <p>In the portal under <b>Setup</b>. Values are stored in the device's flash and survive a restart. The portal labels are German.</p>
+    <div class="tw"><table>
+     <thead><tr><th>Field</th><th>Meaning</th><th>Default</th></tr></thead>
+     <tbody>
+      <tr><td>Breitengrad / Längengrad (latitude / longitude)</td><td>centre of the radar in decimal degrees, e.g. from a map service</td><td class="mono">50.0379 / 8.5622</td></tr>
+      <tr><td>Einheiten (units)</td><td><span class="mono">0</span> = km, m, km/h · <span class="mono">1</span> = nm, ft, kt</td><td class="mono">0</td></tr>
+      <tr><td>Display drehen (rotate)</td><td><span class="mono">1</span> = rotated by 180°</td><td class="mono">0</td></tr>
+      <tr><td>Helligkeit (brightness)</td><td>10 to 255</td><td class="mono">200</td></tr>
+      <tr><td>Mindesthöhe (minimum altitude)</td><td>hide aircraft below this, in ft; <span class="mono">0</span> shows everything, including on the ground</td><td class="mono">0</td></tr>
+      <tr><td>Auto-Modus (auto mode)</td><td><span class="mono">1</span> = step through automatically</td><td class="mono">0</td></tr>
+     </tbody></table></div>
+    <p>The range is not set in the portal but with <kbd>KEY</kbd> on the device, and it is stored as well.</p>
+   </div>
+  </section>
+ </div>
+
+ <!-- ===== 4 Bedienung ===== -->
+ <div class="grp">
+  <h2 id="kap4" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">4</span><span data-l="de">Bedienung</span><span data-l="en">Operation</span></h2>
+  <section class="doc">
+   <div data-l="de">
+    <h3 id="kap4-1"><span class="num">4.1</span>Tasten</h3>
+    <p>Beide Tasten sitzen neben der USB-C-Buchse. Die Simulation oben reagiert genauso.</p>
+    <div class="tw"><table>
+     <thead><tr><th>Taste</th><th>kurz drücken</th><th>lang halten</th></tr></thead>
+     <tbody>
+      <tr><td>BOOT (GPIO 0)</td><td>nächstes Flugzeug</td><td>1 s: Auto-Modus an/aus</td></tr>
+      <tr><td>KEY (GPIO 14)</td><td>nächste Reichweite</td><td>3 s: Einstellungs-Portal</td></tr>
+      <tr><td>KEY beim Einschalten</td><td colspan="2">Portal sofort öffnen, z. B. für ein neues WLAN</td></tr>
+     </tbody></table></div>
+    <ul>
+     <li>Geblättert wird nach Entfernung, und zwar nur durch Flugzeuge <b>innerhalb</b> des äußeren Rings, sofern es welche gibt.</li>
+     <li>Taucht das gewählte Flugzeug nicht mehr in den Daten auf, springt die Auswahl zum nächstgelegenen.</li>
+     <li>Nach einer Auswahl von Hand macht der Auto-Modus 20 Sekunden Pause.</li>
+    </ul>
+    <h3 id="kap4-2"><span class="num">4.2</span>Anzeige lesen</h3>
+    <div class="tw"><table>
+     <thead><tr><th>Zeichen</th><th>Bedeutung</th></tr></thead>
+     <tbody>
+      <tr><td><span class="dot" style="background:#78ff96"></span>Grüner Pfeil</td><td>Flugzeug, Spitze in Flugrichtung; hell direkt nach dem Sweep, danach blasser</td></tr>
+      <tr><td><span class="dot" style="background:#ffd600"></span>Gelb mit Ecken</td><td>ausgewähltes Flugzeug mit Rufzeichen</td></tr>
+      <tr><td><span class="dot" style="background:#ff783c"></span>Orange</td><td>Militär (Kennzeichnung aus den adsb.fi-Daten)</td></tr>
+      <tr><td><span class="dot" style="background:#ff2828"></span>Rot</td><td>Notfall-Squawk: 7500 Entführung, 7600 Funkausfall, 7700 Notfall</td></tr>
+      <tr><td><span class="dot" style="background:#6e8273"></span>Grau</td><td>Flugzeug am Boden</td></tr>
+      <tr><td>Kleines Quadrat</td><td>Flugrichtung unbekannt</td></tr>
+      <tr><td>Punktspur</td><td>die letzten Positionen</td></tr>
+      <tr><td>Marke am Rand</td><td>Flugzeug außerhalb der Reichweite in dieser Richtung</td></tr>
+      <tr><td><span class="dot" style="background:#00dcff"></span>Pfeil hoch / <span class="dot" style="background:#ff50dc"></span>runter</td><td>steigt bzw. sinkt mit mehr als 250 ft/min (neben „HÖHE“)</td></tr>
+     </tbody></table></div>
+    <p>Die Farbmuster zeigen die Farben der Geräteanzeige.</p>
+   </div>
+   <div data-l="en">
+    <h3 id="kap4-1-en"><span class="num">4.1</span>Buttons</h3>
+    <p>Both buttons sit next to the USB-C socket. The simulation above behaves the same way.</p>
+    <div class="tw"><table>
+     <thead><tr><th>Button</th><th>short press</th><th>hold</th></tr></thead>
+     <tbody>
+      <tr><td>BOOT (GPIO 0)</td><td>next aircraft</td><td>1 s: auto mode on/off</td></tr>
+      <tr><td>KEY (GPIO 14)</td><td>next range</td><td>3 s: settings portal</td></tr>
+      <tr><td>KEY at power-on</td><td colspan="2">open the portal right away, e.g. for a new Wi-Fi network</td></tr>
+     </tbody></table></div>
+    <ul>
+     <li>Stepping goes by distance, and only through aircraft <b>inside</b> the outer ring if there are any.</li>
+     <li>If the selected aircraft disappears from the data, the selection jumps to the nearest one.</li>
+     <li>After a manual selection, auto mode pauses for 20 seconds.</li>
+    </ul>
+    <h3 id="kap4-2-en"><span class="num">4.2</span>Reading the display</h3>
+    <div class="tw"><table>
+     <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+     <tbody>
+      <tr><td><span class="dot" style="background:#78ff96"></span>Green arrow</td><td>aircraft, tip in direction of flight; bright right after the sweep, then fading</td></tr>
+      <tr><td><span class="dot" style="background:#ffd600"></span>Yellow with corners</td><td>selected aircraft with callsign</td></tr>
+      <tr><td><span class="dot" style="background:#ff783c"></span>Orange</td><td>military (flag from the adsb.fi data)</td></tr>
+      <tr><td><span class="dot" style="background:#ff2828"></span>Red</td><td>emergency squawk: 7500 hijack, 7600 radio failure, 7700 emergency</td></tr>
+      <tr><td><span class="dot" style="background:#6e8273"></span>Grey</td><td>aircraft on the ground</td></tr>
+      <tr><td>Small square</td><td>direction unknown</td></tr>
+      <tr><td>Dotted trail</td><td>the most recent positions</td></tr>
+      <tr><td>Rim mark</td><td>aircraft outside the range in that direction</td></tr>
+      <tr><td><span class="dot" style="background:#00dcff"></span>Arrow up / <span class="dot" style="background:#ff50dc"></span>down</td><td>climbing or descending faster than 250 ft/min (next to “HÖHE”, altitude)</td></tr>
+     </tbody></table></div>
+    <p>The colour swatches show the colours of the device screen.</p>
+   </div>
+  </section>
+ </div>
+
+ <!-- ===== 5 Technik ===== -->
+ <div class="grp">
+  <h2 id="kap5" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">5</span><span data-l="de">Technik</span><span data-l="en">How it works</span></h2>
+  <section class="doc">
+   <div data-l="de">
+    <h3 id="kap5-1"><span class="num">5.1</span>Datenquellen</h3>
+    <div class="tw"><table>
+     <thead><tr><th>Quelle</th><th>Abfrage</th><th>Verwendung</th></tr></thead>
+     <tbody>
+      <tr><td>adsb.fi</td><td class="mono">/api/v3/lat/…/lon/…/dist/…</td><td>alle 3 s; Radius 1,5 × Reichweite + 2 km (für die Randmarken), höchstens die 80 nächsten Flugzeuge</td></tr>
+      <tr><td>adsbdb.com</td><td class="mono">/v0/callsign/…</td><td>nur für das ausgewählte Flugzeug; 48 Einträge im Zwischenspeicher, nach Netzfehlern neuer Versuch nach 60 s</td></tr>
+     </tbody></table></div>
+    <p>Scheitern mehr als drei Abrufe nacheinander, fragt das Gerät nur noch alle 12 Sekunden. Beide Dienste sind kostenlos und ohne Schlüssel nutzbar; das Intervall sollte nicht verkürzt werden (adsb.fi erlaubt öffentlich etwa eine Anfrage pro Sekunde).</p>
+    <h3 id="kap5-2"><span class="num">5.2</span>Software-Aufbau</h3>
+    <div class="tw"><table>
+     <thead><tr><th>Datei</th><th>Aufgabe</th></tr></thead>
+     <tbody>
+      <tr><td><code>main.cpp</code></td><td>Start, Hauptschleife auf Kern 1, Tasten, Auswahl, Spuren, WLAN-Portal</td></tr>
+      <tr><td><code>feed.cpp</code></td><td>Hintergrund-Task auf Kern 0: HTTPS-Abrufe, JSON auswerten, Routen-Zwischenspeicher</td></tr>
+      <tr><td><code>ui.cpp</code></td><td>zeichnet Radar und Info-Panel; ohne Hardwarebezug, daher auch am PC lauffähig</td></tr>
+      <tr><td><code>model.h</code></td><td>Datentypen, Einheiten, Entfernung und Peilung</td></tr>
+      <tr><td><code>settings.cpp</code></td><td>Einstellungen im NVS-Speicher</td></tr>
+      <tr><td><code>button.h</code></td><td>entprellte Tasten mit kurz/lang</td></tr>
+      <tr><td><code>config.h</code></td><td>Pins, Aufteilung des Bildschirms, Zeiten, Grenzen</td></tr>
+     </tbody></table></div>
+    <p>Jedes Bild entsteht vollständig in einem Puffer im PSRAM (320 × 170 × 2 Byte) und wird in einem Zug über den Parallelbus übertragen, etwa 30-mal pro Sekunde und ohne Flackern. HTTP-Antworten und JSON-Bäume liegen ebenfalls im PSRAM, damit der interne Speicher für WLAN und TLS frei bleibt.</p>
+    <h3 id="kap5-3"><span class="num">5.3</span>Vorschau am PC</h3>
+    <p><code>tools/preview</code> übersetzt <code>ui.cpp</code> zusammen mit der Grafikbibliothek für den PC und rendert Beispielbildschirme als PNG. So lässt sich das Layout ändern, ohne jedes Mal zu flashen. Die Bilder auf dieser Seite sind so entstanden.</p>
+    <pre><code>git clone --depth 1 -b v1.4.9 https://github.com/moononournation/Arduino_GFX /tmp/Arduino_GFX
+GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
+   </div>
+   <div data-l="en">
+    <h3 id="kap5-1-en"><span class="num">5.1</span>Data sources</h3>
+    <div class="tw"><table>
+     <thead><tr><th>Source</th><th>Request</th><th>Use</th></tr></thead>
+     <tbody>
+      <tr><td>adsb.fi</td><td class="mono">/api/v3/lat/…/lon/…/dist/…</td><td>every 3 s; radius 1.5 × range + 2 km (for the rim marks), at most the 80 nearest aircraft</td></tr>
+      <tr><td>adsbdb.com</td><td class="mono">/v0/callsign/…</td><td>only for the selected aircraft; 48 cached entries, retried 60 s after network errors</td></tr>
+     </tbody></table></div>
+    <p>After more than three failed requests in a row the device only polls every 12 seconds. Both services are free and need no key; please do not shorten the interval (adsb.fi allows roughly one public request per second).</p>
+    <h3 id="kap5-2-en"><span class="num">5.2</span>Software structure</h3>
+    <div class="tw"><table>
+     <thead><tr><th>File</th><th>Task</th></tr></thead>
+     <tbody>
+      <tr><td><code>main.cpp</code></td><td>start-up, main loop on core 1, buttons, selection, trails, Wi-Fi portal</td></tr>
+      <tr><td><code>feed.cpp</code></td><td>background task on core 0: HTTPS requests, JSON parsing, route cache</td></tr>
+      <tr><td><code>ui.cpp</code></td><td>draws radar and info panel; no hardware dependency, so it also runs on a PC</td></tr>
+      <tr><td><code>model.h</code></td><td>data types, units, distance and bearing</td></tr>
+      <tr><td><code>settings.cpp</code></td><td>settings in NVS storage</td></tr>
+      <tr><td><code>button.h</code></td><td>debounced buttons with short/long press</td></tr>
+      <tr><td><code>config.h</code></td><td>pins, screen split, timings, limits</td></tr>
+     </tbody></table></div>
+    <p>Each frame is drawn completely into a PSRAM buffer (320 × 170 × 2 bytes) and sent over the parallel bus in one go, about 30 times per second and without flicker. HTTP responses and JSON trees live in PSRAM as well, so the internal RAM stays free for Wi-Fi and TLS.</p>
+    <h3 id="kap5-3-en"><span class="num">5.3</span>Desktop preview</h3>
+    <p><code>tools/preview</code> compiles <code>ui.cpp</code> together with the graphics library for the PC and renders sample screens to PNG. That way the layout can be changed without flashing every time. The images on this page were made this way.</p>
+    <pre><code>git clone --depth 1 -b v1.4.9 https://github.com/moononournation/Arduino_GFX /tmp/Arduino_GFX
+GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
+   </div>
+  </section>
+ </div>
+
+ <!-- ===== 6 Fehlersuche ===== -->
+ <div class="grp">
+  <h2 id="kap6" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">6</span><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span></h2>
+  <section class="doc">
+   <div data-l="de">
+    <div class="tw"><table>
+     <thead><tr><th>Beobachtung</th><th>Ursache und Abhilfe</th></tr></thead>
+     <tbody>
+      <tr><td>Board wird nicht erkannt</td><td>Datenkabel statt Ladekabel verwenden; <kbd>BOOT</kbd> halten, <kbd>RST</kbd> drücken, <kbd>BOOT</kbd> loslassen.</td></tr>
+      <tr><td>Display bleibt schwarz</td><td>Nach dem Flashen <kbd>RST</kbd> drücken. Im Akkubetrieb muss GPIO 15 HIGH sein (macht die Firmware). Serielle Konsole auf Fehlermeldungen prüfen.</td></tr>
+      <tr><td>Bild steht auf dem Kopf</td><td>Im Portal „Display drehen“ auf <span class="mono">1</span> setzen.</td></tr>
+      <tr><td>Rot <span class="mono">WLAN</span> / „Kein WLAN“</td><td>Netz außer Reichweite oder Passwort geändert; <kbd>KEY</kbd> 3 s halten und das WLAN neu eintragen. Nur 2,4 GHz wird unterstützt.</td></tr>
+      <tr><td>„Fehler HTTP 429“</td><td>adsb.fi bremst zu viele Anfragen; das Gerät wartet automatisch länger. Mehrere Geräte im selben Netz teilen sich das Limit.</td></tr>
+      <tr><td>„Fehler HTTP -1“</td><td>keine Verbindung zum Server (DNS, Internet, Firewall).</td></tr>
+      <tr><td>„Kein Verkehr“</td><td>Standort prüfen (Breiten- und Längengrad nicht vertauscht?), Reichweite mit <kbd>KEY</kbd> erhöhen, Mindesthöhe senken.</td></tr>
+      <tr><td>„Route unbekannt“</td><td>adsbdb.com kennt das Rufzeichen nicht, häufig bei Privat-, Fracht- und Militärflügen.</td></tr>
+      <tr><td>„Kein PSRAM gefunden“</td><td>Board ohne 8 MB PSRAM oder falsche Board-Einstellung beim eigenen Bauen (OPI-PSRAM nötig).</td></tr>
+     </tbody></table></div>
+   </div>
+   <div data-l="en">
+    <div class="tw"><table>
+     <thead><tr><th>Symptom</th><th>Cause and fix</th></tr></thead>
+     <tbody>
+      <tr><td>Board not detected</td><td>Use a data cable, not a charging cable; hold <kbd>BOOT</kbd>, press <kbd>RST</kbd>, release <kbd>BOOT</kbd>.</td></tr>
+      <tr><td>Display stays black</td><td>Press <kbd>RST</kbd> after flashing. On battery, GPIO 15 must be HIGH (the firmware does this). Check the serial console for errors.</td></tr>
+      <tr><td>Picture upside down</td><td>Set “Display drehen” (rotate) to <span class="mono">1</span> in the portal.</td></tr>
+      <tr><td>Red <span class="mono">WLAN</span> / “Kein WLAN”</td><td>Network out of range or password changed; hold <kbd>KEY</kbd> for 3 s and enter the Wi-Fi again. Only 2.4 GHz is supported.</td></tr>
+      <tr><td>“Fehler HTTP 429”</td><td>adsb.fi throttles too many requests; the device waits longer automatically. Several devices on one network share the limit.</td></tr>
+      <tr><td>“Fehler HTTP -1”</td><td>no connection to the server (DNS, internet, firewall).</td></tr>
+      <tr><td>“Kein Verkehr” (no traffic)</td><td>Check the location (latitude and longitude swapped?), increase the range with <kbd>KEY</kbd>, lower the minimum altitude.</td></tr>
+      <tr><td>“Route unbekannt” (route unknown)</td><td>adsbdb.com does not know the callsign, common for private, cargo and military flights.</td></tr>
+      <tr><td>“Kein PSRAM gefunden”</td><td>Board without 8 MB PSRAM, or wrong board setting in your own build (OPI PSRAM required).</td></tr>
+     </tbody></table></div>
+   </div>
+  </section>
+ </div>
+
+ <!-- ===== Herkunft und Lizenzen ===== -->
+ <div class="grp">
+  <h2 id="herkunft" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licenses</span></h2>
+  <section class="doc">
+   <div data-l="de">
+    <p>Idee und Datenquellen stammen aus <a href="https://github.com/yashmulgaonkar/FlightScnr" target="_blank" rel="noopener">FlightScnr</a> von yashmulgaonkar (CC BY-NC-SA 4.0). Diese Firmware ist eine Neuumsetzung für das rechteckige Display des T-Display-S3 und steht unter derselben Lizenz: Weitergabe und Änderung erlaubt, nicht kommerziell, mit Namensnennung und unter gleichen Bedingungen.</p>
+   </div>
+   <div data-l="en">
+    <p>Idea and data sources come from <a href="https://github.com/yashmulgaonkar/FlightScnr" target="_blank" rel="noopener">FlightScnr</a> by yashmulgaonkar (CC BY-NC-SA 4.0). This firmware is a new implementation for the rectangular display of the T-Display-S3 and uses the same license: sharing and changes allowed, non-commercial, with attribution and under the same terms.</p>
+   </div>
+   <div class="tw"><table>
+    <thead><tr><th><span data-l="de">Bestandteil</span><span data-l="en">Component</span></th><th><span data-l="de">Verwendung</span><span data-l="en">Use</span></th><th><span data-l="de">Lizenz</span><span data-l="en">License</span></th></tr></thead>
+    <tbody>
+     <tr><td>Air Traffic Monitor</td><td><span data-l="de">Firmware, Werkzeuge, diese Seite</span><span data-l="en">firmware, tools, this page</span></td><td>CC BY-NC-SA 4.0</td></tr>
+     <tr><td>FlightScnr</td><td><span data-l="de">Vorbild, Schrift-Header der Firmware</span><span data-l="en">original, firmware font headers</span></td><td>CC BY-NC-SA 4.0</td></tr>
+     <tr><td>GFX Library for Arduino</td><td><span data-l="de">Display-Treiber und Zeichnen</span><span data-l="en">display driver and drawing</span></td><td>BSD</td></tr>
+     <tr><td>ArduinoJson</td><td><span data-l="de">JSON auswerten</span><span data-l="en">JSON parsing</span></td><td>MIT</td></tr>
+     <tr><td>WiFiManager</td><td><span data-l="de">WLAN- und Einstellungs-Portal</span><span data-l="en">Wi-Fi and settings portal</span></td><td>MIT</td></tr>
+     <tr><td>Arduino-ESP32</td><td><span data-l="de">Laufzeitumgebung</span><span data-l="en">runtime framework</span></td><td>LGPL 2.1</td></tr>
+     <tr><td>ESP Web Tools</td><td><span data-l="de">Installation im Browser (Ordner ewt/)</span><span data-l="en">browser installation (folder ewt/)</span></td><td>Apache 2.0</td></tr>
+     <tr><td>Montserrat</td><td><span data-l="de">Schrift auf dem Gerät und in der Simulation</span><span data-l="en">font on the device and in the simulation</span></td><td>SIL OFL 1.1</td></tr>
+     <tr><td>Raleway</td><td><span data-l="de">Schrift dieser Seite (Google Fonts)</span><span data-l="en">font of this page (Google Fonts)</span></td><td>SIL OFL 1.1</td></tr>
+     <tr><td>adsb.fi</td><td><span data-l="de">Flugzeugpositionen</span><span data-l="en">aircraft positions</span></td><td><span data-l="de">offene Daten, Nutzungsbedingungen des Dienstes</span><span data-l="en">open data, service terms</span></td></tr>
+     <tr><td>adsbdb.com</td><td><span data-l="de">Routen und Airlines</span><span data-l="en">routes and airlines</span></td><td><span data-l="de">Anzeige erlaubt, keine Weiterverbreitung der Routendaten</span><span data-l="en">display allowed, no redistribution of route data</span></td></tr>
+    </tbody></table></div>
+   <div class="note" data-l="de"><b>Nicht für sicherheitskritische Zwecke.</b> Die Daten stammen aus freien Community-Feeds und können unvollständig, verzögert oder falsch sein.</div>
+   <div class="note" data-l="en"><b>Not for safety-critical use.</b> The data comes from free community feeds and may be incomplete, delayed or wrong.</div>
+  </section>
+ </div>
+</main>
+
+<div id="shade" aria-hidden="true"></div>
+<footer class="copy">© Christian Holz</footer>
+
+<script type="module" src="ewt/install-button.js"></script>
+<script>
+(function () {
+'use strict';
+var root = document.documentElement;
+var $ = function (s, c) { return (c || document).querySelector(s); };
+var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+var lang = function () { return root.lang === 'en' ? 'en' : 'de'; };
+var T = function (de, en) { return lang() === 'en' ? en : de; };
+var store = function (k, v) { try { localStorage.setItem(KEY + k, v); } catch (e) {} };
+var reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ================= Menü ================= */
+var menuBtn = $('#menuBtn'), nav = $('#nav'), shade = $('#shade'), navClose = $('#navClose');
+var desk = matchMedia('(min-width:1100px)');
+function navShown() { return desk.matches ? !root.classList.contains('navoff') : root.classList.contains('navopen'); }
+function syncNav() {
+  var open = navShown();
+  menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  nav.setAttribute('aria-hidden', open ? 'false' : 'true');
+  if (open) { nav.removeAttribute('inert'); } else { nav.setAttribute('inert', ''); }
+  // Auf dem Handy wird ☰ bei offenem Menü zu ✕
+  menuBtn.textContent = (!desk.matches && open) ? '✕' : '☰';
+  menuBtn.setAttribute('aria-label', open ? T('Menü schließen', 'Close menu') : T('Menü', 'Menu'));
+}
+function setNav(open) {
+  if (desk.matches) {
+    root.classList.toggle('navoff', !open);
+    store('navoff', open ? '0' : '1');
+  } else {
+    root.classList.toggle('navopen', open);
+  }
+  syncNav();
+}
+menuBtn.addEventListener('click', function () { setNav(!navShown()); });
+shade.addEventListener('click', function () { setNav(false); });
+navClose.addEventListener('click', function () { setNav(false); menuBtn.focus(); });
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !desk.matches && root.classList.contains('navopen')) { setNav(false); menuBtn.focus(); }
+});
+desk.addEventListener('change', function () { root.classList.remove('navopen'); syncNav(); spy(); });
+syncNav();
+
+/* ================= Auf-/Zuklappen und Sprünge ================= */
+var groups = $$('.grp').filter(function (g) { return $('h2.coll', g); });
+var allBtn = $('#allBtn');
+function setGroup(g, open) {
+  g.classList.toggle('closed', !open);
+  $('h2.coll', g).setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function updateAllBtn() {
+  var anyClosed = groups.some(function (g) { return g.classList.contains('closed'); });
+  var txt = anyClosed ? T('Alle aufklappen', 'Expand all') : T('Alle einklappen', 'Collapse all');
+  $('.tx', allBtn).textContent = txt;
+  allBtn.title = txt;
+  allBtn.setAttribute('aria-label', txt);
+  // Doppelpfeil nach unten = aufklappen, nach oben = einklappen
+  $('#allIc').setAttribute('d', anyClosed ? 'M4 3l4 4 4-4M4 9l4 4 4-4' : 'M4 7l4-4 4 4M4 13l4-4 4 4');
+}
+groups.forEach(function (g) {
+  var h = $('h2.coll', g);
+  h.addEventListener('click', function () { setGroup(g, g.classList.contains('closed')); updateAllBtn(); spy(); });
+  h.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.click(); }
+  });
+});
+allBtn.addEventListener('click', function () {
+  var anyClosed = groups.some(function (g) { return g.classList.contains('closed'); });
+  groups.forEach(function (g) { setGroup(g, anyClosed); });
+  updateAllBtn(); spy();
+});
+function highlight(el) {
+  el.classList.add('hl');
+  setTimeout(function () { el.classList.remove('hl'); }, 1600);
+}
+/* Ziel sichtbar machen: zugeklappte Gruppe öffnen; true, wenn sie zu war */
+function reveal(id) {
+  var el = id && document.getElementById(id);
+  if (!el) { return null; }
+  var g = el.closest('.grp');
+  var wasClosed = !!(g && g.classList.contains('closed'));
+  if (g && (wasClosed || el.matches('h2.coll'))) { setGroup(g, true); updateAllBtn(); }
+  return { el: el, wasClosed: wasClosed };
+}
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a) { return; }
+  var id = a.getAttribute('href').slice(1);
+  var r = reveal(id);
+  if (!r) { return; }
+  if (nav.contains(a)) { lockLink = a; lockUntil = Date.now() + 800; markCur(a); }
+  if (!desk.matches && nav.contains(a)) { setNav(false); }
+  if (r.wasClosed) {
+    e.preventDefault();
+    history.pushState(null, '', '#' + id);
+    r.el.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'auto' : 'smooth' });
+    highlight(r.el);
+  }
+});
+function openHash() {
+  var r = reveal(decodeURIComponent(location.hash.slice(1)));
+  if (r && r.wasClosed) { r.el.scrollIntoView({ block: 'center' }); highlight(r.el); }
+}
+window.addEventListener('hashchange', openHash);
+
+/* ================= Bildlauf: Fortschritt und Menümarkierung ================= */
+var prog = $('#prog'), header = $('main > h1');
+var navLinks = $$('#nav a[href^="#"]');
+var lockLink = null, lockUntil = 0, spyQueued = false, curChapter = null;
+var manualOpen = {};
+function scroller() {
+  var b = document.body, s = getComputedStyle(b).overflowY;
+  return ((s === 'auto' || s === 'scroll') && b.scrollHeight > b.clientHeight) ? b : (document.scrollingElement || root);
+}
+function linkAvailable(a) {   // Sprache passt (Faltung zählt nicht)
+  var l = a.getAttribute('data-l');
+  return !l || l === lang();
+}
+function markCur(a) {
+  navLinks.forEach(function (x) {
+    var on = x === a;
+    x.classList.toggle('cur', on);
+    if (on) { x.setAttribute('aria-current', 'true'); } else { x.removeAttribute('aria-current'); }
+  });
+  var g = a && a.closest('.navg');
+  var ch = g ? g.getAttribute('data-ch') : null;
+  if (ch !== curChapter) { curChapter = ch; manualOpen = {}; }
+  foldNav();
+}
+function spy() {
+  spyQueued = false;
+  var sc = scroller();
+  var max = sc.scrollHeight - sc.clientHeight;
+  var p = max > 0 ? Math.min(1, sc.scrollTop / max) : 0;
+  prog.style.transform = 'scaleX(' + p + ')';
+
+  var cur = null;
+  if (lockLink && Date.now() < lockUntil) {
+    cur = lockLink;
+  } else {
+    var line = header.getBoundingClientRect().bottom + 100;
+    var last = null;
+    navLinks.forEach(function (a) {
+      if (!linkAvailable(a)) { return; }
+      var t = document.getElementById(a.getAttribute('href').slice(1));
+      if (!t || t.offsetParent === null) { return; }
+      last = a;
+      if (t.getBoundingClientRect().top <= line) { cur = a; }
+    });
+    if (max > 0 && sc.scrollTop >= max - 2 && last) { cur = last; }
+    if (!cur) { cur = navLinks[0]; }
+  }
+  markCur(cur);
+}
+function queueSpy() { if (!spyQueued) { spyQueued = true; requestAnimationFrame(spy); } }
+document.addEventListener('scroll', function (e) {
+  if (e.target && e.target.nodeType === 1 && nav.contains(e.target)) { return; }
+  queueSpy();
+}, { capture: true, passive: true });
+window.addEventListener('resize', queueSpy);
+document.addEventListener('click', function () { setTimeout(spy, 350); });
+
+/* ================= Sprache und Darstellung ================= */
+var sLang = $('#sLang'), sTheme = $('#sTheme');
+var darkMq = matchMedia('(prefers-color-scheme: dark)');
+function themeNow() { var t = root.getAttribute('data-theme'); return t === 'light' || t === 'dark' ? t : 'auto'; }
+var onLang = [], onTheme = [];
+function applyLang() {
+  sLang.value = lang();
+  var o = sTheme.options;
+  o[0].text = T('Automatisch', 'Automatic'); o[1].text = T('Hell', 'Light'); o[2].text = T('Dunkel', 'Dark');
+  $('#printBtn').title = T('Drucken / als PDF speichern', 'Print / save as PDF');
+  $('#printBtn').setAttribute('aria-label', $('#printBtn').title);
+  $$('.navg').forEach(function (g) {
+    var b = $('.navc', g);
+    if (b) { b.setAttribute('aria-label', T('Unterkapitel ein-/ausblenden', 'Show/hide subsections')); }
+  });
+  syncNav(); updateAllBtn();
+  onLang.forEach(function (f) { f(); });
+  queueSpy();
+}
+sLang.addEventListener('change', function () {
+  root.lang = sLang.value === 'en' ? 'en' : 'de';
+  store('lang', root.lang);
+  applyLang();
+});
+sTheme.value = themeNow();
+sTheme.addEventListener('change', function () {
+  var v = sTheme.value;
+  if (v === 'light' || v === 'dark') { root.setAttribute('data-theme', v); root.style.colorScheme = v; }
+  else { root.removeAttribute('data-theme'); root.style.colorScheme = ''; v = 'auto'; }
+  store('theme', v);
+  onTheme.forEach(function (f) { f(); });
+});
+darkMq.addEventListener('change', function () { onTheme.forEach(function (f) { f(); }); });
+
+/* ================= Sonderfunktionen ================= */
+/* a) Unterkapitel im Menü falten */
+function foldNav() {
+  $$('.navg').forEach(function (g) {
+    var ch = g.getAttribute('data-ch');
+    var open = ch === curChapter || !!manualOpen[ch];
+    g.classList.toggle('open', open);
+    var b = $('.navc', g);
+    if (b) { b.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+  });
+}
+$$('.navc').forEach(function (b) {
+  b.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var ch = b.closest('.navg').getAttribute('data-ch');
+    if (ch === curChapter) { return; }   // Kapitel der Lesestelle bleibt offen
+    manualOpen[ch] = !manualOpen[ch];
+    foldNav();
+  });
+});
+
+/* b) Fokusrahmen nur bei Tastaturbedienung */
+document.addEventListener('keydown', function (e) { if (e.key === 'Tab') { document.body.classList.add('kbd'); } });
+document.addEventListener('pointerdown', function () { document.body.classList.remove('kbd'); });
+
+/* c) Drucken: vorher alles aufklappen, danach Zustand wiederherstellen */
+var printClosed = null;
+window.addEventListener('beforeprint', function () {
+  printClosed = groups.filter(function (g) { return g.classList.contains('closed'); });
+  printClosed.forEach(function (g) { setGroup(g, true); });
+});
+window.addEventListener('afterprint', function () {
+  if (printClosed) { printClosed.forEach(function (g) { setGroup(g, false); }); printClosed = null; updateAllBtn(); }
+});
+$('#printBtn').addEventListener('click', function () { window.print(); });
+
+/* g) Serielle Konsole (Web Serial, 115200 Baud) */
+(function () {
+  var bConn = $('#scConn'), bReset = $('#scReset'), bClear = $('#scClear'), stat = $('#scStat'), out = $('#scOut'), no = $('#scNo');
+  var port = null, reader = null, pipeDone = null, state = 'off', errText = '';
+  var supported = 'serial' in navigator;
+  var MAXLEN = 200000;
+  function render() {
+    bConn.textContent = state === 'on' ? T('Trennen', 'Disconnect') : T('Verbinden', 'Connect');
+    bReset.textContent = T('Neustart', 'Restart');
+    bClear.textContent = T('Leeren', 'Clear');
+    bConn.disabled = !supported || state === 'busy';
+    bReset.disabled = state !== 'on';
+    stat.className = 'stat' + (state === 'on' ? ' ok' : state === 'err' ? ' err' : '');
+    stat.textContent = state === 'on' ? T('verbunden', 'connected') : state === 'err' ? (T('Fehler', 'Error') + (errText ? ': ' + errText : '')) : T('getrennt', 'disconnected');
+    out.setAttribute('aria-label', T('Ausgabe der seriellen Konsole', 'Serial console output'));
+    no.hidden = supported;
+    no.textContent = T('Dieser Browser unterstützt kein Web Serial. Bitte Chrome oder Edge am Computer verwenden.',
+      'This browser does not support Web Serial. Please use Chrome or Edge on a computer.');
+  }
+  function append(txt) {
+    var atEnd = out.scrollTop + out.clientHeight >= out.scrollHeight - 20;
+    out.appendChild(document.createTextNode(txt.replace(/\r/g, '')));
+    if (out.textContent.length > MAXLEN) { out.textContent = out.textContent.slice(-MAXLEN / 2); }
+    if (atEnd) { out.scrollTop = out.scrollHeight; }
+  }
+  async function disconnect() {
+    state = 'busy'; render();
+    try { if (reader) { await reader.cancel(); } } catch (e) {}
+    try { if (pipeDone) { await pipeDone; } } catch (e) {}
+    try { if (port) { await port.close(); } } catch (e) {}
+    reader = null; pipeDone = null; port = null;
+    state = 'off'; render();
+  }
+  async function connect() {
+    try {
+      port = await navigator.serial.requestPort();
+    } catch (e) { return; }   // Auswahl abgebrochen
+    state = 'busy'; render();
+    try {
+      await port.open({ baudRate: 115200 });
+      var dec = new TextDecoderStream();
+      pipeDone = port.readable.pipeTo(dec.writable).catch(function () {});
+      reader = dec.readable.getReader();
+      state = 'on'; errText = ''; render();
+      while (true) {
+        var r = await reader.read();
+        if (r.done) { break; }
+        if (r.value) { append(r.value); }
+      }
+    } catch (e) {
+      errText = (e && e.message) ? e.message : '';
+      state = 'err'; render();
+      try { if (port) { await port.close(); } } catch (x) {}
+      port = null; reader = null; pipeDone = null;
+      return;
+    }
+    if (state === 'on') { await disconnect(); }
+  }
+  bConn.addEventListener('click', function () { if (state === 'on') { disconnect(); } else { connect(); } });
+  bClear.addEventListener('click', function () { out.textContent = ''; });
+  bReset.addEventListener('click', async function () {
+    // Neustart über die Steuerleitungen (wie esptool); klappt das nicht, RST drücken
+    if (!port) { return; }
+    try {
+      await port.setSignals({ dataTerminalReady: false, requestToSend: true });
+      await new Promise(function (r) { setTimeout(r, 120); });
+      await port.setSignals({ dataTerminalReady: false, requestToSend: false });
+    } catch (e) {}
+  });
+  if (supported) {
+    navigator.serial.addEventListener('disconnect', function (e) { if (port && e.target === port) { disconnect(); } });
+  }
+  onLang.push(render);
+  render();
+})();
+
+/* ================= Inhalte ================= */
+/* Tabellen: Beschriftung je Zelle für die Handy-Ansicht (data-th) */
+$$('.doc table').forEach(function (t) {
+  var ths = $$('thead th', t);
+  $$('tbody tr', t).forEach(function (tr) {
+    var i = 0;
+    Array.prototype.forEach.call(tr.children, function (td) {
+      var th = ths[i];
+      if (th) {
+        var v = th.querySelector('[data-l]') ? null : th.textContent.trim();
+        if (v !== null) { td.setAttribute('data-th', v); }
+        else { td.setAttribute('data-th-de', $('[data-l="de"]', th).textContent); td.setAttribute('data-th-en', $('[data-l="en"]', th).textContent); }
+      }
+      i += td.colSpan || 1;
+    });
+  });
+});
+function thLang() { $$('td[data-th-de]').forEach(function (td) { td.setAttribute('data-th', td.getAttribute('data-th-' + lang())); }); }
+onLang.push(thLang);
+
+/* h) Simulation der Geräteanzeige (320 × 170) mit Vollbild.
+   Die Anzeige hat eigene Farben wie das echte Gerät (Abbildung, nicht Seitenfarben). */
+(function () {
+  var cv = $('#simCv'), ctx = cv.getContext('2d'), simEl = $('#sim');
+  var W = 320, H = 170, CX = 85, CY = 85, R = 80, IX = 172, IW = W - IX;
+  var C = {
+    black: '#000', scopeBg: '#020e05', ring: '#18602c', ringDim: '#0e3a1b', sweep: '#46ff78', blip: '#78ff96',
+    ground: '#6e8273', sel: '#ffd600', mil: '#ff783c', emg: '#ff2828', trail: '#46be64', rim: '#3c9650',
+    panel: '#060a0e', divider: '#1e3c2d', text: '#f0f5f0', dim: '#788c87', accent: '#ffbe32', cyan: '#00dcff',
+    magenta: '#ff50dc', warn: '#ff503c'
+  };
+  var BIG = 'Montserrat, Raleway, sans-serif', SMALL = '8px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  var RANGES = [5, 10, 20, 40, 80], ri = 2;
+  var POLL = 2000, SWEEP = 4000, SPEED = 10;   // Zeitraffer für sichtbare Bewegung
+  var FLEET = [
+    { cs: 'DLH4AB', al: 'Lufthansa', o: 'FRA', oc: 'Frankfurt am Main', d: 'JFK', dc: 'New York', t: 'A321', r: 'D-AIDA', alt: 6200, gs: 245, vr: 1800 },
+    { cs: 'CFG1KT', al: 'Condor', o: 'FRA', oc: 'Frankfurt am Main', d: 'PMI', dc: 'Palma de Mallorca', t: 'A320', r: 'D-AICA', alt: 11500, gs: 290, vr: -1200 },
+    { cs: 'UAE45', al: 'Emirates', o: 'DXB', oc: 'Dubai', d: 'FRA', dc: 'Frankfurt am Main', t: 'A388', r: 'A6-EUB', alt: 34000, gs: 470, vr: 0 },
+    { cs: 'RYR8PD', al: 'Ryanair', o: 'HHN', oc: 'Hahn', d: 'STN', dc: 'London', t: 'B738', r: 'EI-DCL', alt: 23000, gs: 410, vr: 2200 },
+    { cs: 'EWG7MJ', al: 'Eurowings', o: 'CGN', oc: 'Köln', d: 'VIE', dc: 'Wien', t: 'A20N', r: 'D-AENA', alt: 9000, gs: 270, vr: -900 },
+    { cs: 'BAW903', al: 'British Airways', o: 'LHR', oc: 'London', d: 'FRA', dc: 'Frankfurt am Main', t: 'A320', r: 'G-EUUA', alt: 15000, gs: 330, vr: -1500 },
+    { cs: 'AFR1418', al: 'Air France', o: 'CDG', oc: 'Paris', d: 'FRA', dc: 'Frankfurt am Main', t: 'A318', r: 'F-GUGA', alt: 21000, gs: 380, vr: -800 },
+    { cs: 'KLM1763', al: 'KLM', o: 'AMS', oc: 'Amsterdam', d: 'FRA', dc: 'Frankfurt am Main', t: 'E190', r: 'PH-EZA', alt: 27000, gs: 420, vr: 0 },
+    { cs: 'SWR1072', al: 'Swiss', o: 'ZRH', oc: 'Zürich', d: 'FRA', dc: 'Frankfurt am Main', t: 'BCS3', r: 'HB-JCA', alt: 13000, gs: 300, vr: -1100 },
+    { cs: 'BCS6NL', al: 'DHL', o: 'LEJ', oc: 'Leipzig', d: 'EMA', dc: 'East Midlands', t: 'A332', r: 'D-ALMA', alt: 31000, gs: 455, vr: 0 },
+    { cs: 'RCH472', mil: true, t: 'C17', r: '07-7180', alt: 26000, gs: 430, vr: 0 },
+    { cs: '', t: 'C172', r: 'D-EFLY', alt: 2500, gs: 105, vr: 0 },
+    { cs: 'TUI3KC', al: 'TUIfly', o: 'FRA', oc: 'Frankfurt am Main', d: 'HER', dc: 'Heraklion', t: 'B38M', r: 'D-AMAX', alt: 8000, gs: 260, vr: 2500 }
+  ];
+  var planes = [], list = [], selKey = null, sel = -1, auto = false;
+  var lastPoll = 0, lastCycle = 0, lastManual = -1e9, msgUntil = 0, running = false, visible = true;
+  var paused = reduced.matches, sweepDeg = 45, lastFrame = 0, simTime = 0;
+  var keyOf = function (p) { return p.cs || p.r; };
+  var rangeKm = function () { return RANGES[ri]; };
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function spawn(def, inside) {
+    var b = rnd(0, 360), rk = rangeKm();
+    var d = inside ? rnd(0.15, 1.25) * rk : 1.35 * rk;
+    var rad = b * Math.PI / 180;
+    var p = Object.assign({}, def);
+    p.x = Math.sin(rad) * d; p.y = Math.cos(rad) * d;
+    var toC = (b + 180) % 360;
+    p.trk = inside ? rnd(0, 360) : (toC + rnd(-35, 35) + 360) % 360;
+    p.trail = [];
+    return p;
+  }
+  function seed() {
+    var pool = FLEET.slice().sort(function () { return Math.random() - 0.5; });
+    planes = pool.slice(0, 8).map(function (d) { return spawn(d, true); });
+  }
+  function freeDef() {
+    var used = {};
+    planes.forEach(function (p) { used[keyOf(p)] = 1; });
+    var free = FLEET.filter(function (d) { return !used[keyOf(d)]; });
+    return free[Math.floor(Math.random() * free.length)] || FLEET[0];
+  }
+  function move(dtMs) {
+    var rk = rangeKm();
+    planes = planes.map(function (p) {
+      var km = p.gs * 1.852 / 3600 * (dtMs / 1000) * SPEED * (rk / 20);
+      var r = p.trk * Math.PI / 180;
+      p.x += Math.sin(r) * km; p.y += Math.cos(r) * km;
+      if (p.vr) { p.alt = Math.max(1500, Math.min(39000, p.alt + p.vr * dtMs / 60000 * SPEED)); if (p.alt >= 39000 || p.alt <= 1500) { p.vr = 0; } }
+      var d = Math.hypot(p.x, p.y);
+      var away = p.x * Math.sin(r) + p.y * Math.cos(r) > 0;
+      return (d > 1.5 * rk && away) ? spawn(freeDef(), false) : p;
+    });
+  }
+  /* Abfrage wie auf dem Gerät: Liste nach Entfernung, Spuren fortschreiben */
+  function poll() {
+    list = planes.map(function (p) {
+      var d = Math.hypot(p.x, p.y), b = (Math.atan2(p.x, p.y) * 180 / Math.PI + 360) % 360;
+      var last = p.trail[p.trail.length - 1];
+      if (!last || Math.hypot(last[0] - p.x, last[1] - p.y) > rangeKm() * 0.006) {
+        p.trail.push([p.x, p.y]);
+        if (p.trail.length > 12) { p.trail.shift(); }
+      }
+      return { p: p, dist: d, brg: b };
+    }).sort(function (a, b) { return a.dist - b.dist; });
+    var idx = -1;
+    list.forEach(function (e, i) { if (keyOf(e.p) === selKey) { idx = i; } });
+    if (idx < 0) { select(list.length ? 0 : -1, true); } else { sel = idx; }
+  }
+  function inRangeCount() { return list.filter(function (e) { return e.dist <= rangeKm(); }).length; }
+  function select(i, quiet) {
+    sel = i;
+    selKey = (i >= 0 && list[i]) ? keyOf(list[i].p) : null;
+    if (!quiet) { announce(); }
+  }
+  function selectNext() {
+    if (!list.length) { select(-1); return; }
+    var any = inRangeCount() > 0;
+    for (var s = 1; s <= list.length; s++) {
+      var i = (sel + s + list.length) % list.length;
+      if (!any || list[i].dist <= rangeKm()) { select(i); return; }
+    }
+  }
+  function announce() {
+    var e = list[sel];
+    $('#simLive').textContent = e ? (keyOf(e.p) + (e.p.al ? ', ' + e.p.al : '') + (e.p.o ? ', ' + e.p.o + ' – ' + e.p.d : '')) : '';
+  }
+
+  /* ---- Zeichnen (nachgebaut aus src/ui.cpp) ---- */
+  function hex2rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  function blend(a, b, t) {   // Mischfarbe als #rrggbb, t = 0 → a, t = 1 → b
+    t = Math.max(0, Math.min(1, t));
+    var x = hex2rgb(a), y = hex2rgb(b);
+    return '#' + [0, 1, 2].map(function (i) { return Math.round(x[i] + (y[i] - x[i]) * t).toString(16).padStart(2, '0'); }).join('');
+  }
+  function polar(b, r) { var a = b * Math.PI / 180; return [CX + Math.sin(a) * r, CY - Math.cos(a) * r]; }
+  function big(px) { ctx.font = '700 ' + px + 'px ' + BIG; ctx.textBaseline = 'alphabetic'; }
+  function small() { ctx.font = SMALL; ctx.textBaseline = 'top'; }
+  function tw(s) { return ctx.measureText(s).width; }
+  function txt(s, x, y, c) { ctx.fillStyle = c; ctx.fillText(s, x, y); }
+  function txtR(s, x, y, c) { txt(s, x - tw(s), y, c); }
+  function txtC(s, x, y, c) { txt(s, x - tw(s) / 2, y, c); }
+  function fit(s, w) {
+    if (tw(s) <= w) { return s; }
+    var parts = s.split(' ');
+    while (parts.length > 1) {
+      parts.pop();
+      // kleingeschriebene Füllwörter am Ende mit abwerfen („Frankfurt am“ → „Frankfurt“)
+      while (parts.length > 1 && /^[a-zäöüß]+$/.test(parts[parts.length - 1])) { parts.pop(); }
+      if (tw(parts.join(' ')) <= w) { return parts.join(' '); }
+    }
+    var t = s;
+    while (t.length > 2 && tw(t + '.') > w) { t = t.slice(0, -1).replace(/\s+$/, ''); }
+    return t + '.';
+  }
+  function fitBig(s, w, sizes) { for (var i = 0; i < sizes.length; i++) { big(sizes[i]); if (tw(s) <= w) { return; } } }
+  function icon(x, y, trk, size, c) {
+    ctx.fillStyle = c;
+    if (trk == null) { var s = size * 0.6; ctx.fillRect(x - s, y - s, 2 * s, 2 * s); return; }
+    var t = trk * Math.PI / 180, fx = Math.sin(t), fy = -Math.cos(t), rx = -fy, ry = fx;
+    ctx.beginPath();
+    ctx.moveTo(x + fx * size, y + fy * size);
+    ctx.lineTo(x - fx * size * 0.8 - rx * size * 0.8, y - fy * size * 0.8 - ry * size * 0.8);
+    ctx.lineTo(x - fx * size * 0.3, y - fy * size * 0.3);
+    ctx.lineTo(x - fx * size * 0.8 + rx * size * 0.8, y - fy * size * 0.8 + ry * size * 0.8);
+    ctx.closePath(); ctx.fill();
+  }
+  function color(p) { return p.mil ? C.mil : C.blip; }
+  function line(x0, y0, x1, y1, c) { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+  function circle(r, c) { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(CX, CY, r, 0, 2 * Math.PI); ctx.stroke(); }
+
+  function drawScope() {
+    var rk = rangeKm(), ppk = R / rk;
+    ctx.fillStyle = C.black; ctx.fillRect(0, 0, 170, H);
+    ctx.fillStyle = C.scopeBg; ctx.beginPath(); ctx.arc(CX, CY, R + 1, 0, 2 * Math.PI); ctx.fill();
+    // Sweep mit Nachleuchten
+    var N = 25, span = 50;
+    for (var i = N - 1; i >= 0; i--) {
+      var a0 = sweepDeg - (i + 1) * span / N, a1 = sweepDeg - i * span / N + 0.4;
+      ctx.fillStyle = blend(blend(C.scopeBg, C.sweep, 0.45), C.scopeBg, Math.pow(i / N, 0.7));
+      var p0 = polar(a0, R), p1 = polar(a1, R);
+      ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.closePath(); ctx.fill();
+    }
+    circle(R / 3, C.ringDim); circle(2 * R / 3, C.ringDim); circle(R, C.ring); circle(R + 1, C.ring);
+    for (var a = 0; a < 360; a += 30) { var q0 = polar(a, R - (a % 90 === 0 ? 6 : 3)), q1 = polar(a, R); line(q0[0], q0[1], q1[0], q1[1], C.ring); }
+    line(CX - R, CY + 0.5, CX + R, CY + 0.5, C.ringDim); line(CX + 0.5, CY - R, CX + 0.5, CY + R, C.ringDim);
+    var e = polar(sweepDeg, R); line(CX, CY, e[0], e[1], C.sweep);
+    small(); ctx.fillStyle = C.black; ctx.fillRect(CX - 4, CY - R - 4, 9, 10); txt('N', CX - 2, CY - R - 3, C.text);
+    line(CX - 3, CY + 0.5, CX + 4, CY + 0.5, C.text); line(CX + 0.5, CY - 3, CX + 0.5, CY + 4, C.text);
+    // Spuren
+    list.forEach(function (en) {
+      var tr = en.p.trail, n = tr.length;
+      for (var k = 0; k < n - 1; k++) {
+        var x = CX + tr[k][0] * ppk, y = CY - tr[k][1] * ppk;
+        if (Math.hypot(x - CX, y - CY) > R) { continue; }
+        ctx.fillStyle = blend(C.trail, C.scopeBg, (n - 1 - k) / 12 * 0.7);
+        ctx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+      }
+    });
+    // Flugzeuge, ausgewähltes zuletzt
+    [false, true].forEach(function (pass) {
+      list.forEach(function (en, i) {
+        var isSel = i === sel;
+        if (isSel !== pass) { return; }
+        var p = en.p;
+        if (en.dist > rk) {
+          var m = polar(en.brg, R + 4);
+          ctx.fillStyle = isSel ? C.sel : C.rim; ctx.fillRect(Math.round(m[0]) - 1, Math.round(m[1]) - 1, 3, 3);
+          return;
+        }
+        var pt = polar(en.brg, en.dist * ppk), x = pt[0], y = pt[1];
+        if (isSel) {
+          icon(x, y, p.trk, 6.5, C.sel);
+          ctx.strokeStyle = C.sel; ctx.lineWidth = 1;
+          var bx = Math.round(x) + 0.5, by = Math.round(y) + 0.5, s = 10, l = 4;
+          [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sy) {
+            ctx.beginPath(); ctx.moveTo(bx + sx * s + -sx * l, by + sy * s); ctx.lineTo(bx + sx * s, by + sy * s); ctx.lineTo(bx + sx * s, by + sy * s - sy * l); ctx.stroke();
+          }); });
+          small();
+          var lbl = keyOf(p), w = tw(lbl), tx = Math.round(x) + 13;
+          if (tx + w > 168) { tx = Math.round(x) - 13 - w; }
+          var ty = Math.max(2, Math.min(H - 10, Math.round(y) - 4));
+          ctx.fillStyle = C.black; ctx.fillRect(tx - 1, ty - 1, w + 2, 9);
+          txt(lbl, tx, ty, C.sel);
+        } else {
+          var since = (((sweepDeg - en.brg) % 360) + 360) % 360 / 360, glow = 1 - since, base = color(p);
+          icon(x, y, p.trk, 4.5, blend(blend(base, C.scopeBg, 0.5), base, glow * glow));
+        }
+      });
+    });
+    // Ecken
+    small();
+    txt(rk + ' km', 2, 2, C.dim);
+    var cnt = String(inRangeCount());
+    txtR(cnt, 168, 2, C.dim);
+    icon(168 - tw(cnt) - 7, 5, 45, 3.5, C.dim);
+    if (auto) { txt('AUTO', 2, H - 9, C.accent); }
+  }
+
+  function cell(x, y, w, label, value, unit) {
+    small(); txt(label, x, y, C.dim);
+    small(); var uw = unit ? tw(unit) + 2 : 0;
+    fitBig(value, w - 2 - uw, [15, 13]);
+    var v = fit(value, w - 2 - uw);
+    txt(v, x, y + 22, C.text);
+    if (uw) { var vx = x + tw(v) + 2; small(); txt(unit, vx, y + 15, C.dim); }
+  }
+  function drawInfo() {
+    var x0 = IX, w = IW, xr = x0 + w - 4, xl = x0 + 5;
+    ctx.fillStyle = C.panel; ctx.fillRect(170, 0, W - 170, H);
+    ctx.fillStyle = C.divider; ctx.fillRect(170, 0, 1, H);
+    if (sel < 0 || !list[sel]) {
+      big(17); txtC(T('Kein Verkehr', 'No traffic'), x0 + w / 2, 66, C.text);
+      small(); txtC(T('im Umkreis von ', 'within ') + rangeKm() + ' km', x0 + w / 2, 82, C.dim);
+      txtC(T('KEY: Reichweite +', 'KEY: range +'), x0 + w / 2, 100, C.dim);
+      return;
+    }
+    var en = list[sel], p = en.p, label = keyOf(p);
+    small(); var idx = (sel + 1) + '/' + list.length; txtR(idx, xr, 3, C.dim);
+    fitBig(label, w - tw(idx) - 12, [24, 20, 17]);
+    txt(label, xl, 22, p.mil ? C.mil : C.text);
+    big(13);
+    var op = p.al || (p.mil ? 'MIL' : null);
+    if (op) { txt(fit(op, w - 9), xl, 40, p.mil ? C.mil : C.dim); }
+    if (p.o) {
+      big(20); txt(p.o, xl, 66, C.accent); txtR(p.d, xr, 66, C.accent);
+      var gl = xl + tw(p.o), gr = xr - tw(p.d), mid = (gl + gr) / 2;
+      ctx.fillStyle = C.dim; ctx.fillRect(mid - 12, 58, 9, 1);
+      icon(mid + 2, 58, 90, 5, C.text);
+      small(); txt(fit(p.oc, w / 2 - 8), xl, 71, C.dim); txtR(fit(p.dc, w / 2 - 8), xr, 71, C.dim);
+    } else {
+      small(); txt(p.cs ? T('Route unbekannt', 'Route unknown') : T('kein Rufzeichen', 'no callsign'), xl, 54, C.dim);
+    }
+    ctx.fillStyle = C.divider; ctx.fillRect(x0 + 4, 82, w - 8, 1);
+    var cw = Math.floor((w - 8) / 2), c1 = xl, c2 = xl + cw + 2, y = 87;
+    cell(c1, y, cw, T('HÖHE', 'ALT'), String(Math.round(p.alt * 0.3048)), 'm');
+    if (Math.abs(p.vr) > 250) {
+      var ax = c1 + 30, ay = y + 3; ctx.beginPath();
+      if (p.vr > 0) { ctx.fillStyle = C.cyan; ctx.moveTo(ax, ay + 4); ctx.lineTo(ax + 6, ay + 4); ctx.lineTo(ax + 3, ay - 1); }
+      else { ctx.fillStyle = C.magenta; ctx.moveTo(ax, ay); ctx.lineTo(ax + 6, ay); ctx.lineTo(ax + 3, ay + 5); }
+      ctx.closePath(); ctx.fill();
+    }
+    cell(c2, y, cw, T('TEMPO', 'SPEED'), String(Math.round(p.gs * 1.852)), 'km/h');
+    y += 27;
+    var dk = en.dist < 10 ? en.dist.toFixed(1) : String(Math.round(en.dist));
+    if (lang() === 'de') { dk = dk.replace('.', ','); }
+    cell(c1, y, cw, T('ENTFERNUNG', 'DISTANCE'), dk, 'km');
+    var trk = String(Math.round(p.trk) % 360).padStart(3, '0');
+    cell(c2, y, cw, T('KURS', 'TRACK'), trk, '');
+    big(15); ctx.strokeStyle = C.text; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(c2 + tw(trk) + 3.5, y + 11.5, 2, 0, 2 * Math.PI); ctx.stroke();
+    y += 27;
+    cell(c1, y, cw, T('TYP', 'TYPE'), p.t || '---', '');
+    cell(c2, y, cw, T('KENNUNG', 'REG'), p.r || '---', '');
+  }
+  function drawSetup() {
+    ctx.fillStyle = C.panel; ctx.fillRect(0, 0, W, H);
+    var cx = 44, cy = 85, r = 34;
+    ctx.fillStyle = C.scopeBg; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill();
+    [1, 2, 3].forEach(function (i) { ctx.strokeStyle = i === 3 ? C.ring : C.ringDim; ctx.beginPath(); ctx.arc(cx, cy, r * i / 3, 0, 2 * Math.PI); ctx.stroke(); });
+    var a = Math.PI / 4; ctx.strokeStyle = C.sweep; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a) * r, cy - Math.cos(a) * r); ctx.stroke();
+    big(20); txt(T('WLAN Setup', 'Wi-Fi setup'), 92, 40, C.text);
+    big(13);
+    var lines = [[T('Mit WLAN verbinden:', 'Join Wi-Fi network:'), C.dim], ['AirTraffic-Setup', C.accent],
+      [T('Dann im Browser:', 'Then open in browser:'), C.dim], ['192.168.4.1', C.accent]];
+    lines.forEach(function (l, i) { txt(l[0], 92, 66 + i * 22, l[1]); });
+  }
+  function draw() {
+    var s = cv.width / W;
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    if (msgUntil > simTime) { drawSetup(); } else { drawScope(); drawInfo(); }
+    cv.setAttribute('aria-label', T('Simulierte Geräteanzeige: links Radar, rechts Daten des ausgewählten Flugs', 'Simulated device screen: radar on the left, data of the selected flight on the right'));
+  }
+
+  /* ---- Ablauf ---- */
+  function tick(now) {
+    running = false;
+    var dt = lastFrame ? Math.min(100, now - lastFrame) : 16;
+    lastFrame = now;
+    if (!paused) {
+      simTime += dt;
+      sweepDeg = (sweepDeg + dt * 360 / SWEEP) % 360;
+      move(dt);
+      if (simTime - lastPoll >= POLL) { lastPoll = simTime; poll(); }
+      if (auto && simTime - lastManual > 20000 && simTime - lastCycle >= 8000) { lastCycle = simTime; selectNext(); }
+    }
+    draw();
+    schedule();
+  }
+  function schedule() {
+    if (!running && !paused && visible && !document.hidden) { running = true; lastFrame = 0; requestAnimationFrame(tick); }
+  }
+  function redraw() { if (paused || !visible) { draw(); } }
+
+  function resize() {
+    var r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    var s = Math.max(1, Math.round(r.width * dpr / W * 100) / 100);
+    var w = Math.round(W * s), h = Math.round(H * s);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    draw();
+  }
+
+  /* Tasten wie am Gerät: kurz oder lang (BOOT 1 s, KEY 3 s) */
+  function bindButton(btn, longMs, onShort, onLong) {
+    var t0 = 0, timer = null, fired = false;
+    function down() {
+      if (t0) { return; }
+      t0 = Date.now(); fired = false; btn.classList.add('press');
+      timer = setTimeout(function () { fired = true; onLong(); redraw(); }, longMs);
+    }
+    function up(cancel) {
+      if (!t0) { return; }
+      clearTimeout(timer); btn.classList.remove('press');
+      if (!fired && !cancel) { onShort(); redraw(); }
+      t0 = 0;
+    }
+    btn.addEventListener('pointerdown', function (e) { if (e.button === 0) { btn.setPointerCapture && btn.setPointerCapture(e.pointerId); down(); } });
+    btn.addEventListener('pointerup', function () { up(false); });
+    btn.addEventListener('pointercancel', function () { up(true); });
+    btn.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); down(); } });
+    btn.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); up(false); } });
+    btn.addEventListener('blur', function () { up(true); });
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+  bindButton($('#bBoot'), 1000, function () {
+    if (msgUntil > simTime) { msgUntil = 0; return; }
+    selectNext(); lastManual = simTime;
+  }, function () { auto = !auto; lastCycle = simTime; });
+  bindButton($('#bKey'), 3000, function () {
+    if (msgUntil > simTime) { msgUntil = 0; return; }
+    var old = rangeKm(); ri = (ri + 1) % RANGES.length; var f = rangeKm() / old;
+    planes.forEach(function (p) { p.x *= f; p.y *= f; p.trail.forEach(function (q) { q[0] *= f; q[1] *= f; }); });
+    poll();
+  }, function () { msgUntil = simTime + 6000; if (paused) { msgUntil = Infinity; } });
+
+  // Klick auf ein Flugzeug wählt es aus, Klick rechts blättert weiter
+  cv.addEventListener('click', function (e) {
+    if (msgUntil > simTime) { msgUntil = 0; redraw(); return; }
+    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    if (x > 170) { selectNext(); lastManual = simTime; redraw(); return; }
+    var best = -1, bd = 14, ppk = R / rangeKm();
+    list.forEach(function (en, i) {
+      if (en.dist > rangeKm()) { return; }
+      var pt = polar(en.brg, en.dist * ppk), d = Math.hypot(pt[0] - x, pt[1] - y);
+      if (d < bd) { bd = d; best = i; }
+    });
+    if (best >= 0) { select(best); lastManual = simTime; redraw(); }
+  });
+
+  // Abspielen / Anhalten
+  var bPlay = $('#bPlay');
+  function playUi() {
+    var t = paused ? T('Abspielen', 'Play') : T('Anhalten', 'Pause');
+    bPlay.title = t; bPlay.setAttribute('aria-label', t);
+    $('#playIc').setAttribute('d', paused ? 'M7 4l13 8-13 8z' : 'M8 5v14M16 5v14');
+  }
+  bPlay.addEventListener('click', function () {
+    paused = !paused;
+    if (!paused && msgUntil === Infinity) { msgUntil = simTime + 6000; }
+    playUi(); schedule(); redraw();
+  });
+
+  // Vollbild: Fullscreen-API, sonst Ersatz über feste Positionierung (iPhone)
+  var bFs = $('#bFs');
+  function isFs() { return document.fullscreenElement === simEl || document.webkitFullscreenElement === simEl || simEl.classList.contains('pfs'); }
+  function fsUi() {
+    var on = isFs(), t = on ? T('Vollbild beenden', 'Exit full screen') : T('Vollbild', 'Full screen');
+    bFs.title = t; bFs.setAttribute('aria-label', t);
+    $('#fsIc').setAttribute('d', on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+    requestAnimationFrame(resize);
+  }
+  bFs.addEventListener('click', function () {
+    if (isFs()) {
+      if (simEl.classList.contains('pfs')) { simEl.classList.remove('pfs'); fsUi(); }
+      else if (document.exitFullscreen) { document.exitFullscreen(); }
+      else if (document.webkitExitFullscreen) { document.webkitExitFullscreen(); }
+      return;
+    }
+    var req = simEl.requestFullscreen || simEl.webkitRequestFullscreen;
+    if (req) {
+      try {
+        var pr = req.call(simEl);
+        if (pr && pr.catch) { pr.catch(function () { simEl.classList.add('pfs'); fsUi(); }); }
+      } catch (e) { simEl.classList.add('pfs'); fsUi(); }
+    } else { simEl.classList.add('pfs'); fsUi(); }
+  });
+  document.addEventListener('fullscreenchange', fsUi);
+  document.addEventListener('webkitfullscreenchange', fsUi);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && simEl.classList.contains('pfs')) { simEl.classList.remove('pfs'); fsUi(); } });
+
+  // Nur animieren, wenn sichtbar
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; schedule(); }).observe(cv);
+  }
+  document.addEventListener('visibilitychange', schedule);
+  reduced.addEventListener('change', function () { paused = reduced.matches; playUi(); schedule(); redraw(); });
+  if ('ResizeObserver' in window) { new ResizeObserver(resize).observe(cv); } else { window.addEventListener('resize', resize); }
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(redraw); }
+  onLang.push(function () { playUi(); fsUi(); redraw(); });
+  onTheme.push(redraw);
+
+  seed(); poll(); resize(); playUi(); fsUi(); schedule();
+})();
+
+/* Start */
+applyLang();
+openHash();
+spy();
+})();
+</script>
+</body>
+</html>
