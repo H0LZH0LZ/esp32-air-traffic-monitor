@@ -37,8 +37,8 @@ constexpr uint16_t kDivider = rgb(30, 60, 45);
 constexpr uint16_t kText = rgb(240, 245, 240);
 constexpr uint16_t kTextDim = rgb(120, 140, 135);
 constexpr uint16_t kAccent = rgb(255, 190, 50);
-constexpr uint16_t kCyan = rgb(0, 220, 255);
-constexpr uint16_t kMagenta = rgb(255, 80, 220);
+constexpr uint16_t kClimb = rgb(60, 230, 90);     // climb arrow
+constexpr uint16_t kDescent = rgb(255, 60, 50);   // descent arrow
 constexpr uint16_t kWarn = rgb(255, 80, 60);
 
 // --- Fonts (B612, anti-aliased) ---
@@ -477,10 +477,10 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
     const float ax = c1 + tw(kLabel, "HÖHE") + 7, ay = y + 4.5f;
     if (a.vrate_fpm > 0) {
       const float up[] = {ax - 3.5f, ay + 3, ax + 3.5f, ay + 3, ax, ay - 3};
-      aa::triangles(up, 1, kCyan);
+      aa::triangles(up, 1, kClimb);
     } else {
       const float dn[] = {ax - 3.5f, ay - 3, ax + 3.5f, ay - 3, ax, ay + 3};
-      aa::triangles(dn, 1, kMagenta);
+      aa::triangles(dn, 1, kDescent);
     }
   }
   fmtSpeed(a, f.units, buf, sizeof(buf), &unit);

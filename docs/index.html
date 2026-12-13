@@ -1174,8 +1174,8 @@ onLang.push(thLang);
   var C = {
     black: '#000', scopeBg: '#020e05', ring: '#18602c', ringDim: '#0e3a1b', sweep: '#46ff78', blip: '#78ff96',
     ground: '#6e8273', sel: '#ffd600', mil: '#ff783c', emg: '#ff2828', trail: '#46be64', rim: '#3c9650',
-    panel: '#060a0e', divider: '#1e3c2d', text: '#f0f5f0', dim: '#788c87', accent: '#ffbe32', cyan: '#00dcff',
-    magenta: '#ff50dc', warn: '#ff503c'
+    panel: '#060a0e', divider: '#1e3c2d', text: '#f0f5f0', dim: '#788c87', accent: '#ffbe32', climb: '#3ce65a',
+    descent: '#ff3c32', warn: '#ff503c'
   };
   var FONT = 'B612, Raleway, sans-serif';
   var RANGES = [5, 10, 20, 40, 80], ri = 2;
@@ -1430,8 +1430,8 @@ onLang.push(thLang);
     cell(c1, y, cw, altLbl, String(Math.round(p.alt * 0.3048)), 'm');
     if (Math.abs(p.vr) > 250) {
       label(); var ax = c1 + tw(altLbl) + 7, ay = y + 4.5; ctx.beginPath();
-      if (p.vr > 0) { ctx.fillStyle = C.cyan; ctx.moveTo(ax - 3.5, ay + 3); ctx.lineTo(ax + 3.5, ay + 3); ctx.lineTo(ax, ay - 3); }
-      else { ctx.fillStyle = C.magenta; ctx.moveTo(ax - 3.5, ay - 3); ctx.lineTo(ax + 3.5, ay - 3); ctx.lineTo(ax, ay + 3); }
+      if (p.vr > 0) { ctx.fillStyle = C.climb; ctx.moveTo(ax - 3.5, ay + 3); ctx.lineTo(ax + 3.5, ay + 3); ctx.lineTo(ax, ay - 3); }
+      else { ctx.fillStyle = C.descent; ctx.moveTo(ax - 3.5, ay - 3); ctx.lineTo(ax + 3.5, ay - 3); ctx.lineTo(ax, ay + 3); }
       ctx.closePath(); ctx.fill();
     }
     cell(c2, y, cw, T('TEMPO', 'SPEED'), String(Math.round(p.gs * 1.852)), 'km/h');
