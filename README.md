@@ -1,0 +1,125 @@
+# Air Traffic Monitor – ADS-B-Radar für das LilyGO T-Display-S3
+
+Live-Flugverkehr um deinen Standort auf dem 1,9″-Display des **LilyGO T-Display-S3**:
+links ein Radar mit umlaufendem Sweep, rechts die Daten des ausgewählten Flugs.
+
+![Radar mit Flugdetails](docs/img/radar-metric.png)
+
+Die Idee und die Datenquellen stammen aus **[FlightScnr](https://github.com/yashmulgaonkar/FlightScnr)**
+von yashmulgaonkar (für den runden LilyGO T-Encoder Pro bzw. Waveshare Knob).
+Diese Firmware ist eine schlanke Neuumsetzung für das rechteckige 320×170-Display
+mit zwei Tasten und ohne Touch.
+
+## Funktionen
+
+- **Radar (links, 170×170):** drei Entfernungsringe, Nord oben, Sweep mit Nachleuchten,
+  Flugzeugsymbole in Flugrichtung, Positionsspur der letzten Meldungen, Verkehr knapp
+  außerhalb der Reichweite als Markierung am Rand.
+  Militär in Orange, Notfall-Squawk (7500/7600/7700) in Rot.
+- **Flugdetails (rechts):** Rufzeichen, Airline, Route (IATA-Codes und Städte),
+  Höhe mit Steig-/Sinkpfeil, Geschwindigkeit, Entfernung, Kurs, Typ, Kennzeichen.
+- **Daten:** [adsb.fi](https://adsb.fi) (offene API, etwa alle 3 s),
+  Route und Airline von [adsbdb.com](https://www.adsbdb.com) nur für den ausgewählten Flug (zwischengespeichert).
+- **Reichweite:** 5 / 10 / 20 / 40 / 80 km, in Luftfahrt-Einheiten 3 / 5 / 10 / 20 / 40 nm.
+- **Auto-Modus:** wechselt alle 8 s zum nächsten Flugzeug in Reichweite.
+- **Einrichtung über das Handy:** WLAN und Einstellungen über ein Captive-Portal, ohne Code-Änderung.
+
+| Luftfahrt-Einheiten + Auto-Modus | Kein Verkehr | WLAN-Einrichtung |
+|---|---|---|
+| ![](docs/img/radar-aviation.png) | ![](docs/img/empty.png) | ![](docs/img/setup.png) |
+
+*(Die Bilder sind mit `tools/preview` aus genau dem Zeichencode der Firmware gerendert.)*
+
+## Bedienung
+
+Das Display wird quer benutzt; die beiden Tasten sitzen neben der USB-C-Buchse.
+
+| Taste | kurz drücken | lang halten |
+|---|---|---|
+| **BOOT** (GPIO 0) | nächstes Flugzeug | 1 s: Auto-Modus an/aus |
+| **KEY** (GPIO 14) | nächste Reichweite | 3 s: Einstellungs-Portal öffnen |
+
+**KEY beim Einschalten gedrückt halten** öffnet das Portal ebenfalls (z. B. für ein neues WLAN).
+
+Mit BOOT wird nur durch die Flugzeuge **innerhalb** der Reichweite geblättert (nach Entfernung sortiert).
+Taucht das gewählte Flugzeug nicht mehr in den Daten auf, springt die Auswahl zum nächstgelegenen.
+
+## Einrichtung
+
+1. Firmware flashen (siehe unten).
+2. Beim ersten Start öffnet das Gerät den Access Point **`AirTraffic-Setup`**.
+   Mit dem Handy verbinden; die Setup-Seite öffnet sich meist von selbst, sonst `http://192.168.4.1` aufrufen.
+3. **Configure WiFi**: WLAN auswählen, Passwort eingeben, speichern.
+4. Für Standort und Einstellungen KEY 3 s halten, dann im Portal **Setup** öffnen:
+
+| Feld | Bedeutung | Standard |
+|---|---|---|
+| Breitengrad / Längengrad | Mittelpunkt des Radars in Dezimalgrad (z. B. aus Google Maps) | 50.0379 / 8.5622 (Frankfurt) |
+| Einheiten | `0` = km, m, km/h · `1` = nm, ft, kt | 0 |
+| Display drehen | `1` = um 180° gedreht (USB-Buchse auf der anderen Seite) | 0 |
+| Helligkeit | 10–255 | 200 |
+| Mindesthöhe | Flugzeuge darunter ausblenden, in ft (`0` = alles, auch am Boden) | 0 |
+| Auto-Modus | `1` = automatisch durchblättern | 0 |
+
+Die Einstellungen liegen im Flash (NVS) und bleiben nach einem Neustart erhalten.
+
+## Bauen und flashen
+
+Voraussetzung: [PlatformIO](https://platformio.org/) (VS Code-Erweiterung oder CLI).
+
+```bash
+pio run -t upload        # bauen + flashen
+pio device monitor       # serielles Log mit 115200 Baud
+```
+
+Wird das Board nicht erkannt: **BOOT** halten, **RST** kurz drücken, BOOT loslassen, dann erneut hochladen.
+
+Verwendete Bibliotheken (lädt PlatformIO automatisch):
+[GFX Library for Arduino](https://github.com/moononournation/Arduino_GFX) 1.4.9,
+[ArduinoJson](https://arduinojson.org/) 7,
+[WiFiManager](https://github.com/tzapu/WiFiManager) 2.0.17.
+Plattform: espressif32 6.9.0 (Arduino-ESP32 2.0.17).
+
+### Hardware
+
+| | |
+|---|---|
+| Board | LilyGO T-Display-S3, ESP32-S3R8 (16 MB Flash, 8 MB OPI-PSRAM), Version ohne Touch |
+| Display | 1,9″ IPS, ST7789, 170×320, 8-Bit-Parallelbus (i8080) |
+| Pins | D0–D7 = 39, 40, 41, 42, 45, 46, 47, 48 · WR 8 · RD 9 · DC 7 · CS 6 · RST 5 · Hintergrundlicht 38 · Power-On 15 |
+| Tasten | GPIO 0 (BOOT), GPIO 14 (KEY) |
+
+GPIO 15 wird beim Start auf HIGH gesetzt, damit das Display auch im Akkubetrieb Strom bekommt.
+Das Bild wird komplett in einem Puffer im PSRAM gezeichnet und in einem Stück übertragen, deshalb flackert es nicht.
+
+## Projektstruktur
+
+```
+src/
+  main.cpp       Setup, Hauptschleife, Tasten, Auswahl, WLAN-Portal
+  feed.cpp/.h    Hintergrund-Task (Core 0): adsb.fi-Abfrage, adsbdb-Routen, Cache
+  ui.cpp/.h      Zeichnen von Radar und Info-Panel (hardwareunabhängig)
+  model.h        Datentypen, Einheiten, Geodäsie
+  settings.*     Einstellungen im NVS
+  button.h       Entprellte Tasten (kurz/lang)
+  config.h       Pins, Layout, Zeiten
+  fonts/         Montserrat Bold (aus FlightScnr)
+tools/preview/   Rendert die Oberfläche am PC als PNG
+boards/          PlatformIO-Boarddefinition (16 MB Flash, OPI-PSRAM)
+```
+
+Layout anpassen geht am schnellsten mit der PC-Vorschau, ohne jedes Mal zu flashen: siehe [tools/preview/README.md](tools/preview/README.md).
+
+## Hinweise
+
+- **Nicht für sicherheitskritische Zwecke.** Die Daten kommen aus freien Community-Feeds;
+  sie können unvollständig, verzögert oder falsch sein.
+- adsb.fi und adsbdb.com sind kostenlose Dienste. Bitte das Abfrageintervall nicht verkürzen
+  (adsb.fi erlaubt öffentlich etwa 1 Anfrage pro Sekunde).
+- Die Routendaten von adsbdb.com dürfen laut deren Bedingungen nur angezeigt,
+  nicht weiterverbreitet werden.
+
+## Lizenz
+
+[CC BY-NC-SA 4.0](LICENSE). Das Projekt baut auf FlightScnr auf (gleiche Lizenz) und
+übernimmt daraus die Schrift-Header (`src/fonts/`, generiert aus *Montserrat*, SIL Open Font License).
