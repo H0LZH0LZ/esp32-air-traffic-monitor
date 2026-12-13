@@ -83,9 +83,6 @@ button,select,input{font:inherit;color:inherit}
  padding:calc(64px + var(--sat)) 12px calc(24px + env(safe-area-inset-bottom)) calc(12px + var(--sal));
  transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility .25s}
 html.navopen #nav{transform:none;visibility:visible}
-#navClose{position:absolute;top:calc(10px + var(--sat));right:8px;width:44px;height:44px;border:0;border-radius:var(--rad);
- background:transparent;font-size:20px;cursor:pointer}
-#navClose:hover{background:var(--hov)}
 .navopt{margin:0 4px 14px}
 .navopt label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .navopt select{width:100%;min-height:44px;font-size:16px;padding:0 10px;background:var(--card2);color:var(--fg);
@@ -249,7 +246,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 @media (min-width:1100px){
  #nav{top:calc(var(--hh) + var(--sat));width:var(--nw);z-index:25;padding:16px 12px 24px calc(12px + var(--sal));transform:none;visibility:visible}
  html.navoff #nav{transform:translateX(-105%);visibility:hidden}
- #navClose,#shade{display:none}
+ #shade{display:none}
  main{max-width:none;margin:0 0 0 var(--nw);padding:80px 40px 40px;transition:margin-left .25s}
  main>:not(h1){max-width:900px;margin-left:auto;margin-right:auto}
  footer.copy{margin-left:var(--nw);transition:margin-left .25s}
@@ -284,7 +281,6 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 <button id="menuBtn" type="button" aria-controls="nav" aria-expanded="false" aria-label="Menü / Menu">☰</button>
 
 <nav id="nav" aria-hidden="true" aria-label="Menü / Menu">
- <button id="navClose" type="button" aria-label="Menü schließen / Close menu">✕</button>
  <div class="navopt">
   <label for="sLang">Sprache / Language</label>
   <select id="sLang"><option value="de">Deutsch</option><option value="en">English</option></select>
@@ -877,7 +873,7 @@ var store = function (k, v) { try { localStorage.setItem(KEY + k, v); } catch (e
 var reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ================= Menü ================= */
-var menuBtn = $('#menuBtn'), nav = $('#nav'), shade = $('#shade'), navClose = $('#navClose');
+var menuBtn = $('#menuBtn'), nav = $('#nav'), shade = $('#shade');
 var desk = matchMedia('(min-width:1100px)');
 function navShown() { return desk.matches ? !root.classList.contains('navoff') : root.classList.contains('navopen'); }
 function syncNav() {
@@ -900,7 +896,6 @@ function setNav(open) {
 }
 menuBtn.addEventListener('click', function () { setNav(!navShown()); });
 shade.addEventListener('click', function () { setNav(false); });
-navClose.addEventListener('click', function () { setNav(false); menuBtn.focus(); });
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && !desk.matches && root.classList.contains('navopen')) { setNav(false); menuBtn.focus(); }
 });
