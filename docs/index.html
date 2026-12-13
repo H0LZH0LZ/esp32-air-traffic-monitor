@@ -1467,8 +1467,9 @@ onLang.push(thLang);
         var pt = polar(sh.brg, sh.dist * ppk), x = pt[0], y = pt[1];
         if (isSel) {
           icon(x, y, sh.trk, 6.5, C.sel);
-          ctx.strokeStyle = C.sel; ctx.lineWidth = 1; ctx.lineCap = 'butt';
-          var bx = Math.round(x) + 0.5, by = Math.round(y) + 0.5, s = 10, l = 4;
+          /* Ecken an der exakten Position, damit sie mit dem Symbol gleiten statt pixelweise zu springen */
+          ctx.strokeStyle = C.sel; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+          var bx = x, by = y, s = 10, l = 3.5;
           [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sy) {
             ctx.beginPath(); ctx.moveTo(bx + sx * s + -sx * l, by + sy * s); ctx.lineTo(bx + sx * s, by + sy * s); ctx.lineTo(bx + sx * s, by + sy * s - sy * l); ctx.stroke();
           }); });

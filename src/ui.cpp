@@ -294,14 +294,15 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
 
       if (sel) {
         drawAircraftIcon(x, y, a.track_deg, 6.5f, C.selected);
-        // Corner brackets
+        // Corner brackets, anti-aliased at the exact (sub-pixel) position so they
+        // glide along with the symbol instead of hopping from pixel to pixel.
         const int16_t bx = lroundf(x), by = lroundf(y);
-        const int s = 10, l = 4;
+        const float s = 10.0f, l = 3.5f;
         for (int sx = -1; sx <= 1; sx += 2) {
           for (int sy = -1; sy <= 1; sy += 2) {
-            const int16_t ex = bx + sx * s, ey = by + sy * s;
-            g->drawFastHLine(sx < 0 ? ex : ex - l + 1, ey, l, C.selected);
-            g->drawFastVLine(ex, sy < 0 ? ey : ey - l + 1, l, C.selected);
+            const float ex = x + sx * s, ey = y + sy * s;
+            aa::line(ex - sx * l, ey, ex, ey, 1.2f, C.selected);
+            aa::line(ex, ey - sy * l, ex, ey, 1.2f, C.selected);
           }
         }
         // Callsign tag, kept inside the pane.
