@@ -249,9 +249,16 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
 
   // Position trails: bright and a little wider at the aircraft, fading smoothly
   // with the age of each point (not its index, so nothing jumps when a point is added).
+  // In radar mode a point only gets older when the sweep passes over it.
   constexpr float kFadeMs = cfg::kTrailPoints * cfg::kSweepPeriodMs;
-  auto strength = [&](uint32_t t_ms) {
-    const float x = 1.0f - static_cast<float>(f.now_ms - t_ms) / kFadeMs;
+  auto strength = [&](uint32_t t_ms, float east, float north) {
+    float age = static_cast<float>(f.now_ms - t_ms);
+    if (f.radar_motion) {
+      const float brg = atan2f(east, north) * 180.0f / 3.14159265f;
+      const float since = fmodf(f.sweep_deg - brg + 720.0f, 360.0f) / 360.0f * cfg::kSweepPeriodMs;
+      age = age > since ? age - since : 0;  // age when the sweep last passed here
+    }
+    const float x = 1.0f - age / kFadeMs;
     return x <= 0 ? 0.0f : powf(x, 1.4f);
   };
   for (int t = 0; t < f.trail_count; ++t) {
@@ -264,8 +271,8 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
       const float y1 = cy - (tail ? tr.tail_north_km : tr.north_km[k + 1]) * px_per_km;
       if ((x0 - cx) * (x0 - cx) + (y0 - cy) * (y0 - cy) > r2) continue;
       if ((x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy) > r2) continue;
-      const float s0 = strength(tr.t_ms[k]);
-      const float s1 = tail ? 1.0f : strength(tr.t_ms[k + 1]);
+      const float s0 = strength(tr.t_ms[k], tr.east_km[k], tr.north_km[k]);
+      const float s1 = tail ? 1.0f : strength(tr.t_ms[k + 1], tr.east_km[k + 1], tr.north_km[k + 1]);
       if (s0 < 0.02f && s1 < 0.02f) continue;
       aa::lineGradient(x0, y0, x1, y1, 0.6f + 0.9f * s0, 0.6f + 0.9f * s1,
                        static_cast<uint8_t>(235 * s0), static_cast<uint8_t>(235 * s1), C.trail,

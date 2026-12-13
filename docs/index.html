@@ -1443,13 +1443,21 @@ onLang.push(thLang);
     line(CX - 3, CY, CX + 3, CY, C.text); line(CX, CY - 3, CX, CY + 3, C.text);
     // Spuren: am Flugzeug hell und etwas breiter, nach hinten mit dem Alter stufenlos auslaufend
     var FADE = 12 * SWEEP;
-    function strength(t) { var x = 1 - (simTime - t) / FADE; return x <= 0 ? 0 : Math.pow(x, 1.4); }
+    function strength(pt) {  /* im Radar-Modus altert ein Punkt nur, wenn der Sweep über ihn läuft */
+      var age = simTime - pt[2];
+      if (!smooth) {
+        var brg = Math.atan2(pt[0], pt[1]) * 180 / Math.PI;
+        var since = (((sweepDeg - brg) % 360) + 360) % 360 / 360 * SWEEP;
+        age = Math.max(0, age - since);
+      }
+      var x = 1 - age / FADE; return x <= 0 ? 0 : Math.pow(x, 1.4);
+    }
     list.forEach(function (en) {
       var tr = smooth && en.p.trail.length ? en.p.trail.concat([[en.p.x, en.p.y, simTime]]) : en.p.trail, n = tr.length;
       for (var k = 0; k < n - 1; k++) {
         var x0 = CX + tr[k][0] * ppk, y0 = CY - tr[k][1] * ppk, x1 = CX + tr[k + 1][0] * ppk, y1 = CY - tr[k + 1][1] * ppk;
         if (Math.hypot(x0 - CX, y0 - CY) > R || Math.hypot(x1 - CX, y1 - CY) > R) { continue; }
-        var s0 = strength(tr[k][2]), s1 = strength(tr[k + 1][2]);
+        var s0 = strength(tr[k]), s1 = strength(tr[k + 1]);
         if (s0 < 0.02 && s1 < 0.02) { continue; }
         gradLine(x0, y0, x1, y1, 0.6 + 0.9 * s0, 0.6 + 0.9 * s1, 0.92 * s0, 0.92 * s1, C.trail);
       }

@@ -746,6 +746,7 @@ void render(uint32_t now) {
   f.range_km = currentRangeKm();
   f.sweep_deg = sweep;
   f.now_ms = now;
+  f.radar_motion = !smooth;
   f.auto_cycle = s.auto_cycle;
   f.wifi_ok = WiFi.status() == WL_CONNECTED;
   f.has_data = st.last_ok_ms != 0;
