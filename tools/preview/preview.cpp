@@ -146,6 +146,12 @@ int main(int argc, char** argv) {
   snprintf(path, sizeof(path), "%s/preview_metric.ppm", out_dir);
   writePpm(&canvas, path);
 
+  ui::setTheme(true);  // light colour scheme
+  ui::drawFrame(&canvas, f);
+  snprintf(path, sizeof(path), "%s/preview_metric_light.ppm", out_dir);
+  writePpm(&canvas, path);
+  ui::setTheme(false);
+
   // Aviation units, other selection without known route.
   RouteInfo route2;
   route2.state = RouteInfo::State::Found;

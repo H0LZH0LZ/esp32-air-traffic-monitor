@@ -42,7 +42,7 @@ Das Display wird quer benutzt; die beiden Tasten sitzen neben der USB-C-Buchse.
 | Taste | kurz drücken | lang halten |
 |---|---|---|
 | **BOOT** (GPIO 0) | nächstes Flugzeug | 1 s: Auto-Modus an/aus |
-| **KEY** (GPIO 14) | nächste Reichweite | 3 s: Einstellungs-Portal öffnen |
+| **KEY** (GPIO 14) | nächste Reichweite | 3 s: hell/dunkel umschalten · 8 s: Einstellungs-Portal öffnen |
 
 **KEY beim Einschalten gedrückt halten** öffnet das Portal ebenfalls (z. B. für ein neues WLAN).
 
@@ -59,13 +59,14 @@ rechte Hälfte antippen = nächstes Flugzeug, Reichweite oben links antippen = n
 2. Beim ersten Start öffnet das Gerät den Access Point **`AirTraffic-Setup`**.
    Mit dem Handy verbinden; die Setup-Seite öffnet sich meist von selbst, sonst `http://192.168.4.1` aufrufen.
 3. **Configure WiFi**: WLAN auswählen, Passwort eingeben, speichern.
-4. Für Standort und Einstellungen KEY 3 s halten, dann im Portal **Setup** öffnen:
+4. Für Standort und Einstellungen KEY 8 s halten, dann im Portal **Setup** öffnen:
 
 | Feld | Bedeutung | Standard |
 |---|---|---|
 | Sprache / Language | Deutsch oder English für Display und Einstellungsseite | Deutsch |
 | Breitengrad / Längengrad | Mittelpunkt des Radars in Dezimalgrad (z. B. aus Google Maps) | 50.0379 / 8.5622 (Frankfurt) |
 | Einheiten | Metrisch (km, m, km/h) oder Luftfahrt (nm, ft, kt) | Metrisch |
+| Design | Dunkel, Hell oder Automatisch (tags hell, nachts dunkel; Sonnenstand aus Standort und NTP-Zeit). KEY 3 s schaltet direkt um | Dunkel |
 | Display | Normal oder um 180° gedreht (USB-Buchse auf der anderen Seite) | Normal |
 | Helligkeit | 10–255 | 200 |
 | Mindesthöhe | Flugzeuge darunter ausblenden, in ft (`0` = alles, auch am Boden) | 0 |
@@ -80,6 +81,8 @@ im Portal eintragen; dann kommen die Flugzeuge von Flightradar24 (`/api/live/fli
 statt von adsb.fi, inklusive Abflug- und Zielflughafen. Städte kommen weiter von adsbdb.com.
 
 - Der Token wird nur im Gerät gespeichert und im Portal nicht wieder angezeigt.
+- Die Verbindung prüft das Server-Zertifikat gegen die eingebauten Mozilla-Stammzertifikate
+  (`src/certs/ca_bundle.h`, neu erzeugen mit `python3 tools/certs/make_ca_bundle.py`).
 - Jede Abfrage kostet Credits. Standard ist eine Abfrage alle 30 s; dazwischen bewegt das Gerät
   die Flugzeuge entlang ihres Kurses weiter. Verbrauch im FR24-Kundenbereich prüfen.
 - Bei ungültigem Token oder leeren Credits zeigt das Radar unten rechts `FR24 401`/`FR24 402`
@@ -133,6 +136,7 @@ src/
   button.h       Entprellte Tasten (kurz/lang)
   touch.cpp/.h   Touch-Controller CST816/CST328 (nur mit -D ATM_TOUCH=1)
   config.h       Pins, Layout, Zeiten
+  certs/         Stammzertifikate für die Flightradar24-Verbindung (erzeugt von tools/certs)
   aa.cpp/.h      Geglättete Linien, Kreise, Flächen und Texte im Bildpuffer
   fonts/         B612 als geglättete 4-Bit-Schrift (erzeugt von tools/fontgen)
 tools/preview/   Rendert die Oberfläche am PC als PNG (--bench misst die Zeichenzeit)

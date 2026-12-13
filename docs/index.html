@@ -368,8 +368,8 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <button type="button" class="sbtn ico" id="bPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIc" d="M8 5v14M16 5v14"/></svg></button>
      <button type="button" class="sbtn ico" id="bFs"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fsIc" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
-    <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen. Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 3 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus.</p>
-    <p class="simhint" data-l="en">Simulation with made-up flights. Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY 3 s = setup screen). Click an aircraft to select it.</p>
+    <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen. Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 3 s = hell/dunkel, KEY 8 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus.</p>
+    <p class="simhint" data-l="en">Simulation with made-up flights. Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY 3 s = light/dark, KEY 8 s = setup screen). Click an aircraft to select it.</p>
     <p class="sr" id="simLive" aria-live="polite"></p>
    </div>
   </section>
@@ -594,8 +594,8 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
     <figure><img src="img/setup.png" alt="Geräteanzeige WLAN Setup mit Netzname AirTraffic-Setup und Adresse 192.168.4.1" width="960" height="510" loading="lazy"><figcaption>Setup-Bildschirm des Geräts</figcaption></figure>
     <div class="step"><b class="n">2</b><div>Mit dem Handy in dieses WLAN gehen. Die Setup-Seite öffnet sich meist von selbst, sonst <span class="mono">http://192.168.4.1</span> aufrufen.</div></div>
     <div class="step"><b class="n">3</b><div><b>Configure WiFi</b> wählen, das eigene Netz aussuchen, Passwort eingeben und speichern. Das Gerät verbindet sich und zeigt danach Netzname und IP-Adresse.</div></div>
-    <div class="step"><b class="n">4</b><div>Für den Standort <kbd>KEY</kbd> 3 Sekunden halten und im Portal <b>Setup</b> öffnen (<a href="#kap3-5">3.5</a>).</div></div>
-    <div class="note">Ein anderes WLAN später: <kbd>KEY</kbd> beim Einschalten gedrückt halten oder im Betrieb 3 Sekunden halten. Ohne Eingabe schließt das Portal nach 5 Minuten.</div>
+    <div class="step"><b class="n">4</b><div>Für den Standort <kbd>KEY</kbd> 8 Sekunden halten und im Portal <b>Setup</b> öffnen (<a href="#kap3-5">3.5</a>).</div></div>
+    <div class="note">Ein anderes WLAN später: <kbd>KEY</kbd> beim Einschalten gedrückt halten oder im Betrieb 8 Sekunden halten. Ohne Eingabe schließt das Portal nach 5 Minuten.</div>
 
     <h3 id="kap3-5"><span class="num">3.5</span>Einstellungen</h3>
     <p>Im Portal unter <b>Setup</b>. Gespeichert wird im Flash des Geräts; die Werte bleiben nach einem Neustart erhalten. Sprache, Einheiten, Display und Auto-Modus werden aus Listen gewählt. Nach dem Speichern erscheinen Einstellungsseite und Display in der gewählten Sprache. Die Menüpunkte der WLAN-Bibliothek („Configure WiFi“, „Setup“, „Exit“) sind immer englisch.</p>
@@ -605,6 +605,7 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
       <tr><td>Sprache / Language</td><td>Deutsch oder English für Display und Einstellungsseite</td><td>Deutsch</td></tr>
       <tr><td>Breitengrad / Längengrad</td><td>Mittelpunkt des Radars in Dezimalgrad, z. B. aus einem Kartendienst</td><td class="mono">50.0379 / 8.5622</td></tr>
       <tr><td>Einheiten</td><td>Metrisch (km, m, km/h) oder Luftfahrt (nm, ft, kt)</td><td>Metrisch</td></tr>
+      <tr><td>Design</td><td>Dunkel, Hell oder Automatisch (tagsüber hell, ab der Dämmerung dunkel; berechnet aus Standort und Uhrzeit aus dem Internet). <kbd>KEY</kbd> 3 s halten schaltet direkt um.</td><td>Dunkel</td></tr>
       <tr><td>Display</td><td>Normal oder um 180° gedreht</td><td>Normal</td></tr>
       <tr><td>Helligkeit</td><td>10 bis 255</td><td class="mono">200</td></tr>
       <tr><td>Mindesthöhe</td><td>Flugzeuge darunter ausblenden, in ft; <span class="mono">0</span> zeigt alles, auch am Boden</td><td class="mono">0</td></tr>
@@ -618,6 +619,7 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
      <li>Der Token wird nur im Gerät gespeichert und im Portal nie wieder angezeigt; das Feld zeigt nur „gespeichert“ oder „keiner“.</li>
      <li>Jede Abfrage verbraucht Credits deines Tarifs. Deshalb fragt das Gerät standardmäßig nur alle 30 Sekunden und zieht die Flugzeuge dazwischen entlang ihres Kurses weiter. Den Verbrauch siehst du im Kundenbereich von Flightradar24; bei Bedarf das Intervall vergrößern.</li>
      <li>Ist der Token ungültig oder sind die Credits aufgebraucht, steht unten rechts im Radar rot <span class="mono">FR24 401</span> bzw. <span class="mono">FR24 402</span>, und das Gerät nutzt 10 Minuten lang adsb.fi, bevor es Flightradar24 erneut versucht. Solange Flightradar24 liefert, steht dort grau <span class="mono">FR24</span>.</li>
+     <li>Der Token geht nur verschlüsselt an Flightradar24. Das Gerät prüft dabei das Zertifikat des Servers gegen die eingebauten Stammzertifikate (Mozilla-Liste), damit er nicht an eine gefälschte Gegenstelle gelangt.</li>
     </ul>
     <p>Die Reichweite wird nicht im Portal, sondern mit <kbd>KEY</kbd> am Gerät eingestellt und ebenfalls gespeichert.</p>
    </div>
@@ -635,8 +637,8 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <figure><img src="img/setup.png" alt="Device screen Wi-Fi setup with network name AirTraffic-Setup and address 192.168.4.1" width="960" height="510" loading="lazy"><figcaption>Setup screen of the device</figcaption></figure>
     <div class="step"><b class="n">2</b><div>Join this network with your phone. The setup page usually opens by itself; otherwise open <span class="mono">http://192.168.4.1</span>.</div></div>
     <div class="step"><b class="n">3</b><div>Choose <b>Configure WiFi</b>, pick your network, enter the password and save. The device connects and then shows the network name and IP address.</div></div>
-    <div class="step"><b class="n">4</b><div>For the location, hold <kbd>KEY</kbd> for 3 seconds and open <b>Setup</b> in the portal (<a href="#kap3-5-en">3.5</a>).</div></div>
-    <div class="note">To use another network later: hold <kbd>KEY</kbd> while powering on, or hold it for 3 seconds during operation. Without input the portal closes after 5 minutes.</div>
+    <div class="step"><b class="n">4</b><div>For the location, hold <kbd>KEY</kbd> for 8 seconds and open <b>Setup</b> in the portal (<a href="#kap3-5-en">3.5</a>).</div></div>
+    <div class="note">To use another network later: hold <kbd>KEY</kbd> while powering on, or hold it for 8 seconds during operation. Without input the portal closes after 5 minutes.</div>
 
     <h3 id="kap3-5-en"><span class="num">3.5</span>Settings</h3>
     <p>In the portal under <b>Setup</b>. Values are stored in the device's flash and survive a restart. Language, units, display and auto mode are picked from lists. After saving, the settings page and the display appear in the chosen language. The menu items of the Wi-Fi library (“Configure WiFi”, “Setup”, “Exit”) are always English.</p>
@@ -646,6 +648,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>Sprache / Language</td><td>German or English for display and settings page</td><td>Deutsch</td></tr>
       <tr><td>Latitude / longitude</td><td>centre of the radar in decimal degrees, e.g. from a map service</td><td class="mono">50.0379 / 8.5622</td></tr>
       <tr><td>Units</td><td>metric (km, m, km/h) or aviation (nm, ft, kt)</td><td>metric</td></tr>
+      <tr><td>Colour scheme</td><td>dark, light or automatic (light by day, dark from dusk; worked out from the location and the time from the internet). Holding <kbd>KEY</kbd> for 3 s switches directly.</td><td>dark</td></tr>
       <tr><td>Display</td><td>normal or rotated by 180°</td><td>normal</td></tr>
       <tr><td>Brightness</td><td>10 to 255</td><td class="mono">200</td></tr>
       <tr><td>Minimum altitude</td><td>hide aircraft below this, in ft; <span class="mono">0</span> shows everything, including on the ground</td><td class="mono">0</td></tr>
@@ -659,6 +662,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
      <li>The token is stored only on the device and never shown in the portal again; the field only says whether one is stored.</li>
      <li>Every request uses credits of your plan. That is why the device asks only every 30 seconds by default and moves the aircraft along their track in between. Check your usage in the Flightradar24 customer area and raise the interval if needed.</li>
      <li>If the token is invalid or the credits are used up, the radar shows a red <span class="mono">FR24 401</span> or <span class="mono">FR24 402</span> bottom right, and the device uses adsb.fi for 10 minutes before trying Flightradar24 again. While Flightradar24 delivers, a grey <span class="mono">FR24</span> is shown there.</li>
+     <li>The token is only sent encrypted to Flightradar24. The device checks the server certificate against the built-in root certificates (Mozilla list), so the token cannot end up at a fake server.</li>
     </ul>
     <p>The range is not set in the portal but with <kbd>KEY</kbd> on the device, and it is stored as well.</p>
    </div>
@@ -676,7 +680,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
      <thead><tr><th>Taste</th><th>kurz drücken</th><th>lang halten</th></tr></thead>
      <tbody>
       <tr><td>BOOT (GPIO 0)</td><td>nächstes Flugzeug</td><td>1 s: Auto-Modus an/aus</td></tr>
-      <tr><td>KEY (GPIO 14)</td><td>nächste Reichweite</td><td>3 s: Einstellungs-Portal</td></tr>
+      <tr><td>KEY (GPIO 14)</td><td>nächste Reichweite</td><td>3 s: hell/dunkel umschalten<br>8 s: Einstellungs-Portal</td></tr>
       <tr><td>KEY beim Einschalten</td><td colspan="2">Portal sofort öffnen, z. B. für ein neues WLAN</td></tr>
      </tbody></table></div>
     <p>Mit der Touch-Firmware geht es zusätzlich über den Bildschirm; die Tasten funktionieren weiter:</p>
@@ -716,7 +720,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
      <thead><tr><th>Button</th><th>short press</th><th>hold</th></tr></thead>
      <tbody>
       <tr><td>BOOT (GPIO 0)</td><td>next aircraft</td><td>1 s: auto mode on/off</td></tr>
-      <tr><td>KEY (GPIO 14)</td><td>next range</td><td>3 s: settings portal</td></tr>
+      <tr><td>KEY (GPIO 14)</td><td>next range</td><td>3 s: switch light/dark<br>8 s: settings portal</td></tr>
       <tr><td>KEY at power-on</td><td colspan="2">open the portal right away, e.g. for a new Wi-Fi network</td></tr>
      </tbody></table></div>
     <p>With the touch firmware you can also use the screen; the buttons keep working:</p>
@@ -830,7 +834,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
       <tr><td>Board wird nicht erkannt</td><td>Datenkabel statt Ladekabel verwenden; <kbd>BOOT</kbd> halten, <kbd>RST</kbd> drücken, <kbd>BOOT</kbd> loslassen.</td></tr>
       <tr><td>Display bleibt schwarz</td><td>Nach dem Flashen <kbd>RST</kbd> drücken. Im Akkubetrieb muss GPIO 15 HIGH sein (macht die Firmware). Serielle Konsole auf Fehlermeldungen prüfen.</td></tr>
       <tr><td>Bild steht auf dem Kopf</td><td>Im Portal „Display drehen“ auf <span class="mono">1</span> setzen.</td></tr>
-      <tr><td>Rot <span class="mono">WLAN</span> / „Kein WLAN“</td><td>Netz außer Reichweite oder Passwort geändert; <kbd>KEY</kbd> 3 s halten und das WLAN neu eintragen. Nur 2,4 GHz wird unterstützt.</td></tr>
+      <tr><td>Rot <span class="mono">WLAN</span> / „Kein WLAN“</td><td>Netz außer Reichweite oder Passwort geändert; <kbd>KEY</kbd> 8 s halten und das WLAN neu eintragen. Nur 2,4 GHz wird unterstützt.</td></tr>
       <tr><td>„Fehler HTTP 429“</td><td>adsb.fi bremst zu viele Anfragen; das Gerät wartet automatisch länger. Mehrere Geräte im selben Netz teilen sich das Limit.</td></tr>
       <tr><td>Rot <span class="mono">FR24 401</span> / <span class="mono">FR24 402</span></td><td>Flightradar24-Token ungültig bzw. Credits aufgebraucht; das Gerät zeigt solange Daten von adsb.fi. Token im Portal prüfen oder mit <span class="mono">-</span> löschen.</td></tr>
       <tr><td>„Fehler HTTP -1“</td><td>keine Verbindung zum Server (DNS, Internet, Firewall).</td></tr>
@@ -846,7 +850,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
       <tr><td>Board not detected</td><td>Use a data cable, not a charging cable; hold <kbd>BOOT</kbd>, press <kbd>RST</kbd>, release <kbd>BOOT</kbd>.</td></tr>
       <tr><td>Display stays black</td><td>Press <kbd>RST</kbd> after flashing. On battery, GPIO 15 must be HIGH (the firmware does this). Check the serial console for errors.</td></tr>
       <tr><td>Picture upside down</td><td>Set “Display drehen” (rotate) to <span class="mono">1</span> in the portal.</td></tr>
-      <tr><td>Red <span class="mono">WLAN</span> / “Kein WLAN”</td><td>Network out of range or password changed; hold <kbd>KEY</kbd> for 3 s and enter the Wi-Fi again. Only 2.4 GHz is supported.</td></tr>
+      <tr><td>Red <span class="mono">WLAN</span> / “Kein WLAN”</td><td>Network out of range or password changed; hold <kbd>KEY</kbd> for 8 s and enter the Wi-Fi again. Only 2.4 GHz is supported.</td></tr>
       <tr><td>“Fehler HTTP 429”</td><td>adsb.fi throttles too many requests; the device waits longer automatically. Several devices on one network share the limit.</td></tr>
       <tr><td>Red <span class="mono">FR24 401</span> / <span class="mono">FR24 402</span></td><td>Flightradar24 token invalid or credits used up; meanwhile the device shows data from adsb.fi. Check the token in the portal or delete it with <span class="mono">-</span>.</td></tr>
       <tr><td>“Fehler HTTP -1”</td><td>no connection to the server (DNS, internet, firewall).</td></tr>
@@ -1222,12 +1226,19 @@ onLang.push(thLang);
 (function () {
   var cv = $('#simCv'), ctx = cv.getContext('2d'), simEl = $('#sim');
   var W = 320, H = 170, PW = 174, CX = 87, CY = 85, R = 82, IX = 176, IW = W - IX;
-  var C = {
-    black: '#000', scopeBg: '#020e05', ring: '#18602c', ringDim: '#0e3a1b', sweep: '#46ff78', blip: '#78ff96',
+  var DARK = {
+    fade: 0.5, black: '#000', scopeBg: '#020e05', ring: '#18602c', ringDim: '#0e3a1b', sweep: '#46ff78', blip: '#78ff96',
     ground: '#6e8273', sel: '#ffd600', mil: '#ff783c', emg: '#ff2828', trail: '#46be64', rim: '#3c9650',
     panel: '#060a0e', divider: '#1e3c2d', text: '#f0f5f0', dim: '#788c87', accent: '#ffbe32', climb: '#3ce65a',
     descent: '#ff3c32', warn: '#ff503c'
   };
+  var LIGHT = {  /* kLightPalette in ui.cpp */
+    fade: 0.3, black: '#e2e8e3', scopeBg: '#f4faf5', ring: '#6ea07a', ringDim: '#c4d8c8', sweep: '#1eaa4b', blip: '#00782d',
+    ground: '#7d8a82', sel: '#c88c00', mil: '#e15514', emg: '#d70f0f', trail: '#46a05f', rim: '#3c8755',
+    panel: '#f6f8f6', divider: '#b4c8ba', text: '#121814', dim: '#5c6c64', accent: '#b96e00', climb: '#0f9b32',
+    descent: '#d22319', warn: '#cd2d19'
+  };
+  var C = DARK;
   var FONT = 'B612, Raleway, sans-serif';
   var RANGES = [5, 10, 20, 40, 80], ri = 2;
   var POLL = 2000, SWEEP = 4000, SPEED = 10;   // Zeitraffer für sichtbare Bewegung
@@ -1427,7 +1438,7 @@ onLang.push(thLang);
           txt(lbl, tx, ty, C.sel);
         } else {
           var since = (((sweepDeg - en.brg) % 360) + 360) % 360 / 360, glow = 1 - since, base = color(p);
-          icon(x, y, p.trk, 4.5, blend(blend(base, C.scopeBg, 0.5), base, glow * glow));
+          icon(x, y, p.trk, 4.5, blend(blend(base, C.scopeBg, C.fade), base, glow * glow));
         }
       });
     });
@@ -1543,17 +1554,18 @@ onLang.push(thLang);
     draw();
   }
 
-  /* Tasten wie am Gerät: kurz oder lang (BOOT 1 s, KEY 3 s) */
-  function bindButton(btn, longMs, onShort, onLong) {
-    var t0 = 0, timer = null, fired = false;
+  /* Tasten wie am Gerät: kurz oder lang (BOOT 1 s; KEY 3 s, weiter bis 8 s) */
+  function bindButton(btn, longMs, onShort, onLong, veryLongMs, onVeryLong) {
+    var t0 = 0, timer = null, timer2 = null, fired = false;
     function down() {
       if (t0) { return; }
       t0 = Date.now(); fired = false; btn.classList.add('press');
       timer = setTimeout(function () { fired = true; onLong(); redraw(); }, longMs);
+      if (onVeryLong) { timer2 = setTimeout(function () { onVeryLong(); redraw(); }, veryLongMs); }
     }
     function up(cancel) {
       if (!t0) { return; }
-      clearTimeout(timer); btn.classList.remove('press');
+      clearTimeout(timer); clearTimeout(timer2); btn.classList.remove('press');
       if (!fired && !cancel) { onShort(); redraw(); }
       t0 = 0;
     }
@@ -1574,7 +1586,12 @@ onLang.push(thLang);
     var old = rangeKm(); ri = (ri + 1) % RANGES.length; var f = rangeKm() / old;
     planes.forEach(function (p) { p.x *= f; p.y *= f; p.trail.forEach(function (q) { q[0] *= f; q[1] *= f; }); });
     poll();
-  }, function () { msgUntil = simTime + 6000; if (paused) { msgUntil = Infinity; } });
+  }, function () {
+    C = C === DARK ? LIGHT : DARK;
+  }, 8000, function () {
+    C = C === DARK ? LIGHT : DARK;  /* wie am Gerät: Portal statt Umschalten */
+    msgUntil = simTime + 6000; if (paused) { msgUntil = Infinity; }
+  });
 
   // Klick auf ein Flugzeug wählt es aus, Klick rechts blättert weiter
   cv.addEventListener('click', function (e) {

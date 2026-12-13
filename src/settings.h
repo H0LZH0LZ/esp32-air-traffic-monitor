@@ -14,6 +14,7 @@ struct Settings {
   int32_t alt_floor_ft = 0;     // hide traffic below this altitude (0 = show all incl. ground)
   bool auto_cycle = true;       // step through aircraft automatically
   Lang lang = Lang::De;         // display and portal language
+  Theme theme = Theme::Dark;    // colour scheme
   char fr24_key[512] = "";      // Flightradar24 API token; empty = use adsb.fi
   uint16_t fr24_poll_s = cfg::kFr24DefaultPollS;  // seconds between Flightradar24 queries
 };

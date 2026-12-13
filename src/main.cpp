@@ -6,7 +6,8 @@
  *
  * Buttons (landscape, both on the short edge next to USB-C):
  *   BOOT (GPIO0)  short: next aircraft          long (1 s): auto-cycle on/off
- *   KEY  (GPIO14) short: next range preset      long (3 s): setup portal (Wi-Fi + settings)
+ *   KEY  (GPIO14) short: next range preset      long (3 s): light / dark
+ *                                               keep holding (8 s): setup portal (Wi-Fi + settings)
  *
  * Touch build (T-Display-S3 Touch, -D ATM_TOUCH=1), buttons keep working:
  *   tap an aircraft: select it    tap the info pane: next aircraft
@@ -22,6 +23,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <ctime>
 
 #include "button.h"
 #include "config.h"
@@ -64,6 +66,43 @@ void applyRotation() {
 #endif
 }
 
+// ---------------------------------------------------------------------------
+// Colour scheme
+
+bool g_light = false;          // scheme currently drawn
+uint32_t g_last_theme_ms = 0;  // last automatic check
+
+/** Sun elevation in degrees at a UTC time and position (NOAA low-precision formulas). */
+float sunElevationDeg(time_t t, double lat, double lon) {
+  constexpr double k = M_PI / 180.0;
+  const double d = (static_cast<double>(t) - 946728000.0) / 86400.0;  // days since J2000.0
+  const double g = (357.529 + 0.98560028 * d) * k;                    // mean anomaly
+  const double q = 280.459 + 0.98564736 * d;                          // mean longitude
+  const double l = (q + 1.915 * sin(g) + 0.020 * sin(2 * g)) * k;    // ecliptic longitude
+  const double e = (23.439 - 0.00000036 * d) * k;                     // obliquity
+  const double ra = atan2(cos(e) * sin(l), cos(l));
+  const double dec = asin(sin(e) * sin(l));
+  const double gmst = fmod(18.697374558 + 24.06570982441908 * d, 24.0) * 15.0 * k;
+  const double ha = gmst + lon * k - ra;
+  const double el = asin(sin(lat * k) * sin(dec) + cos(lat * k) * cos(dec) * cos(ha));
+  return static_cast<float>(el / k);
+}
+
+/** Light or dark according to the setting; Auto follows the sun (dark until the clock is set). */
+bool wantLight() {
+  const Settings& s = settings::get();
+  if (s.theme != Theme::Auto) return s.theme == Theme::Light;
+  const time_t now = time(nullptr);
+  if (now < 1700000000) return false;  // no NTP time yet
+  const float el = sunElevationDeg(now, s.lat, s.lon);
+  return g_light ? el > -4.0f : el > -2.0f;  // a little hysteresis around civil dusk
+}
+
+void applyTheme() {
+  g_light = wantLight();
+  ui::setTheme(g_light);
+}
+
 void displayInit() {
   g_bus = new Arduino_ESP32PAR8Q(cfg::kPinLcdDc, cfg::kPinLcdCs, cfg::kPinLcdWr, cfg::kPinLcdRd,
                                  cfg::kPinLcdD0, cfg::kPinLcdD1, cfg::kPinLcdD2, cfg::kPinLcdD3,
@@ -92,7 +131,7 @@ void showMessage(const char* title, const char* l1, const char* l2 = nullptr,
 // State
 
 Button g_btn_a(cfg::kPinButtonA, 1000);
-Button g_btn_b(cfg::kPinButtonB, 3000);
+Button g_btn_b(cfg::kPinButtonB, 3000, 8000);
 
 Aircraft* g_list = nullptr;  // PSRAM
 Aircraft* g_view = nullptr;  // PSRAM: g_list moved along track to "now" (dead reckoning)
@@ -286,7 +325,7 @@ struct Choice {
   }
   int get() const { return atoi(hidden->getValue()); }
 };
-Choice g_lang, g_units, g_flip, g_cycle;
+Choice g_lang, g_units, g_flip, g_cycle, g_theme;
 
 /** Fill all portal texts and values in the current language. */
 void fillPortal() {
@@ -330,6 +369,9 @@ void fillPortal() {
                ui::tr("Luftfahrt: nm, ft, kt", "Aviation: nm, ft, kt")});
   g_flip.set(ui::tr("Display", "Display"), s.flip ? 1 : 0,
              {ui::tr("Normal", "Normal"), ui::tr("Um 180&deg; gedreht", "Rotated by 180&deg;")});
+  g_theme.set(ui::tr("Design", "Colour scheme"), static_cast<int>(s.theme),
+              {ui::tr("Dunkel", "Dark"), ui::tr("Hell", "Light"),
+               ui::tr("Automatisch: tags hell, nachts dunkel", "Automatic: light by day, dark at night")});
   g_cycle.set(ui::tr("Auto-Modus", "Auto mode"), s.auto_cycle ? 1 : 0,
               {ui::tr("Aus: nur mit BOOT bl&auml;ttern", "Off: step with BOOT only"),
                ui::tr("An: alle 8 s n&auml;chstes Flugzeug", "On: next aircraft every 8 s")});
@@ -355,6 +397,7 @@ void saveParams() {
   s.lang = g_lang.get() == 1 ? Lang::En : Lang::De;
   s.units = g_units.get() == 1 ? Units::Aviation : Units::Metric;
   s.flip = g_flip.get() == 1;
+  s.theme = static_cast<Theme>(constrain(g_theme.get(), 0, 2));
   s.auto_cycle = g_cycle.get() == 1;
   s.brightness = static_cast<uint8_t>(constrain(atoi(g_p_bright->getValue()), 10, 255));
   s.alt_floor_ft = constrain(atol(g_p_floor->getValue()), 0L, 60000L);
@@ -385,6 +428,7 @@ void setupWifiManager() {
   g_units.create("units");
   g_flip.create("flip");
   g_cycle.create("cycle");
+  g_theme.create("theme");
   fillPortal();
   g_p_lat = new WiFiManagerParameter("lat", g_lbl_lat, g_lat_buf, 15);
   g_p_lon = new WiFiManagerParameter("lon", g_lbl_lon, g_lon_buf, 15);
@@ -402,7 +446,7 @@ void setupWifiManager() {
   }
   g_wm.addParameter(g_p_lat);
   g_wm.addParameter(g_p_lon);
-  for (Choice* c : {&g_units, &g_flip, &g_cycle}) {
+  for (Choice* c : {&g_units, &g_theme, &g_flip, &g_cycle}) {
     g_wm.addParameter(c->select);
     g_wm.addParameter(c->hidden);
   }
@@ -424,6 +468,7 @@ void setupWifiManager() {
 }
 
 void applySettingsChange() {
+  applyTheme();
   applyBrightness();
   applyRotation();
   clearTraffic();
@@ -457,6 +502,8 @@ void nextRange() {
   pushQuery();
 }
 
+Theme g_theme_before_key = Theme::Dark;
+
 void handleButtons(uint32_t now) {
   switch (g_btn_a.poll(now)) {
     case Button::Event::Short:
@@ -474,7 +521,20 @@ void handleButtons(uint32_t now) {
     case Button::Event::Short:
       nextRange();
       break;
-    case Button::Event::Long:
+    case Button::Event::Long: {
+      // Switch to the other scheme and keep it (also leaves "automatic").
+      Settings& s = settings::get();
+      g_theme_before_key = s.theme;
+      s.theme = g_light ? Theme::Dark : Theme::Light;
+      settings::save();
+      applyTheme();
+      break;
+    }
+    case Button::Event::VeryLong:
+      // Held on to 8 s: the user wanted the portal, so undo the switch.
+      settings::get().theme = g_theme_before_key;
+      settings::save();
+      applyTheme();
       openPortal();
       break;
     default:
@@ -642,6 +702,7 @@ void setup() {
 
   settings::load();
   ui::setLanguage(settings::get().lang);
+  applyTheme();
   displayInit();
   g_btn_a.begin();
   g_btn_b.begin();
@@ -677,6 +738,9 @@ void setup() {
   applyBrightness();
   applyRotation();
 
+  // UTC from NTP for the automatic colour scheme; SNTP keeps retrying once Wi-Fi is up.
+  configTime(0, 0, "pool.ntp.org", "time.google.com");
+
   if (connected) {
     String ip = WiFi.localIP().toString();
     const String ssid = "*" + WiFi.SSID();
@@ -684,7 +748,7 @@ void setup() {
                 ui::tr("Lade Flugdaten ...", "Loading flight data ..."));
   } else {
     showMessage("Offline", ui::tr("Kein WLAN verbunden.", "No Wi-Fi connection."),
-                ui::tr("KEY 3 s halten:", "Hold KEY for 3 s:"), ui::tr("*Setup-Portal", "*Setup portal"));
+                ui::tr("KEY 8 s halten:", "Hold KEY for 8 s:"), ui::tr("*Setup-Portal", "*Setup portal"));
     delay(2000);
   }
 
@@ -709,6 +773,11 @@ void loop() {
   }
 
   tickAutoCycle(now);
+
+  if (settings::get().theme == Theme::Auto && now - g_last_theme_ms >= 30000) {
+    g_last_theme_ms = now;
+    if (wantLight() != g_light) applyTheme();
+  }
 
   if (now - g_last_frame_ms >= cfg::kFrameIntervalMs) {
     g_last_frame_ms = now;

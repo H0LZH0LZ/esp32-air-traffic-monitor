@@ -50,6 +50,9 @@ void drawMessage(Arduino_Canvas* g, const char* title, const char* line1, const 
 /** Language of all texts (display and setup portal). */
 void setLanguage(Lang lang);
 
+/** Light (true) or dark (false) colour scheme for everything drawn afterwards. */
+void setTheme(bool light);
+
 /** Picks the text for the current language. */
 const char* tr(const char* de, const char* en);
 

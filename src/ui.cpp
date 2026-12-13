@@ -20,28 +20,14 @@ constexpr uint16_t rgb(uint8_t r, uint8_t g, uint8_t b) {
   return static_cast<uint16_t>(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
 }
 
-// --- Palette ---
-constexpr uint16_t kBlack = rgb(0, 0, 0);
-constexpr uint16_t kScopeBg = rgb(2, 14, 5);
-constexpr uint16_t kRing = rgb(24, 96, 44);
-constexpr uint16_t kRingDim = rgb(14, 58, 27);
-constexpr uint16_t kSweep = rgb(70, 255, 120);
-constexpr uint16_t kBlip = rgb(120, 255, 150);
-constexpr uint16_t kBlipGround = rgb(110, 130, 115);
-constexpr uint16_t kSelected = rgb(255, 214, 0);
-constexpr uint16_t kMilitary = rgb(255, 120, 60);
-constexpr uint16_t kEmergency = rgb(255, 40, 40);
-constexpr uint16_t kTrail = rgb(70, 190, 100);
-constexpr uint16_t kRim = rgb(60, 150, 80);
-
-constexpr uint16_t kPanelBg = rgb(6, 10, 14);
-constexpr uint16_t kDivider = rgb(30, 60, 45);
-constexpr uint16_t kText = rgb(240, 245, 240);
-constexpr uint16_t kTextDim = rgb(120, 140, 135);
-constexpr uint16_t kAccent = rgb(255, 190, 50);
-constexpr uint16_t kClimb = rgb(60, 230, 90);     // climb arrow
-constexpr uint16_t kDescent = rgb(255, 60, 50);   // descent arrow
-constexpr uint16_t kWarn = rgb(255, 80, 60);
+// --- Palette (dark = classic radar, light = for bright rooms) ---
+struct Palette {
+  float blipFade;  // how far idle blips fade towards the background
+  uint16_t paneBg, scopeBg, ring, ringDim, sweep, blip, blipGround, selected, military, emergency, trail, rim, panelBg, divider, text, textDim, accent, climb, descent, warn;
+};
+constexpr Palette kDarkPalette = {0.5f, rgb(0, 0, 0), rgb(2, 14, 5), rgb(24, 96, 44), rgb(14, 58, 27), rgb(70, 255, 120), rgb(120, 255, 150), rgb(110, 130, 115), rgb(255, 214, 0), rgb(255, 120, 60), rgb(255, 40, 40), rgb(70, 190, 100), rgb(60, 150, 80), rgb(6, 10, 14), rgb(30, 60, 45), rgb(240, 245, 240), rgb(120, 140, 135), rgb(255, 190, 50), rgb(60, 230, 90), rgb(255, 60, 50), rgb(255, 80, 60)};
+constexpr Palette kLightPalette = {0.3f, rgb(226, 232, 227), rgb(244, 250, 245), rgb(110, 160, 122), rgb(196, 216, 200), rgb(30, 170, 75), rgb(0, 120, 45), rgb(125, 138, 130), rgb(200, 140, 0), rgb(225, 85, 20), rgb(215, 15, 15), rgb(70, 160, 95), rgb(60, 135, 85), rgb(246, 248, 246), rgb(180, 200, 186), rgb(18, 24, 20), rgb(92, 108, 100), rgb(185, 110, 0), rgb(15, 155, 50), rgb(210, 35, 25), rgb(205, 45, 25)};
+Palette C = kDarkPalette;  // active palette
 
 // --- Fonts (B612, anti-aliased) ---
 const aa::Font& kLabel = fonts::kB612Bold9;
@@ -182,10 +168,10 @@ void fmtRange(float km, Units u, char* buf, size_t len) {
 }
 
 uint16_t aircraftColor(const Aircraft& a) {
-  if (a.isEmergency()) return kEmergency;
-  if (a.isMilitary()) return kMilitary;
-  if (a.on_ground) return kBlipGround;
-  return kBlip;
+  if (a.isEmergency()) return C.emergency;
+  if (a.isMilitary()) return C.military;
+  if (a.on_ground) return C.blipGround;
+  return C.blip;
 }
 
 // --- Radar pane ---
@@ -214,8 +200,8 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
   const int16_t pane_w = cfg::kRadarPaneW;
 
   aa::clip(cfg::kRadarPaneX, 0, cfg::kRadarPaneX + pane_w, cfg::kScreenH);
-  g->fillRect(cfg::kRadarPaneX, 0, pane_w, cfg::kScreenH, kBlack);
-  aa::disc(cx, cy, R + 1, kScopeBg);
+  g->fillRect(cfg::kRadarPaneX, 0, pane_w, cfg::kScreenH, C.paneBg);
+  aa::disc(cx, cy, R + 1, C.scopeBg);
 
   // Sweep: fading wedges behind the leading edge.
   const float wedge = kSweepTrailDeg / kSweepWedges;
@@ -223,7 +209,7 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
     const float a0 = f.sweep_deg - (i + 1) * wedge;
     const float a1 = f.sweep_deg - i * wedge + 0.4f;
     const float fade = static_cast<float>(i) / kSweepWedges;
-    const uint16_t c = blend(blend(kScopeBg, kSweep, 0.45f), kScopeBg, powf(fade, 0.7f));
+    const uint16_t c = blend(blend(C.scopeBg, C.sweep, 0.45f), C.scopeBg, powf(fade, 0.7f));
     float x0, y0, x1, y1;
     polar(a0, R, &x0, &y0);
     polar(a1, R, &x1, &y1);
@@ -231,32 +217,32 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
   }
 
   // Grid
-  g->drawFastHLine(cx - R, cy, 2 * R, kRingDim);
-  g->drawFastVLine(cx, cy - R, 2 * R, kRingDim);
-  for (int i = 1; i <= 2; ++i) aa::ring(cx, cy, R * i / 3, 1.0f, kRingDim);
-  aa::ring(cx, cy, R * 2 / 3 + R / 3, 1.0f, kRing);
-  aa::ring(cx, cy, R + 1.5f, 1.3f, kRing);
+  g->drawFastHLine(cx - R, cy, 2 * R, C.ringDim);
+  g->drawFastVLine(cx, cy - R, 2 * R, C.ringDim);
+  for (int i = 1; i <= 2; ++i) aa::ring(cx, cy, R * i / 3, 1.0f, C.ringDim);
+  aa::ring(cx, cy, R * 2 / 3 + R / 3, 1.0f, C.ring);
+  aa::ring(cx, cy, R + 1.5f, 1.3f, C.ring);
   for (int a = 0; a < 360; a += 30) {
     float x0, y0, x1, y1;
     polar(a, R - (a % 90 == 0 ? 7 : 4), &x0, &y0);
     polar(a, R + 1, &x1, &y1);
-    aa::line(x0, y0, x1, y1, 1.0f, kRing);
+    aa::line(x0, y0, x1, y1, 1.0f, C.ring);
   }
 
   // Leading sweep edge on top of the grid.
   {
     float x, y;
     polar(f.sweep_deg, R, &x, &y);
-    aa::line(cx, cy, x, y, 1.4f, kSweep);
+    aa::line(cx, cy, x, y, 1.4f, C.sweep);
   }
 
   // North marker just inside the outer ring.
-  g->fillRect(cx - 5, cy - R + 4, 11, 11, kScopeBg);
-  textCenter(kSmall, cx + 1, cy - R + 14, "N", kText);
+  g->fillRect(cx - 5, cy - R + 4, 11, 11, C.scopeBg);
+  textCenter(kSmall, cx + 1, cy - R + 14, "N", C.text);
 
   // Home
-  aa::line(cx - 3, cy, cx + 3, cy, 1.0f, kText);
-  aa::line(cx, cy - 3, cx, cy + 3, 1.0f, kText);
+  aa::line(cx - 3, cy, cx + 3, cy, 1.0f, C.text);
+  aa::line(cx, cy - 3, cx, cy + 3, 1.0f, C.text);
 
   const float px_per_km = R / f.range_km;
   const float r2 = R * R;
@@ -271,7 +257,7 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
       if ((x0 - cx) * (x0 - cx) + (y0 - cy) * (y0 - cy) > r2) continue;
       if ((x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy) > r2) continue;
       const float age = static_cast<float>(tr.count - 1 - k) / cfg::kTrailPoints;
-      aa::line(x0, y0, x1, y1, 0.9f, kTrail, static_cast<uint8_t>(200 * (1.0f - age * 0.85f)));
+      aa::line(x0, y0, x1, y1, 0.9f, C.trail, static_cast<uint8_t>(200 * (1.0f - age * 0.85f)));
     }
   }
 
@@ -286,7 +272,7 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
         // Beyond the outer ring: small dot just inside the rim.
         float x, y;
         polar(a.bearing_deg, R - 4, &x, &y);
-        aa::disc(x, y, 1.5f, sel ? kSelected : kRim);
+        aa::disc(x, y, 1.5f, sel ? C.selected : C.rim);
         continue;
       }
 
@@ -294,15 +280,15 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
       polar(a.bearing_deg, a.dist_km * px_per_km, &x, &y);
 
       if (sel) {
-        drawAircraftIcon(x, y, a.track_deg, 6.5f, kSelected);
+        drawAircraftIcon(x, y, a.track_deg, 6.5f, C.selected);
         // Corner brackets
         const int16_t bx = lroundf(x), by = lroundf(y);
         const int s = 10, l = 4;
         for (int sx = -1; sx <= 1; sx += 2) {
           for (int sy = -1; sy <= 1; sy += 2) {
             const int16_t ex = bx + sx * s, ey = by + sy * s;
-            g->drawFastHLine(sx < 0 ? ex : ex - l + 1, ey, l, kSelected);
-            g->drawFastVLine(ex, sy < 0 ? ey : ey - l + 1, l, kSelected);
+            g->drawFastHLine(sx < 0 ? ex : ex - l + 1, ey, l, C.selected);
+            g->drawFastVLine(ex, sy < 0 ? ey : ey - l + 1, l, C.selected);
           }
         }
         // Callsign tag, kept inside the pane.
@@ -313,14 +299,14 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
         int16_t ty = by + 4;  // baseline
         if (ty < 11) ty = 11;
         if (ty > cfg::kScreenH - 3) ty = cfg::kScreenH - 3;
-        g->fillRect(tx - 2, ty - 10, w + 4, 13, kBlack);
-        txt(kSmall, tx, ty, lbl, kSelected);
+        g->fillRect(tx - 2, ty - 10, w + 4, 13, C.paneBg);
+        txt(kSmall, tx, ty, lbl, C.selected);
       } else {
         // Blips light up as the sweep passes and fade over one rotation.
         float since = fmodf(f.sweep_deg - a.bearing_deg + 720.0f, 360.0f) / 360.0f;
         const float glow = 1.0f - since;
         const uint16_t base = aircraftColor(a);
-        const uint16_t c = blend(blend(base, kScopeBg, 0.5f), base, glow * glow);
+        const uint16_t c = blend(blend(base, C.scopeBg, C.blipFade), base, glow * glow);
         drawAircraftIcon(x, y, a.track_deg, 4.5f, c);
       }
     }
@@ -329,30 +315,30 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
   // Corner info
   char buf[24];
   fmtRange(f.range_km, f.units, buf, sizeof(buf));
-  txt(kSmall, 2, 10, buf, kTextDim);
+  txt(kSmall, 2, 10, buf, C.textDim);
 
   const int in_range = countInRange(f.aircraft, f.count, f.range_km);
   snprintf(buf, sizeof(buf), "%d", in_range);
-  textRight(kSmall, pane_w - 2, 10, buf, kTextDim);
-  drawAircraftIcon(pane_w - 2 - tw(kSmall, buf) - 7, 6, 45, 3.5f, kTextDim);
+  textRight(kSmall, pane_w - 2, 10, buf, C.textDim);
+  drawAircraftIcon(pane_w - 2 - tw(kSmall, buf) - 7, 6, 45, 3.5f, C.textDim);
 
   const int16_t yb = cfg::kScreenH - 3;
   if (f.auto_cycle) {
-    txt(kSmall, 2, yb, "AUTO", kAccent);
+    txt(kSmall, 2, yb, "AUTO", C.accent);
   }
 
   if (!f.wifi_ok) {
-    textRight(kSmall, pane_w - 2, yb, "WLAN", kWarn);
+    textRight(kSmall, pane_w - 2, yb, "WLAN", C.warn);
   } else if (!f.has_data) {
-    textRight(kSmall, pane_w - 2, yb, "...", kTextDim);
+    textRight(kSmall, pane_w - 2, yb, "...", C.textDim);
   } else if (f.data_age_ms > cfg::kStaleAfterMs) {
     snprintf(buf, sizeof(buf), "%lus", static_cast<unsigned long>(f.data_age_ms / 1000));
-    textRight(kSmall, pane_w - 2, yb, buf, kWarn);
+    textRight(kSmall, pane_w - 2, yb, buf, C.warn);
   } else if (f.fr24 && f.fr24_error != 0) {
     snprintf(buf, sizeof(buf), "FR24 %d", f.fr24_error);  // adsb.fi is used meanwhile
-    textRight(kSmall, pane_w - 2, yb, buf, kWarn);
+    textRight(kSmall, pane_w - 2, yb, buf, C.warn);
   } else if (f.fr24_live) {
-    textRight(kSmall, pane_w - 2, yb, "FR24", kTextDim);
+    textRight(kSmall, pane_w - 2, yb, "FR24", C.textDim);
   }
   aa::noClip();
 }
@@ -362,7 +348,7 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
 /** Label above, value (with a small unit after it) below; y = top of the cell. */
 void drawCell(int16_t x, int16_t y, int16_t w, const char* label, const char* value,
               const char* unit, uint16_t value_color) {
-  txt(kLabel, x, y + 8, label, kTextDim);
+  txt(kLabel, x, y + 8, label, C.textDim);
   const int16_t unit_w = (unit != nullptr && unit[0]) ? tw(kSmall, unit) + 3 : 0;
   static const aa::Font* const kFonts[] = {&fonts::kB612Bold16, &fonts::kB612Bold14};
   const aa::Font& vf = fitFont(value, w - 2 - unit_w, kFonts, 2);
@@ -370,7 +356,7 @@ void drawCell(int16_t x, int16_t y, int16_t w, const char* label, const char* va
   fit(vf, value, w - 2 - unit_w, buf, sizeof(buf));
   const int16_t end = txt(vf, x, y + 23, buf, value_color);
   if (unit_w > 0) {
-    txt(kSmall, end + 3, y + 23, unit, kTextDim);
+    txt(kSmall, end + 3, y + 23, unit, C.textDim);
   }
 }
 
@@ -379,8 +365,8 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
   const int16_t xr = x0 + w - 4;  // right text edge
   const int16_t xl = x0 + 4;      // left text edge
 
-  g->fillRect(cfg::kRadarPaneW, 0, cfg::kScreenW - cfg::kRadarPaneW, cfg::kScreenH, kPanelBg);
-  g->drawFastVLine(cfg::kRadarPaneW, 0, cfg::kScreenH, kDivider);
+  g->fillRect(cfg::kRadarPaneW, 0, cfg::kScreenW - cfg::kRadarPaneW, cfg::kScreenH, C.panelBg);
+  g->drawFastVLine(cfg::kRadarPaneW, 0, cfg::kScreenH, C.divider);
   aa::clip(x0, 0, cfg::kScreenW, cfg::kScreenH);
 
   char buf[48];
@@ -389,24 +375,24 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
   if (f.selected < 0 || f.selected >= f.count) {
     const int16_t cx = x0 + w / 2;
     if (!f.wifi_ok) {
-      textCenter(kValue, cx, 70, tr("Kein WLAN", "No Wi-Fi"), kWarn);
-      textCenter(kSmall, cx, 90, tr("verbinde ...", "connecting ..."), kTextDim);
-      textCenter(kSmall, cx, 108, tr("KEY 3 s: Setup", "KEY 3 s: setup"), kTextDim);
+      textCenter(kValue, cx, 70, tr("Kein WLAN", "No Wi-Fi"), C.warn);
+      textCenter(kSmall, cx, 90, tr("verbinde ...", "connecting ..."), C.textDim);
+      textCenter(kSmall, cx, 108, tr("KEY 8 s: Setup", "KEY 8 s: setup"), C.textDim);
     } else if (!f.has_data) {
-      textCenter(kValue, cx, 70, tr("Lade Daten", "Loading data"), kText);
+      textCenter(kValue, cx, 70, tr("Lade Daten", "Loading data"), C.text);
       if (f.http_error != 0) {
         snprintf(buf, sizeof(buf), tr("Fehler HTTP %d", "HTTP error %d"), f.http_error);
-        textCenter(kSmall, cx, 90, buf, kWarn);
+        textCenter(kSmall, cx, 90, buf, C.warn);
       } else {
-        textCenter(kSmall, cx, 90, "adsb.fi ...", kTextDim);
+        textCenter(kSmall, cx, 90, "adsb.fi ...", C.textDim);
       }
     } else {
-      textCenter(kValue, cx, 70, tr("Kein Verkehr", "No traffic"), kText);
+      textCenter(kValue, cx, 70, tr("Kein Verkehr", "No traffic"), C.text);
       fmtRange(f.range_km, f.units, buf, sizeof(buf));
       char line[64];
       snprintf(line, sizeof(line), tr("im Umkreis von %s", "within %s"), buf);
-      textCenter(kSmall, cx, 90, line, kTextDim);
-      textCenter(kSmall, cx, 108, tr("KEY: Reichweite +", "KEY: range +"), kTextDim);
+      textCenter(kSmall, cx, 90, line, C.textDim);
+      textCenter(kSmall, cx, 108, tr("KEY: Reichweite +", "KEY: range +"), C.textDim);
     }
     aa::noClip();
     return;
@@ -419,28 +405,28 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
 
   // Header: callsign + index
   snprintf(buf, sizeof(buf), "%d/%d", f.selected + 1, f.count);
-  textRight(kSmall, xr, 11, buf, kTextDim);
+  textRight(kSmall, xr, 11, buf, C.textDim);
   const int16_t idx_w = tw(kSmall, buf);
 
   static const aa::Font* const kTitleFonts[] = {&fonts::kB612Bold26, &fonts::kB612Bold22,
                                                 &fonts::kB612Bold18};
   const uint16_t title_color =
-      a.isEmergency() ? kEmergency : (a.isMilitary() ? kMilitary : kText);
+      a.isEmergency() ? C.emergency : (a.isMilitary() ? C.military : C.text);
   txt(fitFont(a.label(), w - idx_w - 12, kTitleFonts, 3), xl, 24, a.label(), title_color);
 
   // Airline / operator line
   const char* operator_name = nullptr;
-  uint16_t operator_color = kTextDim;
+  uint16_t operator_color = C.textDim;
   if (a.isEmergency()) {
     operator_name = strcmp(a.squawk, "7500") == 0   ? tr("NOTFALL 7500", "HIJACK 7500")
                     : strcmp(a.squawk, "7600") == 0 ? tr("FUNKAUSFALL", "RADIO FAILURE")
                                                     : tr("NOTFALL 7700", "EMERGENCY 7700");
-    operator_color = kEmergency;
+    operator_color = C.emergency;
   } else if (have_route && r->airline[0]) {
     operator_name = r->airline;
   } else if (a.isMilitary()) {
     operator_name = "MIL";
-    operator_color = kMilitary;
+    operator_color = C.military;
   } else if (r != nullptr && r->state == RouteInfo::State::Pending) {
     operator_name = "...";
   }
@@ -451,18 +437,18 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
   // Route
   const int16_t route_y = 66;
   if (have_route && r->origin_code[0] && r->dest_code[0]) {
-    txt(kRoute, xl, route_y, r->origin_code, kAccent);
-    textRight(kRoute, xr, route_y, r->dest_code, kAccent);
+    txt(kRoute, xl, route_y, r->origin_code, C.accent);
+    textRight(kRoute, xr, route_y, r->dest_code, C.accent);
     // plane arrow centered in the gap between the two codes
     const int16_t gap_l = xl + tw(kRoute, r->origin_code);
     const int16_t gap_r = xr - tw(kRoute, r->dest_code);
     const float mid = (gap_l + gap_r) / 2.0f;
-    aa::line(mid - 11, route_y - 8, mid - 3, route_y - 8, 1.0f, kTextDim);
-    drawAircraftIcon(mid + 2, route_y - 8, 90, 5.0f, kText);
+    aa::line(mid - 11, route_y - 8, mid - 3, route_y - 8, 1.0f, C.textDim);
+    drawAircraftIcon(mid + 2, route_y - 8, 90, 5.0f, C.text);
     txt(kSmall, xl, route_y + 12, fit(kSmall, r->origin_city, w / 2 - 6, fitted, sizeof(fitted)),
-         kTextDim);
+         C.textDim);
     textRight(kSmall, xr, route_y + 12,
-              fit(kSmall, r->dest_city, w / 2 - 6, fitted, sizeof(fitted)), kTextDim);
+              fit(kSmall, r->dest_city, w / 2 - 6, fitted, sizeof(fitted)), C.textDim);
   } else {
     const char* msg = tr("Route unbekannt", "Route unknown");
     if (a.callsign[0] == '\0') {
@@ -471,11 +457,11 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
                r->state == RouteInfo::State::None) {
       msg = tr("Route wird geladen", "Loading route");
     }
-    txt(kSmall, xl, route_y - 4, msg, kTextDim);
+    txt(kSmall, xl, route_y - 4, msg, C.textDim);
   }
 
   // Divider on the same row as the radar's horizontal line (kRadarCy).
-  g->drawFastHLine(x0 + 3, cfg::kRadarCy, w - 6, kDivider);
+  g->drawFastHLine(x0 + 3, cfg::kRadarCy, w - 6, C.divider);
 
   // Data grid: 2 columns x 3 rows.
   const int16_t col_w = (w - 8) / 2;
@@ -484,37 +470,37 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
 
   fmtAltitude(a, f.units, buf, sizeof(buf), &unit);
   const char* alt_label = tr("HÖHE", "ALT");
-  drawCell(c1, y, col_w, alt_label, buf, unit, kText);
+  drawCell(c1, y, col_w, alt_label, buf, unit, C.text);
   if (a.has_vrate && !a.on_ground && (a.vrate_fpm > 250 || a.vrate_fpm < -250)) {
     // climb / descent arrow next to the label
     const float ax = c1 + tw(kLabel, alt_label) + 7, ay = y + 4.5f;
     if (a.vrate_fpm > 0) {
       const float up[] = {ax - 3.5f, ay + 3, ax + 3.5f, ay + 3, ax, ay - 3};
-      aa::triangles(up, 1, kClimb);
+      aa::triangles(up, 1, C.climb);
     } else {
       const float dn[] = {ax - 3.5f, ay - 3, ax + 3.5f, ay - 3, ax, ay + 3};
-      aa::triangles(dn, 1, kDescent);
+      aa::triangles(dn, 1, C.descent);
     }
   }
   fmtSpeed(a, f.units, buf, sizeof(buf), &unit);
-  drawCell(c2, y, col_w, tr("TEMPO", "SPEED"), buf, unit, kText);
+  drawCell(c2, y, col_w, tr("TEMPO", "SPEED"), buf, unit, C.text);
 
   y += 27;
   fmtDistance(a.dist_km, f.units, buf, sizeof(buf), &unit);
-  drawCell(c1, y, col_w, tr("ENTFERNUNG", "DISTANCE"), buf, unit, kText);
+  drawCell(c1, y, col_w, tr("ENTFERNUNG", "DISTANCE"), buf, unit, C.text);
   if (a.track_deg >= 0) {
     snprintf(buf, sizeof(buf), "%03d°", static_cast<int>(lroundf(a.track_deg)) % 360);
   } else {
     snprintf(buf, sizeof(buf), "---");
   }
-  drawCell(c2, y, col_w, tr("KURS", "TRACK"), buf, nullptr, kText);
+  drawCell(c2, y, col_w, tr("KURS", "TRACK"), buf, nullptr, C.text);
 
   y += 27;
-  drawCell(c1, y, col_w, tr("TYP", "TYPE"), a.type[0] ? a.type : "---", nullptr, kText);
+  drawCell(c1, y, col_w, tr("TYP", "TYPE"), a.type[0] ? a.type : "---", nullptr, C.text);
   if (a.isEmergency()) {
-    drawCell(c2, y, col_w, "SQUAWK", a.squawk, nullptr, kEmergency);
+    drawCell(c2, y, col_w, "SQUAWK", a.squawk, nullptr, C.emergency);
   } else {
-    drawCell(c2, y, col_w, tr("KENNUNG", "REG"), a.reg[0] ? a.reg : "---", nullptr, kText);
+    drawCell(c2, y, col_w, tr("KENNUNG", "REG"), a.reg[0] ? a.reg : "---", nullptr, C.text);
   }
   aa::noClip();
 }
@@ -522,6 +508,8 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
 }  // namespace
 
 void setLanguage(Lang lang) { g_lang = lang; }
+
+void setTheme(bool light) { C = light ? kLightPalette : kDarkPalette; }
 
 const char* tr(const char* de, const char* en) { return g_lang == Lang::En ? en : de; }
 
@@ -542,30 +530,30 @@ void drawFrame(Arduino_Canvas* g, const Frame& f) {
 void drawMessage(Arduino_Canvas* g, const char* title, const char* line1, const char* line2,
                  const char* line3, const char* line4) {
   aa::begin(g->getFramebuffer(), g->width(), g->height());
-  g->fillScreen(kPanelBg);
+  g->fillScreen(C.panelBg);
   // little scope as logo
   const float cx = 44, cy = cfg::kScreenH / 2, r = 34;
-  aa::disc(cx, cy, r, kScopeBg);
+  aa::disc(cx, cy, r, C.scopeBg);
   for (int i = 11; i >= 0; --i) {
     const float a0 = rad(45 - (i + 1) * 4.0f), a1 = rad(45 - i * 4.0f + 0.5f);
-    const uint16_t c = blend(blend(kScopeBg, kSweep, 0.45f), kScopeBg, i / 12.0f);
+    const uint16_t c = blend(blend(C.scopeBg, C.sweep, 0.45f), C.scopeBg, i / 12.0f);
     g->fillTriangle(cx, cy, lroundf(cx + sinf(a0) * r), lroundf(cy - cosf(a0) * r),
                     lroundf(cx + sinf(a1) * r), lroundf(cy - cosf(a1) * r), c);
   }
-  for (int i = 1; i <= 3; ++i) aa::ring(cx, cy, r * i / 3, 1.0f, i == 3 ? kRing : kRingDim);
-  aa::line(cx, cy, cx + sinf(rad(45)) * r, cy - cosf(rad(45)) * r, 1.4f, kSweep);
-  drawAircraftIcon(cx - 12, cy + 10, 60, 4.5f, kBlip);
-  drawAircraftIcon(cx + 8, cy - 18, 200, 4.5f, kSelected);
+  for (int i = 1; i <= 3; ++i) aa::ring(cx, cy, r * i / 3, 1.0f, i == 3 ? C.ring : C.ringDim);
+  aa::line(cx, cy, cx + sinf(rad(45)) * r, cy - cosf(rad(45)) * r, 1.4f, C.sweep);
+  drawAircraftIcon(cx - 12, cy + 10, 60, 4.5f, C.blip);
+  drawAircraftIcon(cx + 8, cy - 18, 200, 4.5f, C.selected);
 
   const int16_t x = 92;
-  txt(fonts::kB612Bold22, x, 40, title, kText);
+  txt(fonts::kB612Bold22, x, 40, title, C.text);
   const char* lines[] = {line1, line2, line3, line4};
   int16_t y = 66;
   for (const char* l : lines) {
     if (l != nullptr) {
       // A leading '*' highlights the line (SSID, URL, ...).
       const bool hi = l[0] == '*';
-      txt(hi ? fonts::kB612Bold14 : kBody, x, y, hi ? l + 1 : l, hi ? kAccent : kTextDim);
+      txt(hi ? fonts::kB612Bold14 : kBody, x, y, hi ? l + 1 : l, hi ? C.accent : C.textDim);
     }
     y += 22;
   }
