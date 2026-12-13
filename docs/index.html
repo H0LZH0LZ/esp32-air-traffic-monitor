@@ -1452,14 +1452,22 @@ onLang.push(thLang);
       }
       var x = 1 - age / FADE; return x <= 0 ? 0 : Math.pow(x, 1.4);
     }
+    function flash(pt) {  /* kurzes Aufleuchten, wo der Sweep gerade war (Viertelumlauf) */
+      var brg = Math.atan2(pt[0], pt[1]) * 180 / Math.PI;
+      var g = 1 - (((sweepDeg - brg) % 360) + 360) % 360 / 90; return g <= 0 ? 0 : g * g;
+    }
     list.forEach(function (en) {
+      var sh = shown(en);
+      if (!sh || sh.dist > rk) { return; }  /* Spur nur, solange der Pfeil zu sehen ist */
       var tr = smooth && en.p.trail.length ? en.p.trail.concat([[en.p.x, en.p.y, simTime]]) : en.p.trail, n = tr.length;
       for (var k = 0; k < n - 1; k++) {
         var x0 = CX + tr[k][0] * ppk, y0 = CY - tr[k][1] * ppk, x1 = CX + tr[k + 1][0] * ppk, y1 = CY - tr[k + 1][1] * ppk;
         if (Math.hypot(x0 - CX, y0 - CY) > R || Math.hypot(x1 - CX, y1 - CY) > R) { continue; }
         var s0 = strength(tr[k]), s1 = strength(tr[k + 1]);
         if (s0 < 0.02 && s1 < 0.02) { continue; }
-        gradLine(x0, y0, x1, y1, 0.6 + 0.9 * s0, 0.6 + 0.9 * s1, 0.92 * s0, 0.92 * s1, C.trail);
+        var g0 = flash(tr[k]), g1 = flash(tr[k + 1]);
+        gradLine(x0, y0, x1, y1, 0.6 + (0.9 + 0.4 * g0) * s0, 0.6 + (0.9 + 0.4 * g1) * s1,
+          (0.75 + 0.25 * g0) * s0, (0.75 + 0.25 * g1) * s1, C.trail);
       }
     });
     // Flugzeuge, ausgewähltes zuletzt

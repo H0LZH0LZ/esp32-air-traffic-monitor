@@ -261,8 +261,15 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
     const float x = 1.0f - age / kFadeMs;
     return x <= 0 ? 0.0f : powf(x, 1.4f);
   };
+  // Short flash where the sweep has just passed (fades over a quarter turn).
+  auto flash = [&](float east, float north) {
+    const float brg = atan2f(east, north) * 180.0f / 3.14159265f;
+    const float g = 1.0f - fmodf(f.sweep_deg - brg + 720.0f, 360.0f) / 90.0f;
+    return g <= 0 ? 0.0f : g * g;
+  };
   for (int t = 0; t < f.trail_count; ++t) {
     const Trail& tr = f.trails[t];
+    if (!tr.visible) continue;
     const int n = tr.count + (tr.live_tail && tr.count > 0 ? 1 : 0);
     for (int k = 0; k + 1 < n; ++k) {
       const bool tail = k + 1 == tr.count;  // last piece up to the moving aircraft
@@ -271,12 +278,15 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
       const float y1 = cy - (tail ? tr.tail_north_km : tr.north_km[k + 1]) * px_per_km;
       if ((x0 - cx) * (x0 - cx) + (y0 - cy) * (y0 - cy) > r2) continue;
       if ((x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy) > r2) continue;
+      const float e1 = tail ? tr.tail_east_km : tr.east_km[k + 1];
+      const float n1 = tail ? tr.tail_north_km : tr.north_km[k + 1];
       const float s0 = strength(tr.t_ms[k], tr.east_km[k], tr.north_km[k]);
-      const float s1 = tail ? 1.0f : strength(tr.t_ms[k + 1], tr.east_km[k + 1], tr.north_km[k + 1]);
+      const float s1 = tail ? 1.0f : strength(tr.t_ms[k + 1], e1, n1);
       if (s0 < 0.02f && s1 < 0.02f) continue;
-      aa::lineGradient(x0, y0, x1, y1, 0.6f + 0.9f * s0, 0.6f + 0.9f * s1,
-                       static_cast<uint8_t>(235 * s0), static_cast<uint8_t>(235 * s1), C.trail,
-                       k == 0, k + 2 == n);
+      const float g0 = flash(tr.east_km[k], tr.north_km[k]), g1 = flash(e1, n1);
+      aa::lineGradient(x0, y0, x1, y1, 0.6f + (0.9f + 0.4f * g0) * s0,
+                       0.6f + (0.9f + 0.4f * g1) * s1, static_cast<uint8_t>((190 + 65 * g0) * s0),
+                       static_cast<uint8_t>((190 + 65 * g1) * s1), C.trail, k == 0, k + 2 == n);
     }
   }
 

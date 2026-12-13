@@ -70,6 +70,7 @@ struct Trail {
   uint32_t t_ms[cfg::kTrailPoints];  // when each point was taken (for the fading)
   uint8_t count = 0;  // valid points, oldest first
   uint32_t seen_ms = 0;
+  bool visible = true;  // drawn only while its aircraft is shown as a symbol
   // Smooth mode: correction after new data, faded out so the aircraft glides instead of jumping.
   float off_east_km = 0;
   float off_north_km = 0;

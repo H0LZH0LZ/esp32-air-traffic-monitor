@@ -700,6 +700,8 @@ void render(uint32_t now) {
     v.bearing_deg = fmodf(atan2f(east, north) * 180.0f / 3.14159265f + 360.0f, 360.0f);
   }
   const bool smooth = s.motion == Motion::Smooth;
+  const float range_km = currentRangeKm();
+  for (int k = 0; k < g_trail_count; ++k) g_trails[k].visible = false;  // gone aircraft: no trail
   for (int i = 0; i < g_count; ++i) {
     Aircraft& v = g_view[i];
     Trail* t = trailOf(i, now);
@@ -724,7 +726,10 @@ void render(uint32_t now) {
     // Trail points are taken there in both modes, so they stay evenly spaced.
     const float behind = fmodf(sweep - v.bearing_deg + 360.0f, 360.0f);
     if (behind <= swept || (smooth && !t->painted)) paint(t, v, now);
-    if (smooth) continue;  // drawn at its current position, trail drawn on up to it
+    if (smooth) {  // drawn at its current position, trail drawn on up to it
+      t->visible = v.dist_km <= range_km;
+      continue;
+    }
     t->live_tail = false;
     if (!t->painted) {  // new aircraft: appears when the sweep first reaches it
       v.hidden = true;
@@ -733,6 +738,7 @@ void render(uint32_t now) {
     v.dist_km = t->paint_dist_km;
     v.bearing_deg = t->paint_bearing_deg;
     v.track_deg = t->paint_track_deg;
+    t->visible = v.dist_km <= range_km;  // outside the ring only a rim mark, no trail
   }
 
   ui::Frame f;
