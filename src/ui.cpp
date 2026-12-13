@@ -363,14 +363,14 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
     textRight(kSmall, pane_w - 2, yb, "WLAN", C.warn);
   } else if (!f.has_data) {
     textRight(kSmall, pane_w - 2, yb, "...", C.textDim);
-  } else if (f.data_age_ms > cfg::kStaleAfterMs) {
+  } else if (f.data_age_ms > f.stale_after_ms) {
     snprintf(buf, sizeof(buf), "%lus", static_cast<unsigned long>(f.data_age_ms / 1000));
     textRight(kSmall, pane_w - 2, yb, buf, C.warn);
   } else if (f.fr24 && f.fr24_error != 0) {
-    snprintf(buf, sizeof(buf), "FR24 %d", f.fr24_error);  // adsb.fi is used meanwhile
+    snprintf(buf, sizeof(buf), "FR24 %d", f.fr24_error);  // free sources are used meanwhile
     textRight(kSmall, pane_w - 2, yb, buf, C.warn);
-  } else if (f.fr24_live) {
-    textRight(kSmall, pane_w - 2, yb, "FR24", C.textDim);
+  } else if (f.source_tag != nullptr) {
+    textRight(kSmall, pane_w - 2, yb, f.source_tag, C.textDim);
   }
   aa::noClip();
 }

@@ -47,8 +47,12 @@ struct Aircraft {
   }
 };
 
-/** Data source of the aircraft list. */
-enum class Source : uint8_t { AdsbFi = 0, Fr24 = 1 };
+/**
+ * Data source of the aircraft list. Tried in this order: Flightradar24 (only
+ * with a token), adsb.fi, adsb.lol, OpenSky; the first one that answers wins.
+ */
+enum class Source : uint8_t { AdsbFi = 0, Fr24 = 1, AdsbLol = 2, OpenSky = 3 };
+constexpr int kSourceCount = 4;
 
 /** Route / airline info for a callsign (from adsbdb.com). */
 struct RouteInfo {

@@ -26,6 +26,8 @@ namespace feed {
 namespace {
 
 constexpr char kAdsbBase[] = "https://opendata.adsb.fi/api/v3/lat/";
+constexpr char kLolBase[] = "https://api.adsb.lol/v2/point/";
+constexpr char kOpenSkyBase[] = "https://opensky-network.org/api/states/all?";
 constexpr char kAdsbDbBase[] = "https://api.adsbdb.com/v0/callsign/";
 constexpr char kFr24Base[] =
     "https://fr24api.flightradar24.com/api/live/flight-positions/full?bounds=";
@@ -33,7 +35,7 @@ constexpr int kFr24Limit = 150;  // max. flights per answer
 constexpr char kUserAgent[] = "AirTrafficMonitor/1.0 (ESP32-S3)";
 constexpr size_t kMaxPayload = 512 * 1024;
 constexpr uint32_t kRouteRetryMs = 60000;
-constexpr float kMaxQueryNm = 250.0f;  // adsb.fi upper bound for dist
+constexpr float kMaxQueryNm = 250.0f;  // adsb.fi / adsb.lol upper bound for the radius
 constexpr int kStagingCap = 250;
 
 // ---------------------------------------------------------------------------
@@ -103,9 +105,19 @@ struct Query {
 };
 Query s_query;
 
-String s_fr24_token;            // empty = adsb.fi only
+String s_fr24_token;            // empty = free sources only
 uint32_t s_fr24_poll_ms = cfg::kFr24DefaultPollS * 1000UL;
-uint32_t s_fr24_blocked_until = 0;  // millis(); 0 = not blocked
+
+/** Per-source failover state (index = Source value). */
+struct SourceState {
+  uint32_t blocked_until = 0;  // millis(); 0 = usable
+  uint32_t last_poll_ms = 0;   // 0 = never polled
+  uint8_t fails = 0;           // consecutive failures
+};
+SourceState s_src[kSourceCount];
+
+/** Order in which the sources are tried. */
+constexpr Source kOrder[] = {Source::Fr24, Source::AdsbFi, Source::AdsbLol, Source::OpenSky};
 
 Aircraft* s_list = nullptr;  // published list (PSRAM)
 int s_count = 0;
@@ -227,34 +239,40 @@ void publish(Aircraft* staging, int n, uint16_t total, int code, Source src) {
   s_status.source = src;
 }
 
-void pollAdsb() {
+/**
+ * adsb.fi and adsb.lol: both answer in the readsb format ({"ac": [...]}).
+ * Returns the HTTP code; 200 = list published, < 0 = network/JSON error.
+ */
+int pollReadsb(Source src) {
   Query q;
   {
     Lock l;
     q = s_query;
   }
-  if (!q.valid) return;
+  if (!q.valid) return 0;
 
   float dist_nm = q.radius_km / kKmPerNm;
   if (dist_nm > kMaxQueryNm) dist_nm = kMaxQueryNm;
   if (dist_nm < 1) dist_nm = 1;
 
-  String url = kAdsbBase;
-  url += String(q.lat, 5);
-  url += "/lon/";
-  url += String(q.lon, 5);
-  url += "/dist/";
-  url += String(dist_nm, 1);
+  String url;
+  if (src == Source::AdsbLol) {  // /v2/point/{lat}/{lon}/{radius nm}
+    url = kLolBase;
+    url += String(q.lat, 5) + "/" + String(q.lon, 5) + "/" + String(dist_nm, 1);
+  } else {  // /api/v3/lat/{lat}/lon/{lon}/dist/{nm}
+    url = kAdsbBase;
+    url += String(q.lat, 5);
+    url += "/lon/";
+    url += String(q.lon, 5);
+    url += "/dist/";
+    url += String(dist_nm, 1);
+  }
 
   PsramSink body;
   int code = 0;
-  const bool ok = httpGet(url, &body, &code);
-  if (!ok) {
-    Lock l;
-    s_status.fail_streak++;
-    s_status.last_http_code = code;
-    Serial.printf("[adsb] fetch failed (HTTP %d)\n", code);
-    return;
+  if (!httpGet(url, &body, &code)) {
+    Serial.printf("[%s] fetch failed (HTTP %d)\n", sourceName(src), code);
+    return (code == 0 || code == 200) ? -1 : code;
   }
 
   JsonDocument filter;
@@ -262,16 +280,13 @@ void pollAdsb() {
   JsonDocument doc(&s_json_alloc);
   const DeserializationError err = deserializeJson(doc, body.data(), body.length(),
                                                    DeserializationOption::Filter(filter));
-  if (err) {
-    Lock l;
-    s_status.fail_streak++;
-    s_status.last_http_code = code;
-    Serial.printf("[adsb] JSON error: %s\n", err.c_str());
-    return;
+  if (err || !doc["ac"].is<JsonArrayConst>()) {
+    Serial.printf("[%s] JSON error: %s\n", sourceName(src), err ? err.c_str() : "no \"ac\"");
+    return -2;
   }
 
   Aircraft* staging = stagingBuffer();
-  if (staging == nullptr) return;
+  if (staging == nullptr) return -3;
 
   int n = 0;
   uint16_t total = 0;
@@ -324,7 +339,108 @@ void pollAdsb() {
     staging[n++] = a;
   }
 
-  publish(staging, n, total, code, Source::AdsbFi);
+  publish(staging, n, total, code, src);
+  return code;
+}
+
+// ---------------------------------------------------------------------------
+// OpenSky Network (anonymous REST API, last resort)
+
+/** Returns the HTTP code; 200 = list published. */
+int pollOpenSky() {
+  Query q;
+  {
+    Lock l;
+    q = s_query;
+  }
+  if (!q.valid) return 0;
+
+  const float r = q.radius_km;
+  const double dlat = r / 110.574;
+  const double coslat = cos(q.lat * 3.14159265358979 / 180.0);
+  const double dlon = r / (111.32 * (coslat < 0.05 ? 0.05 : coslat));
+  String url = kOpenSkyBase;
+  url += "lamin=" + String(std::max(-90.0, q.lat - dlat), 3);
+  url += "&lomin=" + String(std::max(-180.0, q.lon - dlon), 3);
+  url += "&lamax=" + String(std::min(90.0, q.lat + dlat), 3);
+  url += "&lomax=" + String(std::min(180.0, q.lon + dlon), 3);
+
+  PsramSink body;
+  int code = 0;
+  if (!httpGet(url, &body, &code)) {
+    Serial.printf("[OpenSky] fetch failed (HTTP %d)\n", code);
+    return (code == 0 || code == 200) ? -1 : code;
+  }
+  JsonDocument doc(&s_json_alloc);
+  const DeserializationError err = deserializeJson(doc, body.data(), body.length());
+  if (err || !doc["time"].is<long>()) {
+    Serial.printf("[OpenSky] JSON error: %s\n", err ? err.c_str() : "no \"time\"");
+    return -2;
+  }
+  const long t_now = doc["time"].as<long>();
+
+  Aircraft* staging = stagingBuffer();
+  if (staging == nullptr) return -3;
+  int n = 0;
+  uint16_t total = 0;
+  // states: [icao24, callsign, country, time_position, last_contact, lon, lat,
+  //          baro_altitude m, on_ground, velocity m/s, true_track, vertical_rate m/s,
+  //          sensors, geo_altitude m, squawk, spi, position_source]
+  for (JsonArrayConst s : doc["states"].as<JsonArrayConst>()) {  // null when empty
+    ++total;
+    if (n >= kStagingCap) break;
+    if (!s[5].is<float>() || !s[6].is<float>()) continue;
+    if (s[4].is<long>() && t_now - s[4].as<long>() > 60) continue;  // not heard for a while
+
+    Aircraft a;
+    a.lat = s[6].as<float>();
+    a.lon = s[5].as<float>();
+    copyStr(a.hex, sizeof(a.hex), s[0].as<const char*>());
+    copyStr(a.callsign, sizeof(a.callsign), s[1].as<const char*>());
+    copyStr(a.squawk, sizeof(a.squawk), s[14].as<const char*>());
+    a.on_ground = s[8].as<bool>();
+    JsonVariantConst alt = s[7].is<float>() ? s[7] : s[13];
+    if (a.on_ground) {
+      a.has_alt = true;
+      a.alt_ft = 0;
+    } else if (alt.is<float>()) {
+      a.has_alt = true;
+      a.alt_ft = static_cast<int32_t>(alt.as<float>() / 0.3048f);
+    }
+    if (q.alt_floor_ft > 0 && (a.on_ground || (a.has_alt && a.alt_ft < q.alt_floor_ft))) {
+      continue;
+    }
+    if (s[9].is<float>()) a.gs_kt = s[9].as<float>() * 1.943844f;
+    if (s[10].is<float>()) a.track_deg = s[10].as<float>();
+    if (s[11].is<float>()) {
+      a.vrate_fpm = static_cast<int16_t>(constrain(s[11].as<float>() * 196.85f, -32000.0f, 32000.0f));
+      a.has_vrate = true;
+    }
+    // OpenSky positions can be several seconds old: move them to the answer time.
+    if (s[3].is<long>() && a.gs_kt > 0) {
+      const long age_s = std::min(30L, std::max(0L, t_now - s[3].as<long>()));
+      const float d_km = a.gs_kt * kKmPerNm / 3600.0f * age_s;
+      const float trk = a.track_deg * 3.14159265f / 180.0f;
+      const float cl = std::max(0.05f, cosf(a.lat * 3.14159265f / 180.0f));
+      a.lat += d_km * cosf(trk) / 110.574f;
+      a.lon += d_km * sinf(trk) / (111.32f * cl);
+    }
+    geo::distanceBearing(q.lat, q.lon, a.lat, a.lon, &a.dist_km, &a.bearing_deg);
+    if (a.dist_km > r) continue;  // box corners
+    staging[n++] = a;
+  }
+
+  publish(staging, n, total, code, Source::OpenSky);
+  return code;
+}
+
+uint32_t pollIntervalFor(Source s, uint32_t fr24_poll_ms) {
+  switch (s) {
+    case Source::Fr24: return fr24_poll_ms;
+    case Source::AdsbLol: return cfg::kLolPollIntervalMs;
+    case Source::OpenSky: return cfg::kOpenSkyPollIntervalMs;
+    default: return cfg::kAdsbPollIntervalMs;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -498,56 +614,89 @@ bool nextPendingRoute(char* out, size_t out_len) {
 
 // ---------------------------------------------------------------------------
 
+/**
+ * Failover: use the first source in kOrder that is not blocked. A source is
+ * blocked after two failures in a row, at once after an HTTP 4xx answer; when
+ * the block ends it is tried again, so the device returns to the preferred
+ * source by itself.
+ */
+void pollSources(const String& token, uint32_t fr24_poll_ms) {
+  const uint32_t now = millis();
+  Source src = Source::AdsbFi;
+  bool found = false;
+  {
+    Lock l;
+    for (Source s : kOrder) {
+      if (s == Source::Fr24 && token.length() == 0) continue;
+      SourceState& st = s_src[static_cast<int>(s)];
+      if (st.blocked_until != 0 && static_cast<int32_t>(now - st.blocked_until) >= 0) {
+        st.blocked_until = 0;
+        st.fails = 0;
+        Serial.printf("[feed] trying %s again\n", sourceName(s));
+      }
+      if (st.blocked_until == 0) {
+        src = s;
+        found = true;
+        break;
+      }
+    }
+  }
+  if (!found) return;  // all blocked: keep the last list until a block ends
+
+  SourceState& st = s_src[static_cast<int>(src)];
+  const uint32_t interval = pollIntervalFor(src, fr24_poll_ms);
+  if (st.last_poll_ms != 0 && now - st.last_poll_ms < interval) return;
+  st.last_poll_ms = now == 0 ? 1 : now;
+
+  int code;
+  switch (src) {
+    case Source::Fr24: code = pollFr24(token); break;
+    case Source::OpenSky: code = pollOpenSky(); break;
+    default: code = pollReadsb(src); break;
+  }
+  if (code == 0) return;  // no location yet
+
+  Lock l;
+  if (code == 200) {
+    st.fails = 0;
+    s_status.poll_interval_ms = interval;
+    if (src == Source::Fr24) s_status.fr24_error = 0;
+    return;
+  }
+  s_status.fail_streak++;
+  s_status.last_http_code = code;
+  if (src == Source::Fr24) s_status.fr24_error = code;
+  st.fails++;
+  uint32_t block_ms = 0;
+  if (code == 429) {
+    block_ms = src == Source::OpenSky ? cfg::kOpenSkyLimitMs : cfg::kSourceLimitMs;
+  } else if (src == Source::Fr24 && (code == 401 || code == 402 || code == 403)) {
+    block_ms = cfg::kFr24BlockMs;  // invalid token or no credits left
+  } else if ((code >= 400 && code < 500) || st.fails >= 2) {
+    block_ms = cfg::kSourceRetryMs;
+  }
+  if (block_ms != 0) {
+    st.blocked_until = millis() + block_ms;
+    if (st.blocked_until == 0) st.blocked_until = 1;
+    Serial.printf("[feed] %s: HTTP %d, skipped for %lu min\n", sourceName(src), code,
+                  static_cast<unsigned long>(block_ms / 60000));
+  }
+}
+
 void workerTask(void*) {
-  uint32_t last_poll = 0;
   for (;;) {
     if (WiFi.status() != WL_CONNECTED) {
       vTaskDelay(pdMS_TO_TICKS(500));
       continue;
     }
-    const uint32_t now = millis();
     String token;
     uint32_t fr24_poll_ms;
-    bool use_fr24;
-    uint32_t fail_streak;
     {
       Lock l;
       token = s_fr24_token;
       fr24_poll_ms = s_fr24_poll_ms;
-      if (s_fr24_blocked_until != 0 && static_cast<int32_t>(now - s_fr24_blocked_until) >= 0) {
-        s_fr24_blocked_until = 0;  // try FR24 again
-      }
-      use_fr24 = token.length() > 0 && s_fr24_blocked_until == 0;
-      fail_streak = s_status.fail_streak;
     }
-    // Back off a little when the API keeps failing (rate limit, outage).
-    uint32_t interval = use_fr24 ? fr24_poll_ms : cfg::kAdsbPollIntervalMs;
-    if (fail_streak > 3) interval *= 4;
-    if (last_poll == 0 || now - last_poll >= interval) {
-      last_poll = now;
-      if (use_fr24) {
-        const int code = pollFr24(token);
-        Lock l;
-        if (code == 200) {
-          s_status.fr24_error = 0;
-        } else {
-          s_status.fr24_error = code;
-          s_status.last_http_code = code;
-          if (code == 401 || code == 402 || code == 403) {
-            // Invalid token or no credits left: use adsb.fi for a while.
-            s_fr24_blocked_until = millis() + cfg::kFr24BlockMs;
-            if (s_fr24_blocked_until == 0) s_fr24_blocked_until = 1;
-            last_poll = 0;
-            Serial.printf("[fr24] HTTP %d, using adsb.fi for %lu min\n", code,
-                          static_cast<unsigned long>(cfg::kFr24BlockMs / 60000));
-          } else {
-            s_status.fail_streak++;
-          }
-        }
-      } else {
-        pollAdsb();
-      }
-    }
+    pollSources(token, fr24_poll_ms);
 
     char cs[9];
     if (nextPendingRoute(cs, sizeof(cs))) {
@@ -570,9 +719,18 @@ void setFr24(const char* token, uint32_t poll_ms) {
   s_fr24_token = token != nullptr ? token : "";
   s_fr24_token.trim();
   s_fr24_poll_ms = poll_ms;
-  s_fr24_blocked_until = 0;
+  s_src[static_cast<int>(Source::Fr24)] = SourceState{};
   s_status.fr24_enabled = s_fr24_token.length() > 0;
   s_status.fr24_error = 0;
+}
+
+const char* sourceName(Source s) {
+  switch (s) {
+    case Source::Fr24: return "FR24";
+    case Source::AdsbLol: return "adsb.lol";
+    case Source::OpenSky: return "OpenSky";
+    default: return "adsb.fi";
+  }
 }
 
 void setQuery(double lat, double lon, float fetch_radius_km, int32_t alt_floor_ft) {

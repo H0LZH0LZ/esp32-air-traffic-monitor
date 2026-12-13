@@ -759,7 +759,9 @@ void render(uint32_t now) {
   f.data_age_ms = f.has_data ? now - st.last_ok_ms : 0;
   f.http_error = st.fail_streak > 0 ? st.last_http_code : 0;
   f.fr24 = st.fr24_enabled;
-  f.fr24_live = st.source == Source::Fr24;
+  f.source_tag = st.source == Source::AdsbFi ? nullptr : feed::sourceName(st.source);
+  // slow sources (FR24, OpenSky) are not "stale" between two regular polls
+  f.stale_after_ms = std::max(cfg::kStaleAfterMs, st.poll_interval_ms + 15000);
   f.fr24_error = st.fr24_error;
 
   const uint32_t t0 = micros();

@@ -238,6 +238,12 @@ esp-web-install-button{display:block}
 .locrow label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1 1 180px;min-width:0}
 .locbox .lochits{list-style:none;margin:-4px 0 10px;padding:0;display:flex;flex-direction:column;gap:4px}
 .lochits:empty{display:none}
+.simloc{margin:10px 0 0;padding:10px 12px}
+.simloc .locrow{margin-bottom:6px}
+.simloc .locrow label{flex:1 1 120px}
+.simloc .sbtn{padding:0 10px}
+.simloc .locout:empty{display:none}
+.simloc .locout{margin:4px 0 0}
 .lochits button{width:100%;min-height:44px;text-align:left;padding:6px 12px;font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:var(--rad);cursor:pointer}
 .lochits button:hover{background:var(--hov)}
 .lochits small{color:var(--mute)}
@@ -376,8 +382,8 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
     <div>
      <p class="ht" data-l="de">Live-Flugverkehr auf 1,9 Zoll</p>
      <p class="ht" data-l="en">Live air traffic on 1.9 inches</p>
-     <p data-l="de">Firmware für das LilyGO T-Display-S3: links ein Radar mit umlaufendem Sweep rund um deinen Standort, rechts Rufzeichen, Airline, Route und Flugdaten des ausgewählten Flugzeugs. Daten von adsb.fi und adsbdb.com, Einrichtung per Handy, Installation direkt im Browser.</p>
-     <p data-l="en">Firmware for the LilyGO T-Display-S3: a sweeping radar scope around your location on the left, callsign, airline, route and flight data of the selected aircraft on the right. Data from adsb.fi and adsbdb.com, set up from your phone, installed straight from the browser.</p>
+     <p data-l="de">Firmware für das LilyGO T-Display-S3: links ein Radar mit umlaufendem Sweep rund um deinen Standort, rechts Rufzeichen, Airline, Route und Flugdaten des ausgewählten Flugzeugs. Daten von adsb.fi, adsb.lol oder OpenSky (automatische Umschaltung) und adsbdb.com, Einrichtung per Handy, Installation direkt im Browser.</p>
+     <p data-l="en">Firmware for the LilyGO T-Display-S3: a sweeping radar scope around your location on the left, callsign, airline, route and flight data of the selected aircraft on the right. Data from adsb.fi, adsb.lol or OpenSky (automatic failover) and adsbdb.com, set up from your phone, installed straight from the browser.</p>
     </div>
    </div>
    <div class="sim" id="sim">
@@ -391,9 +397,18 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <button type="button" class="sbtn ico" id="bPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIc" d="M8 5v14M16 5v14"/></svg></button>
      <button type="button" class="sbtn ico" id="bFs"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fsIc" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
+    <div class="locbox simloc">
+     <form class="locrow locsearch" role="search">
+      <label><span data-l="de">Standort für „Live“</span><span data-l="en">Location for “Live”</span><input class="locq" type="search" autocomplete="off" placeholder="München / 48.14, 11.58"></label>
+      <button type="submit" class="sbtn"><span data-l="de">Suchen</span><span data-l="en">Search</span></button>
+      <button type="button" class="sbtn locgeo"><span data-l="de">Orten</span><span data-l="en">Locate</span></button>
+     </form>
+     <ul class="lochits"></ul>
+     <p class="locout" aria-live="polite"></p>
+    </div>
+    <p class="livemsg" id="liveMsg" aria-live="polite" hidden></p>
     <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen; „Live“ zeigt echte Flugzeuge rund um deinen Standort (Daten von OpenSky). Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 2× kurz oder 3 s = hell/dunkel, KEY 8 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus. Doppelklick aufs Display schaltet ebenfalls hell/dunkel um. Der Knopf „Radar“ / „Fließend“ entspricht der Einstellung „Bewegung“ im Portal.</p>
     <p class="simhint" data-l="en">Simulation with made-up flights; “Live” shows real aircraft around your location (data from OpenSky). Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY twice or 3 s = light/dark, KEY 8 s = setup screen). Click an aircraft to select it. Double-clicking the display switches light/dark as well. The “Radar” / “Smooth” button matches the “Motion” setting in the portal.</p>
-    <p class="livemsg" id="liveMsg" aria-live="polite" hidden></p>
     <p class="sr" id="simLive" aria-live="polite"></p>
    </div>
   </section>
@@ -405,13 +420,8 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
   <section class="tiles">
    <a class="row" href="https://github.com/H0LZH0LZ/esp32-air-traffic-monitor" target="_blank" rel="noopener"><span><span class="t">GitHub</span><small class="note" data-l="de">Repository mit Quellcode und Dokumentation</small><small class="note" data-l="en">Repository with source code and documentation</small></span></a>
    <a class="row" href="firmware/air-traffic-monitor.bin" download><span><span class="t">Firmware (.bin)</span><small class="note" data-l="de">Gesamtimage ab Adresse 0x0, 16 MB Flash</small><small class="note" data-l="en">Merged image at address 0x0, 16 MB flash</small></span></a>
-   <a class="row" href="https://github.com/H0LZH0LZ/esp32-air-traffic-monitor/tree/main/src" target="_blank" rel="noopener"><span><span class="t" data-l="de">Quellcode</span><span class="t" data-l="en">Source code</span><small class="note" data-l="de">Ordner src/ – Firmware in C++</small><small class="note" data-l="en">Folder src/ – firmware in C++</small></span></a>
-   <a class="row" href="https://github.com/H0LZH0LZ/esp32-air-traffic-monitor/blob/main/README.md" target="_blank" rel="noopener"><span><span class="t">README</span><small class="note" data-l="de">Kurzanleitung im Repository (Deutsch)</small><small class="note" data-l="en">Short guide in the repository (German)</small></span></a>
-   <a class="row" href="https://github.com/H0LZH0LZ/esp32-air-traffic-monitor/tree/main/tools/preview" target="_blank" rel="noopener"><span><span class="t" data-l="de">PC-Vorschau</span><span class="t" data-l="en">Desktop preview</span><small class="note" data-l="de">Oberfläche ohne Flashen als PNG rendern</small><small class="note" data-l="en">Render the UI to PNG without flashing</small></span></a>
    <a class="row" href="https://github.com/yashmulgaonkar/FlightScnr" target="_blank" rel="noopener"><span><span class="t">FlightScnr</span><small class="note" data-l="de">Vorbild: ADS-B-Radar für runde Displays</small><small class="note" data-l="en">Original: ADS-B radar for round displays</small></span></a>
    <a class="row" href="https://github.com/Xinyuan-LilyGO/T-Display-S3" target="_blank" rel="noopener"><span><span class="t">LilyGO T-Display-S3</span><small class="note" data-l="de">Hersteller-Repository mit Schaltplan</small><small class="note" data-l="en">Manufacturer repository with schematic</small></span></a>
-   <a class="row" href="https://adsb.fi" target="_blank" rel="noopener"><span><span class="t">adsb.fi</span><small class="note" data-l="de">Offene ADS-B-Daten (Flugzeugpositionen)</small><small class="note" data-l="en">Open ADS-B data (aircraft positions)</small></span></a>
-   <a class="row" href="https://www.adsbdb.com" target="_blank" rel="noopener"><span><span class="t">adsbdb.com</span><small class="note" data-l="de">Routen und Airlines zum Rufzeichen</small><small class="note" data-l="en">Routes and airlines by callsign</small></span></a>
   </section>
  </div>
 
@@ -441,7 +451,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
       <tr><td>Radar oben links</td><td>eingestellte Reichweite (Radius des äußeren Rings)</td></tr>
       <tr><td>Radar oben rechts</td><td>Anzahl der Flugzeuge innerhalb des äußeren Rings</td></tr>
       <tr><td>Radar unten links</td><td><span class="mono">AUTO</span>, wenn der Auto-Modus läuft</td></tr>
-      <tr><td>Radar unten rechts</td><td><span class="mono">WLAN</span> bei fehlender Verbindung, Sekunden seit dem letzten Datenabruf, wenn er älter als 30 s ist</td></tr>
+      <tr><td>Radar unten rechts</td><td><span class="mono">WLAN</span> bei fehlender Verbindung, Sekunden seit dem letzten Datenabruf, wenn er zu alt ist (30 s, bei langsamen Quellen deren Abfrageabstand + 15 s); sonst die Datenquelle, sofern es nicht adsb.fi ist: <span class="mono">adsb.lol</span>, <span class="mono">OpenSky</span> oder <span class="mono">FR24</span> (<a href="#kap5-1">5.1</a>)</td></tr>
       <tr><td>Kopf rechts</td><td>Rufzeichen (sonst Kennzeichen), Position in der Liste, z. B. <span class="mono">1/6</span></td></tr>
       <tr><td>Route</td><td>Start und Ziel (IATA-Code, darunter die Stadt)</td></tr>
       <tr><td>Datenraster</td><td>Höhe, Tempo, Entfernung, Kurs, Typ, Kennung</td></tr>
@@ -469,7 +479,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
       <tr><td>Radar top left</td><td>selected range (radius of the outer ring)</td></tr>
       <tr><td>Radar top right</td><td>number of aircraft inside the outer ring</td></tr>
       <tr><td>Radar bottom left</td><td><span class="mono">AUTO</span> while auto mode is on</td></tr>
-      <tr><td>Radar bottom right</td><td><span class="mono">WLAN</span> without connection, seconds since the last data update once it is older than 30 s</td></tr>
+      <tr><td>Radar bottom right</td><td><span class="mono">WLAN</span> without connection, seconds since the last data update when it is too old (30 s, for slow sources their poll interval + 15 s); otherwise the data source unless it is adsb.fi: <span class="mono">adsb.lol</span>, <span class="mono">OpenSky</span> or <span class="mono">FR24</span> (<a href="#kap5-1-en">5.1</a>)</td></tr>
       <tr><td>Header right</td><td>callsign (otherwise registration), position in the list, e.g. <span class="mono">1/6</span></td></tr>
       <tr><td>Route</td><td>origin and destination (IATA code, city below)</td></tr>
       <tr><td>Data grid</td><td>altitude, speed, distance, track, type, registration</td></tr>
@@ -653,11 +663,11 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
      <p class="locout" aria-live="polite"></p>
     </div>
     <h4>Flightradar24 als Datenquelle</h4>
-    <p>Wer ein Abo für die offizielle <a href="https://fr24api.flightradar24.com/" target="_blank" rel="noopener">Flightradar24-API</a> hat, trägt dort seinen API-Token ein. Das Gerät holt die Flugzeuge dann von Flightradar24 statt von adsb.fi. Flightradar24 liefert auch Abflug- und Zielflughafen mit; die Städtenamen kommen weiter von adsbdb.com.</p>
+    <p>Wer ein Abo für die offizielle <a href="https://fr24api.flightradar24.com/" target="_blank" rel="noopener">Flightradar24-API</a> hat, trägt dort seinen API-Token ein. Das Gerät holt die Flugzeuge dann zuerst von Flightradar24; die freien Quellen dienen nur noch als Ersatz (<a href="#kap5-1">5.1</a>). Flightradar24 liefert auch Abflug- und Zielflughafen mit; die Städtenamen kommen weiter von adsbdb.com.</p>
     <ul>
      <li>Der Token wird nur im Gerät gespeichert und im Portal nie wieder angezeigt; das Feld zeigt nur „gespeichert“ oder „keiner“.</li>
      <li>Jede Abfrage verbraucht Credits deines Tarifs. Deshalb fragt das Gerät standardmäßig nur alle 30 Sekunden und zieht die Flugzeuge dazwischen entlang ihres Kurses weiter. Den Verbrauch siehst du im Kundenbereich von Flightradar24; bei Bedarf das Intervall vergrößern.</li>
-     <li>Ist der Token ungültig oder sind die Credits aufgebraucht, steht unten rechts im Radar rot <span class="mono">FR24 401</span> bzw. <span class="mono">FR24 402</span>, und das Gerät nutzt 10 Minuten lang adsb.fi, bevor es Flightradar24 erneut versucht. Solange Flightradar24 liefert, steht dort grau <span class="mono">FR24</span>.</li>
+     <li>Ist der Token ungültig oder sind die Credits aufgebraucht, steht unten rechts im Radar rot <span class="mono">FR24 401</span> bzw. <span class="mono">FR24 402</span>, und das Gerät nutzt 10 Minuten lang die freien Quellen, bevor es Flightradar24 erneut versucht. Solange Flightradar24 liefert, steht dort grau <span class="mono">FR24</span>.</li>
      <li>Der Token geht nur verschlüsselt an Flightradar24. Das Gerät prüft dabei das Zertifikat des Servers gegen die eingebauten Stammzertifikate (Mozilla-Liste), damit er nicht an eine gefälschte Gegenstelle gelangt.</li>
     </ul>
     <p>Die Reichweite wird nicht im Portal, sondern mit <kbd>KEY</kbd> am Gerät eingestellt und ebenfalls gespeichert.</p>
@@ -711,11 +721,11 @@ pio device monitor       # serial log, 115200 baud</code></pre>
      <p class="locout" aria-live="polite"></p>
     </div>
     <h4>Flightradar24 as data source</h4>
-    <p>If you subscribe to the official <a href="https://fr24api.flightradar24.com/" target="_blank" rel="noopener">Flightradar24 API</a>, enter your API token there. The device then gets the aircraft from Flightradar24 instead of adsb.fi. Flightradar24 also delivers the departure and destination airport; the city names still come from adsbdb.com.</p>
+    <p>If you subscribe to the official <a href="https://fr24api.flightradar24.com/" target="_blank" rel="noopener">Flightradar24 API</a>, enter your API token there. The device then asks Flightradar24 first; the free sources only serve as fallback (<a href="#kap5-1-en">5.1</a>). Flightradar24 also delivers the departure and destination airport; the city names still come from adsbdb.com.</p>
     <ul>
      <li>The token is stored only on the device and never shown in the portal again; the field only says whether one is stored.</li>
      <li>Every request uses credits of your plan. That is why the device asks only every 30 seconds by default and moves the aircraft along their track in between. Check your usage in the Flightradar24 customer area and raise the interval if needed.</li>
-     <li>If the token is invalid or the credits are used up, the radar shows a red <span class="mono">FR24 401</span> or <span class="mono">FR24 402</span> bottom right, and the device uses adsb.fi for 10 minutes before trying Flightradar24 again. While Flightradar24 delivers, a grey <span class="mono">FR24</span> is shown there.</li>
+     <li>If the token is invalid or the credits are used up, the radar shows a red <span class="mono">FR24 401</span> or <span class="mono">FR24 402</span> bottom right, and the device uses the free sources for 10 minutes before trying Flightradar24 again. While Flightradar24 delivers, a grey <span class="mono">FR24</span> is shown there.</li>
      <li>The token is only sent encrypted to Flightradar24. The device checks the server certificate against the built-in root certificates (Mozilla list), so the token cannot end up at a fake server.</li>
     </ul>
     <p>The range is not set in the portal but with <kbd>KEY</kbd> on the device, and it is stored as well.</p>
@@ -759,7 +769,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
      <tbody>
       <tr><td><span class="sym" data-s="arrow" data-c="#78ff96"></span>Grüner Pfeil</td><td>Flugzeug, Spitze in Flugrichtung; im Modus „Radar“ wird die Position erneuert, wenn der Sweep darüberläuft; hell direkt danach, dann blasser</td></tr>
       <tr><td><span class="sym" data-s="sel" data-c="#ffd600"></span>Gelb mit Ecken</td><td>ausgewähltes Flugzeug mit Rufzeichen</td></tr>
-      <tr><td><span class="sym" data-s="arrow" data-c="#ff783c"></span>Orange</td><td>Militär (Kennzeichnung aus den adsb.fi-Daten)</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#ff783c"></span>Orange</td><td>Militär (Kennzeichnung aus den Daten von adsb.fi bzw. adsb.lol)</td></tr>
       <tr><td><span class="sym" data-s="arrow" data-c="#ff2828"></span>Rot</td><td>Notfall-Squawk: 7500 Entführung, 7600 Funkausfall, 7700 Notfall</td></tr>
       <tr><td><span class="sym" data-s="arrow" data-c="#6e8273"></span>Grau</td><td>Flugzeug am Boden</td></tr>
       <tr><td><span class="sym" data-s="dot"></span>Kleiner Punkt</td><td>Flugrichtung unbekannt</td></tr>
@@ -801,7 +811,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
      <tbody>
       <tr><td><span class="sym" data-s="arrow" data-c="#78ff96"></span>Green arrow</td><td>aircraft, tip in direction of flight; in “radar” mode its position is updated when the sweep passes over it; bright right after, then fading</td></tr>
       <tr><td><span class="sym" data-s="sel" data-c="#ffd600"></span>Yellow with corners</td><td>selected aircraft with callsign</td></tr>
-      <tr><td><span class="sym" data-s="arrow" data-c="#ff783c"></span>Orange</td><td>military (flag from the adsb.fi data)</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#ff783c"></span>Orange</td><td>military (flag from the adsb.fi or adsb.lol data)</td></tr>
       <tr><td><span class="sym" data-s="arrow" data-c="#ff2828"></span>Red</td><td>emergency squawk: 7500 hijack, 7600 radio failure, 7700 emergency</td></tr>
       <tr><td><span class="sym" data-s="arrow" data-c="#6e8273"></span>Grey</td><td>aircraft on the ground</td></tr>
       <tr><td><span class="sym" data-s="dot"></span>Small dot</td><td>direction unknown</td></tr>
@@ -821,13 +831,27 @@ pio device monitor       # serial log, 115200 baud</code></pre>
    <div data-l="de">
     <h3 id="kap5-1"><span class="num">5.1</span>Datenquellen</h3>
     <div class="tw"><table>
-     <thead><tr><th>Quelle</th><th>Abfrage</th><th>Verwendung</th></tr></thead>
+    <p>Die Flugzeugpositionen kommen aus der ersten Quelle dieser Liste, die antwortet. Alle fragen den Kreis von 1,5 × Reichweite + 2 km um den Standort ab (für die Randmarken); angezeigt werden höchstens die 80 nächsten Flugzeuge.</p>
+    <div class="tw"><table>
+     <thead><tr><th>Reihenfolge</th><th>Quelle</th><th>Abfrage</th><th>Abstand und Besonderheiten</th></tr></thead>
      <tbody>
-      <tr><td>adsb.fi</td><td class="mono">/api/v3/lat/…/lon/…/dist/…</td><td>alle 3 s; Radius 1,5 × Reichweite + 2 km (für die Randmarken), höchstens die 80 nächsten Flugzeuge</td></tr>
-      <tr><td>adsbdb.com</td><td class="mono">/v0/callsign/…</td><td>nur für das ausgewählte Flugzeug; 48 Einträge im Zwischenspeicher, nach Netzfehlern neuer Versuch nach 60 s</td></tr>
-      <tr><td>Flightradar24 (optional)</td><td class="mono">/api/live/flight-positions/full?bounds=…</td><td>statt adsb.fi, wenn ein API-Token eingetragen ist; standardmäßig alle 30 s, Rechteck um den Abfragekreis, höchstens 150 Flüge</td></tr>
+      <tr><td>1</td><td>Flightradar24 (nur mit API-Token)</td><td class="mono">fr24api.flightradar24.com/api/live/flight-positions/full?bounds=…</td><td>standardmäßig alle 30 s (im Portal einstellbar), kostet Credits; liefert auch die Route. Anzeige <span class="mono">FR24</span></td></tr>
+      <tr><td>2</td><td>adsb.fi</td><td class="mono">opendata.adsb.fi/api/v3/lat/…/lon/…/dist/…</td><td>alle 3 s, kostenlos, ohne Schlüssel (öffentlich etwa eine Anfrage pro Sekunde erlaubt). Standardquelle, keine Anzeige</td></tr>
+      <tr><td>3</td><td>adsb.lol</td><td class="mono">api.adsb.lol/v2/point/…/…/…</td><td>alle 5 s, kostenlos, ohne Schlüssel, gleiches Datenformat wie adsb.fi (mit Typ und Kennung). Anzeige <span class="mono">adsb.lol</span></td></tr>
+      <tr><td>4</td><td>OpenSky Network</td><td class="mono">opensky-network.org/api/states/all?lamin=…</td><td>nur als letzter Ersatz und nur alle 90 s: anonym gibt es etwa 400 Abfragen pro Tag. Ohne Typ und Kennung; die Positionen werden auf den Abfragezeitpunkt weitergerechnet. Anzeige <span class="mono">OpenSky</span></td></tr>
+      <tr><td>–</td><td>adsbdb.com</td><td class="mono">api.adsbdb.com/v0/callsign/…</td><td>Route und Airline, nur für das ausgewählte Flugzeug; 48 Einträge im Zwischenspeicher, nach Netzfehlern neuer Versuch nach 60 s</td></tr>
      </tbody></table></div>
-    <p>Scheitern mehr als drei Abrufe nacheinander, fragt das Gerät nur noch alle 12 Sekunden. Beide Dienste sind kostenlos und ohne Schlüssel nutzbar; das Intervall sollte nicht verkürzt werden (adsb.fi erlaubt öffentlich etwa eine Anfrage pro Sekunde).</p>
+    <h4>Umschalten zwischen den Quellen</h4>
+    <ul>
+     <li>Antwortet eine Quelle zweimal hintereinander nicht oder mit einem Fehler (Zeitüberschreitung, HTTP 5xx, kaputtes JSON), oder sofort bei HTTP 4xx (z. B. 403, wenn der Dienst Anfragen sperrt), lässt das Gerät sie <b>2 Minuten</b> aus und fragt sofort die nächste in der Liste.</li>
+     <li>Bei HTTP 429 (zu viele Anfragen) ruht die Quelle <b>10 Minuten</b>, OpenSky <b>30 Minuten</b>; bei Flightradar24 auch nach 401/402/403 (Token ungültig, Credits leer) 10 Minuten.</li>
+     <li>Ist die Pause vorbei, versucht das Gerät die Quelle wieder. Damit kehrt es von selbst zur bevorzugten Quelle zurück, sobald sie wieder liefert.</li>
+     <li>Fallen alle Quellen aus, bleibt die letzte Liste stehen; die Flugzeuge werden bis zu 2 Minuten entlang ihres Kurses weitergerechnet, unten rechts zählen die Sekunden seit dem letzten Abruf hoch.</li>
+     <li>Jeder Wechsel steht in der seriellen Konsole, z. B. <span class="mono">[feed] adsb.fi: HTTP 403, skipped for 2 min</span> und <span class="mono">[feed] trying adsb.fi again</span>.</li>
+    </ul>
+    <p>Nicht eingebaut sind airplanes.live (verlangt inzwischen einen API-Schlüssel) und Dienste, die nur gegen Bezahlung oder mit Anmeldung liefern.</p>
+    <h4>Live-Modus dieser Seite</h4>
+    <p>Die Simulation oben kann nur OpenSky abfragen: adsb.fi und adsb.lol erlauben keine Abfragen aus dem Browser fremder Seiten (CORS). Die Seite fragt deshalb alle 20 s OpenSky, Route, Typ und Kennung kommen von adsbdb.com. Antwortet OpenSky nicht, läuft die Simulation mit ausgedachten Flügen weiter. Das Gerät ist davon nicht betroffen.</p>
     <h3 id="kap5-2"><span class="num">5.2</span>Software-Aufbau</h3>
     <div class="tw"><table>
      <thead><tr><th>Datei</th><th>Aufgabe</th></tr></thead>
@@ -851,13 +875,27 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
    <div data-l="en">
     <h3 id="kap5-1-en"><span class="num">5.1</span>Data sources</h3>
     <div class="tw"><table>
-     <thead><tr><th>Source</th><th>Request</th><th>Use</th></tr></thead>
+    <p>Aircraft positions come from the first source in this list that answers. All of them are asked for the circle of 1.5 × range + 2 km around the location (for the rim marks); at most the 80 nearest aircraft are shown.</p>
+    <div class="tw"><table>
+     <thead><tr><th>Order</th><th>Source</th><th>Request</th><th>Interval and notes</th></tr></thead>
      <tbody>
-      <tr><td>adsb.fi</td><td class="mono">/api/v3/lat/…/lon/…/dist/…</td><td>every 3 s; radius 1.5 × range + 2 km (for the rim marks), at most the 80 nearest aircraft</td></tr>
-      <tr><td>adsbdb.com</td><td class="mono">/v0/callsign/…</td><td>only for the selected aircraft; 48 cached entries, retried 60 s after network errors</td></tr>
-      <tr><td>Flightradar24 (optional)</td><td class="mono">/api/live/flight-positions/full?bounds=…</td><td>instead of adsb.fi when an API token is set; every 30 s by default, box around the query circle, at most 150 flights</td></tr>
+      <tr><td>1</td><td>Flightradar24 (only with an API token)</td><td class="mono">fr24api.flightradar24.com/api/live/flight-positions/full?bounds=…</td><td>every 30 s by default (set in the portal), costs credits; also delivers the route. Shown as <span class="mono">FR24</span></td></tr>
+      <tr><td>2</td><td>adsb.fi</td><td class="mono">opendata.adsb.fi/api/v3/lat/…/lon/…/dist/…</td><td>every 3 s, free, no key (roughly one public request per second allowed). Default source, not shown</td></tr>
+      <tr><td>3</td><td>adsb.lol</td><td class="mono">api.adsb.lol/v2/point/…/…/…</td><td>every 5 s, free, no key, same data format as adsb.fi (with type and registration). Shown as <span class="mono">adsb.lol</span></td></tr>
+      <tr><td>4</td><td>OpenSky Network</td><td class="mono">opensky-network.org/api/states/all?lamin=…</td><td>last resort only, every 90 s: anonymous clients get about 400 requests per day. No type or registration; positions are moved forward to the time of the answer. Shown as <span class="mono">OpenSky</span></td></tr>
+      <tr><td>–</td><td>adsbdb.com</td><td class="mono">api.adsbdb.com/v0/callsign/…</td><td>route and airline, only for the selected aircraft; 48 cached entries, retried 60 s after network errors</td></tr>
      </tbody></table></div>
-    <p>After more than three failed requests in a row the device only polls every 12 seconds. Both services are free and need no key; please do not shorten the interval (adsb.fi allows roughly one public request per second).</p>
+    <h4>Switching between sources</h4>
+    <ul>
+     <li>If a source fails twice in a row (timeout, HTTP 5xx, broken JSON), or at once on HTTP 4xx (e.g. 403 when the service blocks requests), the device skips it for <b>2 minutes</b> and asks the next one in the list right away.</li>
+     <li>On HTTP 429 (too many requests) the source rests for <b>10 minutes</b>, OpenSky for <b>30 minutes</b>; Flightradar24 also for 10 minutes after 401/402/403 (invalid token, no credits).</li>
+     <li>When the pause is over the device tries the source again, so it returns to the preferred source by itself as soon as it delivers again.</li>
+     <li>If all sources fail, the last list stays; aircraft are moved along their track for up to 2 minutes and the seconds since the last update count up bottom right.</li>
+     <li>Every switch is logged on the serial console, e.g. <span class="mono">[feed] adsb.fi: HTTP 403, skipped for 2 min</span> and <span class="mono">[feed] trying adsb.fi again</span>.</li>
+    </ul>
+    <p>Not included are airplanes.live (now requires an API key) and services that only deliver for payment or with an account.</p>
+    <h4>Live mode of this page</h4>
+    <p>The simulation above can only query OpenSky: adsb.fi and adsb.lol do not allow requests from other sites' pages in the browser (CORS). The page therefore asks OpenSky every 20 s; route, type and registration come from adsbdb.com. If OpenSky does not answer, the simulation keeps running with made-up flights. The device is not affected by this.</p>
     <h3 id="kap5-2-en"><span class="num">5.2</span>Software structure</h3>
     <div class="tw"><table>
      <thead><tr><th>File</th><th>Task</th></tr></thead>
@@ -893,8 +931,9 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
       <tr><td>Display bleibt schwarz</td><td>Nach dem Flashen <kbd>RST</kbd> drücken. Im Akkubetrieb muss GPIO 15 HIGH sein (macht die Firmware). Serielle Konsole auf Fehlermeldungen prüfen.</td></tr>
       <tr><td>Bild steht auf dem Kopf</td><td>Im Portal „Display drehen“ auf <span class="mono">1</span> setzen.</td></tr>
       <tr><td>Rot <span class="mono">WLAN</span> / „Kein WLAN“</td><td>Netz außer Reichweite oder Passwort geändert; <kbd>KEY</kbd> 8 s halten und das WLAN neu eintragen. Nur 2,4 GHz wird unterstützt.</td></tr>
-      <tr><td>„Fehler HTTP 429“</td><td>adsb.fi bremst zu viele Anfragen; das Gerät wartet automatisch länger. Mehrere Geräte im selben Netz teilen sich das Limit.</td></tr>
-      <tr><td>Rot <span class="mono">FR24 401</span> / <span class="mono">FR24 402</span></td><td>Flightradar24-Token ungültig bzw. Credits aufgebraucht; das Gerät zeigt solange Daten von adsb.fi. Token im Portal prüfen oder mit <span class="mono">-</span> löschen.</td></tr>
+      <tr><td>„Fehler HTTP 429“</td><td>Eine Quelle bremst zu viele Anfragen; das Gerät lässt sie 10 Minuten aus (OpenSky 30 Minuten) und nimmt die nächste. Mehrere Geräte im selben Netz teilen sich das Limit.</td></tr>
+      <tr><td>Grau <span class="mono">adsb.lol</span> oder <span class="mono">OpenSky</span></td><td>adsb.fi antwortet gerade nicht; das Gerät nutzt die nächste Quelle und versucht adsb.fi alle 2 Minuten erneut. Steht das dauerhaft da, zeigt die serielle Konsole den Grund (<span class="mono">[adsb.fi] fetch failed (HTTP …)</span>).</td></tr>
+      <tr><td>Rot <span class="mono">FR24 401</span> / <span class="mono">FR24 402</span></td><td>Flightradar24-Token ungültig bzw. Credits aufgebraucht; das Gerät zeigt solange Daten der freien Quellen. Token im Portal prüfen oder mit <span class="mono">-</span> löschen.</td></tr>
       <tr><td>„Fehler HTTP -1“</td><td>keine Verbindung zum Server (DNS, Internet, Firewall).</td></tr>
       <tr><td>„Kein Verkehr“</td><td>Standort prüfen (Breiten- und Längengrad nicht vertauscht?), Reichweite mit <kbd>KEY</kbd> erhöhen, Mindesthöhe senken.</td></tr>
       <tr><td>„Route unbekannt“</td><td>adsbdb.com kennt das Rufzeichen nicht, häufig bei Privat-, Fracht- und Militärflügen.</td></tr>
@@ -909,8 +948,9 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
       <tr><td>Display stays black</td><td>Press <kbd>RST</kbd> after flashing. On battery, GPIO 15 must be HIGH (the firmware does this). Check the serial console for errors.</td></tr>
       <tr><td>Picture upside down</td><td>Set “Display drehen” (rotate) to <span class="mono">1</span> in the portal.</td></tr>
       <tr><td>Red <span class="mono">WLAN</span> / “Kein WLAN”</td><td>Network out of range or password changed; hold <kbd>KEY</kbd> for 8 s and enter the Wi-Fi again. Only 2.4 GHz is supported.</td></tr>
-      <tr><td>“Fehler HTTP 429”</td><td>adsb.fi throttles too many requests; the device waits longer automatically. Several devices on one network share the limit.</td></tr>
-      <tr><td>Red <span class="mono">FR24 401</span> / <span class="mono">FR24 402</span></td><td>Flightradar24 token invalid or credits used up; meanwhile the device shows data from adsb.fi. Check the token in the portal or delete it with <span class="mono">-</span>.</td></tr>
+      <tr><td>“Fehler HTTP 429”</td><td>A source throttles too many requests; the device skips it for 10 minutes (OpenSky 30 minutes) and takes the next one. Several devices on one network share the limit.</td></tr>
+      <tr><td>Grey <span class="mono">adsb.lol</span> or <span class="mono">OpenSky</span></td><td>adsb.fi is not answering right now; the device uses the next source and retries adsb.fi every 2 minutes. If it stays like that, the serial console shows the reason (<span class="mono">[adsb.fi] fetch failed (HTTP …)</span>).</td></tr>
+      <tr><td>Red <span class="mono">FR24 401</span> / <span class="mono">FR24 402</span></td><td>Flightradar24 token invalid or credits used up; meanwhile the device shows data from the free sources. Check the token in the portal or delete it with <span class="mono">-</span>.</td></tr>
       <tr><td>“Fehler HTTP -1”</td><td>no connection to the server (DNS, internet, firewall).</td></tr>
       <tr><td>“Kein Verkehr” (no traffic)</td><td>Check the location (latitude and longitude swapped?), increase the range with <kbd>KEY</kbd>, lower the minimum altitude.</td></tr>
       <tr><td>“Route unbekannt” (route unknown)</td><td>adsbdb.com does not know the callsign, common for private, cargo and military flights.</td></tr>
@@ -943,7 +983,8 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
      <tr><td>B612</td><td><span data-l="de">Schrift auf dem Gerät (Airbus, Polarsys) und in der Simulation</span><span data-l="en">font on the device (Airbus, Polarsys) and in the simulation</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>Raleway</td><td><span data-l="de">Schrift dieser Seite (Google Fonts)</span><span data-l="en">font of this page (Google Fonts)</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>adsb.fi</td><td><span data-l="de">Flugzeugpositionen</span><span data-l="en">aircraft positions</span></td><td><span data-l="de">offene Daten, Nutzungsbedingungen des Dienstes</span><span data-l="en">open data, service terms</span></td></tr>
-     <tr><td>OpenSky Network</td><td><span data-l="de">Live-Modus der Simulation auf dieser Seite (Abfrage direkt aus deinem Browser, Standort auf ca. 1 km gerundet)</span><span data-l="en">live mode of the simulation on this page (requested straight from your browser, location rounded to about 1 km)</span></td><td><a href="https://opensky-network.org/about/terms-of-use" target="_blank" rel="noopener"><span data-l="de">Nutzungsbedingungen von OpenSky</span><span data-l="en">OpenSky terms of use</span></a><span data-l="de"> (nicht kommerziell)</span><span data-l="en"> (non-commercial)</span></td></tr>
+     <tr><td>adsb.lol</td><td><span data-l="de">Flugzeugpositionen, erster Ersatz für adsb.fi</span><span data-l="en">aircraft positions, first fallback for adsb.fi</span></td><td><a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL 1.0</a></td></tr>
+     <tr><td>OpenSky Network</td><td><span data-l="de">zweiter Ersatz am Gerät; Live-Modus der Simulation auf dieser Seite (Abfrage direkt aus deinem Browser, Standort auf ca. 1 km gerundet)</span><span data-l="en">second fallback on the device; live mode of the simulation on this page (requested straight from your browser, location rounded to about 1 km)</span></td><td><a href="https://opensky-network.org/about/terms-of-use" target="_blank" rel="noopener"><span data-l="de">Nutzungsbedingungen von OpenSky</span><span data-l="en">OpenSky terms of use</span></a><span data-l="de"> (nicht kommerziell)</span><span data-l="en"> (non-commercial)</span></td></tr>
      <tr><td>Open-Meteo Geocoding</td><td><span data-l="de">Ortssuche auf dieser Seite (Daten von GeoNames, CC BY 4.0)</span><span data-l="en">place search on this page (data from GeoNames, CC BY 4.0)</span></td><td><a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener"><span data-l="de">Bedingungen von Open-Meteo</span><span data-l="en">Open-Meteo terms</span></a><span data-l="de"> (frei für nicht kommerzielle Nutzung)</span><span data-l="en"> (free for non-commercial use)</span></td></tr>
      <tr><td>Flightradar24</td><td><span data-l="de">optionale Datenquelle mit eigenem API-Token</span><span data-l="en">optional data source with your own API token</span></td><td><span data-l="de">Nutzungsbedingungen und Tarif von Flightradar24</span><span data-l="en">Flightradar24 terms and plan</span></td></tr>
      <tr><td>adsbdb.com</td><td><span data-l="de">Routen und Airlines</span><span data-l="en">routes and airlines</span></td><td><span data-l="de">Anzeige erlaubt, keine Weiterverbreitung der Routendaten</span><span data-l="en">display allowed, no redistribution of route data</span></td></tr>
@@ -1760,7 +1801,7 @@ onLang.push(thLang);
   var bLive = $('#bLive'), liveMsgEl = $('#liveMsg'), liveMsgKey = null, liveSeq = 0;
   var LIVE_TXT = {
     locating: ['Standort wird ermittelt …', 'Locating …'],
-    noloc: ['Kein Standort: bitte in Abschnitt 3.5 einen Ort suchen oder Koordinaten eingeben, dann erneut „Live“ drücken.', 'No location: please search a place or type in coordinates in section 3.5, then press “Live” again.'],
+    noloc: ['Kein Standort: bitte im Feld „Standort für Live“ einen Ort oder Koordinaten eingeben.', 'No location: please enter a place or coordinates in the “Location for Live” field.'],
     loading: ['Lade Flugzeuge von OpenSky …', 'Loading aircraft from OpenSky …'],
     ok: ['Live: echte Flugzeuge um {c} (OpenSky, alle 20 s neu; dazwischen entlang des Kurses weitergerechnet). Der Standort geht auf etwa 1 km gerundet an OpenSky.', 'Live: real aircraft around {c} (OpenSky, refreshed every 20 s, moved along their track in between). The location is sent to OpenSky, rounded to about 1 km.'],
     limit: ['OpenSky: Kontingent für anonyme Abfragen erschöpft (HTTP 429). Neuer Versuch in 10 Minuten; bis dahin läuft die Simulation weiter.', 'OpenSky: quota for anonymous requests used up (HTTP 429). Retrying in 10 minutes; the simulation keeps running meanwhile.'],
@@ -1791,13 +1832,10 @@ onLang.push(thLang);
     live = true; liveOk = false; liveFails = 0; liveNext = 0; liveCtr = null; liveUi();
     liveCorner = 'LIVE …'; liveCornerErr = false;
     var st = savedLoc();
-    if (st) { liveGo(st.lat, st.lon, st.name); return; }
-    if (!navigator.geolocation) { liveNoLoc(); return; }
-    liveMsg('locating');
-    var my = ++liveSeq;
-    navigator.geolocation.getCurrentPosition(function (pos) {
-      if (my === liveSeq && live) { liveGo(pos.coords.latitude, pos.coords.longitude, T('deinen Standort', 'your location')); }
-    }, function () { if (my === liveSeq && live) { liveNoLoc(); } }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+    if (st) { liveGo(st.lat, st.lon, /^(Mein Standort|My location)$/.test(st.name || '') ? T('deinen Standort', 'your location') : st.name); return; }
+    /* ohne gespeicherten Ort: die Standortbox unter der Demo ortet; Erfolg kommt als „atm-loc“ zurück */
+    liveMsg('locating'); liveSeq++;
+    document.dispatchEvent(new CustomEvent('atm-locate'));
   }
   function liveNoLoc() { liveCorner = T('KEIN ORT', 'NO LOC'); liveCornerErr = true; liveMsg('noloc'); redraw(); }
   function liveGo(lat, lon, name) {
@@ -1901,7 +1939,11 @@ onLang.push(thLang);
     }
   }
   bLive.addEventListener('click', function () { if (live) { liveStop(); } else { liveStart(); } });
-  document.addEventListener('atm-loc', function () { if (live) { liveSeq++; liveBusy = false; if (liveOk) { liveOk = false; seed(); selKey = null; poll(); } liveStart(); } });
+  document.addEventListener('atm-loc', function (e) {
+    if (live) { liveSeq++; liveBusy = false; if (liveOk) { liveOk = false; seed(); selKey = null; poll(); } liveStart(); }
+    else if (e.detail && e.detail.start) { liveStart(); }  /* Ort unter der Demo gewählt: gleich live zeigen */
+  });
+  document.addEventListener('atm-loc-fail', function () { if (live && !liveCtr) { liveNoLoc(); } });
   onLang.push(liveUi);
   liveUi();
 
@@ -2030,7 +2072,7 @@ spy();
   function show() {
     boxes.forEach(function (b) {
       var co = $('.loccoord', b), out = $('.locout', b);
-      if (cur && document.activeElement !== co) { co.value = cur.lat.toFixed(4) + ', ' + cur.lon.toFixed(4); }
+      if (co && cur && document.activeElement !== co) { co.value = cur.lat.toFixed(4) + ', ' + cur.lon.toFixed(4); }
       if (msg) { out.textContent = msg; return; }
       if (!valid(cur)) { out.textContent = ''; return; }
       var lat = cur.lat.toFixed(4), lon = cur.lon.toFixed(4);
@@ -2040,21 +2082,51 @@ spy();
         '" target="_blank" rel="noopener">' + T('auf der Karte prüfen', 'check on the map') + '</a>';
     });
   }
-  function set(c, name) {
+  function set(c, name, start) {
     cur = c; label = name || ''; msg = null;
     try { localStorage.setItem(KEY + 'loc', JSON.stringify({ lat: c.lat, lon: c.lon, name: label })); } catch (e) {}
     show();
-    clearTimeout(set.t); set.t = setTimeout(function () { document.dispatchEvent(new CustomEvent('atm-loc')); }, 600);
+    clearTimeout(set.t); set.t = setTimeout(function () { document.dispatchEvent(new CustomEvent('atm-loc', { detail: { start: !!start } })); }, start ? 0 : 600);
   }
   function hits(html) { boxes.forEach(function (b) { $('.lochits', b).innerHTML = html; }); }
   try { var st = JSON.parse(localStorage.getItem(KEY + 'loc')); if (valid(st)) { cur = { lat: st.lat, lon: st.lon }; label = st.name || ''; } } catch (e) {}
 
-  var found = [], seq = 0;
-  function search(q) {
+  var found = [], seq = 0, pickStart = false;
+  /* Ortung mit eigener Zeitgrenze: manche Handys melden sich sonst nie, wenn der Standortdienst aus ist
+     oder die Abfrage des Browsers weggeklickt wurde. Erst grob (WLAN/Funkzelle), dann mit GPS. */
+  function locate(done, fail) {
+    if (!navigator.geolocation) { fail(T('Dieser Browser kann den Standort nicht ermitteln. Bitte einen Ort eingeben.', 'This browser cannot determine the location. Please type in a place.')); return; }
+    var over = false, timer = setTimeout(function () { end(null, 3); }, 30000);
+    function end(pos, code) {
+      if (over) { return; }
+      over = true; clearTimeout(timer);
+      if (pos) { done(pos); return; }
+      fail(code === 1 ? T('Ortung blockiert. Erlaube sie über das Symbol links neben der Adresse (Website-Einstellungen → Standort) oder gib einen Ort ein.', 'Location blocked. Allow it via the icon left of the address (site settings → location) or type in a place.')
+         : code === 2 ? T('Standort nicht verfügbar. Ist die Standortermittlung des Geräts eingeschaltet? Sonst bitte einen Ort eingeben.', 'Location unavailable. Is location turned on on your device? Otherwise please type in a place.')
+         : T('Die Ortung dauert zu lange. Bitte einen Ort eingeben oder noch einmal „Orten“ drücken.', 'Locating takes too long. Please type in a place or press “Locate” again.'));
+    }
+    function attempt(high) {
+      navigator.geolocation.getCurrentPosition(function (p) { end(p); }, function (e) {
+        if (e.code !== 1 && !high) { attempt(true); } else { end(null, e.code); }
+      }, { enableHighAccuracy: high, timeout: high ? 15000 : 8000, maximumAge: 600000 });
+    }
+    attempt(false);
+  }
+  function geo(start) {
+    msg = T('Standort wird ermittelt … (ggf. die Abfrage des Browsers bestätigen)', 'Locating … (confirm the browser prompt if asked)'); show();
+    locate(function (pos) {
+      set({ lat: pos.coords.latitude, lon: pos.coords.longitude }, T('Mein Standort', 'My location'), start);
+    }, function (m) {
+      msg = m; show();
+      document.dispatchEvent(new CustomEvent('atm-loc-fail'));
+    });
+  }
+  document.addEventListener('atm-locate', function () { geo(true); });
+  function search(q, start) {
     q = q.trim();
     if (!q) { hits(''); return; }
     var c = parseCoord(q);
-    if (c) { hits(''); set(c); return; }  /* Koordinaten ins Suchfeld getippt */
+    if (c) { hits(''); set(c, '', start); return; }  /* Koordinaten ins Suchfeld getippt */
     var my = ++seq;
     hits('<li class="note">' + T('Suche …', 'Searching …') + '</li>');
     fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&format=json&language=' + lang() + '&name=' + encodeURIComponent(q))
@@ -2073,33 +2145,25 @@ spy();
       });
   }
   boxes.forEach(function (b) {
-    var q = $('.locq', b), co = $('.loccoord', b);
-    $('.locsearch', b).addEventListener('submit', function (e) { e.preventDefault(); search(q.value); });
+    var q = $('.locq', b), co = $('.loccoord', b), top = b.classList.contains('simloc');
+    $('.locsearch', b).addEventListener('submit', function (e) { e.preventDefault(); pickStart = top; search(q.value, top); });
     $('.lochits', b).addEventListener('click', function (e) {
       var btn = e.target.closest('button[data-i]');
       if (!btn) { return; }
       var r = found[+btn.getAttribute('data-i')];
-      set({ lat: r.latitude, lon: r.longitude }, [r.name, r.admin1, r.country].filter(Boolean).join(', '));
+      set({ lat: r.latitude, lon: r.longitude }, [r.name, r.admin1, r.country].filter(Boolean).join(', '), pickStart);
       hits('');
       boxes.forEach(function (x) { $('.locq', x).value = r.name; });
     });
-    co.addEventListener('input', function () {
-      var c = parseCoord(co.value);
-      co.setAttribute('aria-invalid', co.value.trim() !== '' && !c);
-      if (c) { set(c); }
-    });
-    co.addEventListener('blur', function () { co.removeAttribute('aria-invalid'); show(); });
-    $('.locgeo', b).addEventListener('click', function () {
-      if (!navigator.geolocation) { msg = T('Dieser Browser kann den Standort nicht ermitteln.', 'This browser cannot determine the location.'); show(); return; }
-      msg = T('Standort wird ermittelt …', 'Locating …'); show();
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        set({ lat: pos.coords.latitude, lon: pos.coords.longitude }, T('Mein Standort', 'My location'));
-      }, function (err) {
-        msg = err.code === 1 ? T('Ortung nicht erlaubt. Bitte einen Ort suchen oder Koordinaten eingeben.', 'Location not allowed. Please search a place or type in the coordinates.')
-                             : T('Standort konnte nicht ermittelt werden.', 'The location could not be determined.');
-        show();
-      }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
-    });
+    if (co) {
+      co.addEventListener('input', function () {
+        var c = parseCoord(co.value);
+        co.setAttribute('aria-invalid', co.value.trim() !== '' && !c);
+        if (c) { set(c); }
+      });
+      co.addEventListener('blur', function () { co.removeAttribute('aria-invalid'); show(); });
+    }
+    $('.locgeo', b).addEventListener('click', function () { geo(top); });
   });
   onLang.push(show);
   show();

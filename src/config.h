@@ -61,6 +61,14 @@ constexpr int kInfoPaneW = kScreenW - kInfoPaneX;
 
 // --- Timing ---
 constexpr uint32_t kAdsbPollIntervalMs = 3000;  // adsb.fi public limit ~1 req/s
+constexpr uint32_t kLolPollIntervalMs = 5000;   // adsb.lol (fallback 1)
+// OpenSky (fallback 2): anonymous clients get about 400 requests per day.
+constexpr uint32_t kOpenSkyPollIntervalMs = 90000;
+// A source that failed twice in a row (or answered 4xx) is skipped for a while;
+// afterwards the device goes back to the source higher up in the order.
+constexpr uint32_t kSourceRetryMs = 2 * 60 * 1000;
+constexpr uint32_t kSourceLimitMs = 10 * 60 * 1000;      // after HTTP 429
+constexpr uint32_t kOpenSkyLimitMs = 30 * 60 * 1000;     // OpenSky after HTTP 429
 constexpr uint32_t kHttpTimeoutMs = 8000;
 constexpr uint32_t kSweepPeriodMs = 4000;
 constexpr uint32_t kFrameIntervalMs = 33;
@@ -72,7 +80,7 @@ constexpr uint32_t kAutoCycleMs = 8000;    // auto-cycle dwell per aircraft
 // aircraft are moved along their track between queries.
 constexpr uint16_t kFr24DefaultPollS = 30;
 constexpr uint16_t kFr24MinPollS = 5;
-constexpr uint32_t kFr24BlockMs = 10 * 60 * 1000;  // after 401/402/403: adsb.fi for 10 min
+constexpr uint32_t kFr24BlockMs = 10 * 60 * 1000;  // after 401/402/403: free sources for 10 min
 constexpr uint32_t kMaxExtrapolateMs = 120000;      // dead reckoning limit
 
 // --- Limits ---

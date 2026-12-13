@@ -22,12 +22,13 @@ mit zwei Tasten, wahlweise mit oder ohne Touch.
   und Sonderzeichen wie in „Zürich“ oder „São Paulo“.
 - **Flugdetails (rechts):** Rufzeichen, Airline, Route (IATA-Codes und Städte),
   Höhe mit Steig-/Sinkpfeil, Geschwindigkeit, Entfernung, Kurs, Typ, Kennzeichen.
-- **Daten:** [adsb.fi](https://adsb.fi) (offene API, etwa alle 3 s),
+- **Daten:** [adsb.fi](https://adsb.fi) (offene API, etwa alle 3 s), bei Ausfall automatisch
+  [adsb.lol](https://adsb.lol) und als letzter Ersatz das [OpenSky Network](https://opensky-network.org),
   Route und Airline von [adsbdb.com](https://www.adsbdb.com) nur für den ausgewählten Flug (zwischengespeichert).
 - **Reichweite:** 5 / 10 / 20 / 40 / 80 km, in Luftfahrt-Einheiten 3 / 5 / 10 / 20 / 40 nm.
 - **Deutsch oder Englisch** für Display und Einstellungsseite.
 - **Auto-Modus** (ab Werk an): wechselt alle 8 s zum nächsten Flugzeug in Reichweite.
-- **Flightradar24 (optional):** mit eigenem API-Token als Datenquelle statt adsb.fi, Token im Setup-Portal eintragen.
+- **Flightradar24 (optional):** mit eigenem API-Token als bevorzugte Datenquelle, Token im Setup-Portal eintragen.
 - **Einrichtung über das Handy:** WLAN und Einstellungen über ein Captive-Portal, ohne Code-Änderung.
 
 | Luftfahrt-Einheiten + Auto-Modus | Kein Verkehr | WLAN-Einrichtung |
@@ -81,7 +82,7 @@ rechte Hälfte antippen = nächstes Flugzeug, Reichweite oben links antippen = n
 
 Mit einem Abo der offiziellen [Flightradar24-API](https://fr24api.flightradar24.com/) den API-Token
 im Portal eintragen; dann kommen die Flugzeuge von Flightradar24 (`/api/live/flight-positions/full`)
-statt von adsb.fi, inklusive Abflug- und Zielflughafen. Städte kommen weiter von adsbdb.com.
+zuerst von Flightradar24, inklusive Abflug- und Zielflughafen. Städte kommen weiter von adsbdb.com.
 
 - Der Token wird nur im Gerät gespeichert und im Portal nicht wieder angezeigt.
 - Die Verbindung prüft das Server-Zertifikat gegen die eingebauten Mozilla-Stammzertifikate
@@ -89,7 +90,22 @@ statt von adsb.fi, inklusive Abflug- und Zielflughafen. Städte kommen weiter vo
 - Jede Abfrage kostet Credits. Standard ist eine Abfrage alle 30 s; dazwischen bewegt das Gerät
   die Flugzeuge entlang ihres Kurses weiter. Verbrauch im FR24-Kundenbereich prüfen.
 - Bei ungültigem Token oder leeren Credits zeigt das Radar unten rechts `FR24 401`/`FR24 402`
-  und nutzt 10 Minuten lang adsb.fi. Solange FR24 liefert, steht dort grau `FR24`.
+  und nutzt 10 Minuten lang die freien Quellen. Solange FR24 liefert, steht dort grau `FR24`.
+
+### Datenquellen und Umschaltung
+
+Das Gerät nimmt die erste Quelle, die antwortet:
+
+| # | Quelle | Abstand | Hinweis unten rechts |
+|---|--------|---------|----------------------|
+| 1 | Flightradar24 (nur mit Token) | 30 s (einstellbar) | `FR24` |
+| 2 | adsb.fi `/api/v3/lat/…/lon/…/dist/…` | 3 s | – |
+| 3 | adsb.lol `/v2/point/…/…/…` | 5 s | `adsb.lol` |
+| 4 | OpenSky `/api/states/all` (anonym, ca. 400 Abfragen/Tag) | 90 s | `OpenSky` |
+
+Zwei Fehler in Folge oder sofort ein HTTP-4xx: Quelle 2 Minuten aussetzen, sofort die nächste fragen.
+HTTP 429: 10 Minuten (OpenSky 30). Danach wird die Quelle wieder versucht, das Gerät kehrt also von
+selbst zur bevorzugten Quelle zurück. Jeder Wechsel steht in der seriellen Konsole (`[feed] …`).
 
 Die Einstellungen liegen im Flash (NVS) und bleiben nach einem Neustart erhalten.
 
@@ -132,7 +148,7 @@ Das Bild wird komplett in einem Puffer im PSRAM gezeichnet und in einem Stück �
 ```
 src/
   main.cpp       Setup, Hauptschleife, Tasten, Auswahl, WLAN-Portal
-  feed.cpp/.h    Hintergrund-Task (Core 0): adsb.fi- oder Flightradar24-Abfrage, adsbdb-Routen, Cache
+  feed.cpp/.h    Hintergrund-Task (Core 0): Abfrage mit Umschaltung FR24 → adsb.fi → adsb.lol → OpenSky, adsbdb-Routen, Cache
   ui.cpp/.h      Zeichnen von Radar und Info-Panel (hardwareunabhängig)
   model.h        Datentypen, Einheiten, Geodäsie
   settings.*     Einstellungen im NVS
@@ -153,7 +169,7 @@ Layout anpassen geht am schnellsten mit der PC-Vorschau, ohne jedes Mal zu flash
 
 - **Nicht für sicherheitskritische Zwecke.** Die Daten kommen aus freien Community-Feeds;
   sie können unvollständig, verzögert oder falsch sein.
-- adsb.fi und adsbdb.com sind kostenlose Dienste. Bitte das Abfrageintervall nicht verkürzen
+- adsb.fi, adsb.lol (Daten unter ODbL), OpenSky und adsbdb.com sind kostenlose Dienste. Bitte das Abfrageintervall nicht verkürzen
   (adsb.fi erlaubt öffentlich etwa 1 Anfrage pro Sekunde).
 - Die Routendaten von adsbdb.com dürfen laut deren Bedingungen nur angezeigt,
   nicht weiterverbreitet werden.
