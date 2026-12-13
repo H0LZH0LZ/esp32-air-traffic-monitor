@@ -33,6 +33,7 @@ URLS = {
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "src" / "data" / "tables.h"
+WEB_OUT = ROOT / "docs" / "data" / "places.json"
 
 
 def fetch(cache: Path, name: str) -> bytes:
@@ -188,6 +189,14 @@ constexpr int kTypeCount = {len(names)};
 """
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(out)
+
+    # Same airports and airlines for the live demo on the project page: the
+    # route services there return codes only. {"ap": {ICAO: [IATA, city]},
+    # "al": {ICAO: name}}; IATA codes are looked up by searching the values.
+    web = {"ap": {icao: [iata, city] for icao, iata, city in ap_rows},
+           "al": {k: v[0] for k, v in sorted(al.items())}}
+    WEB_OUT.parent.mkdir(parents=True, exist_ok=True)
+    WEB_OUT.write_text(json.dumps(web, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{OUT}: {len(ap_rows)} airports, {len(al)} airlines, {len(names)} types, "
           f"{len(pool.data)} bytes of text")
 

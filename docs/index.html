@@ -253,6 +253,12 @@ esp-web-install-button{display:block}
 .aplbox label{display:flex;flex-direction:column;gap:4px;margin-top:4px}
 .aplbox input{min-height:40px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card);color:var(--fg)}
 .aplbox .note{margin:6px 0 0}
+.aplbox .keyrow{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;margin-top:8px}
+.aplbox .keyrow label{flex:1 1 200px;margin:0}
+.aplbox .keyrow .sbtn{flex:0 0 auto;min-height:40px}
+.aplbox .keyout{flex:1 1 100%;margin:0;min-height:1em}
+.aplbox .keyout.ok{color:#2e8b57}
+.aplbox .keyout.err{color:#d0342c}
 .lochits button{width:100%;min-height:44px;text-align:left;padding:6px 12px;font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:var(--rad);cursor:pointer}
 .lochits button:hover{background:var(--hov)}
 .lochits small{color:var(--mute)}
@@ -416,8 +422,10 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <p class="locout" aria-live="polite"></p>
      <details class="aplbox">
       <summary><span data-l="de">Eigener Zugang (optional)</span><span data-l="en">Own access (optional)</span></summary>
-      <label><span data-l="de">API-Schlüssel von airplanes.live</span><span data-l="en">airplanes.live API key</span><input class="aplkey" type="password" autocomplete="off"></label>
-      <p class="note"><span data-l="de">Bleibt nur in diesem Browser und geht nur an airplanes.live. Mit Schlüssel fragt die Demo zuerst airplanes.live.</span><span data-l="en">Stays in this browser only and is sent to airplanes.live only. With a key the demo asks airplanes.live first.</span></p>
+      <div class="keyrow" data-svc="apl"><label><span data-l="de">airplanes.live: API-Schlüssel (Positionen)</span><span data-l="en">airplanes.live: API key (positions)</span><input class="aplkey" type="password" autocomplete="off"></label><button type="button" class="sbtn keytest"><span data-l="de">Testen</span><span data-l="en">Test</span></button><p class="keyout" aria-live="polite"></p></div>
+      <div class="keyrow" data-svc="al"><label><span data-l="de">AirLabs: API-Schlüssel (Routen)</span><span data-l="en">AirLabs: API key (routes)</span><input class="alkey" type="password" autocomplete="off"></label><button type="button" class="sbtn keytest"><span data-l="de">Testen</span><span data-l="en">Test</span></button><p class="keyout" aria-live="polite"></p></div>
+      <div class="keyrow" data-svc="fr24"><label><span data-l="de">Flightradar24: API-Token (Routen)</span><span data-l="en">Flightradar24: API token (routes)</span><input class="fr24key" type="password" autocomplete="off"></label><button type="button" class="sbtn keytest"><span data-l="de">Testen</span><span data-l="en">Test</span></button><p class="keyout" aria-live="polite"></p></div>
+      <p class="note"><span data-l="de">Schlüssel bleiben nur in diesem Browser und gehen nur an den jeweiligen Dienst. Mit airplanes.live-Schlüssel kommen die Positionen zuerst von dort. AirLabs und Flightradar24 fragt die Demo nur nach der Route eines Flugzeugs, das du selbst auswählst (BOOT oder Klick), und jede Route nur einmal. „Testen“ schickt eine Abfrage und zeigt, ob der Dienst aus dem Browser antwortet; bei Flightradar24 kostet das Credits. FlightAware und OpenSky erlauben keine Abfragen aus dem Browser und fehlen deshalb hier; am Gerät gehen alle Dienste.</span><span data-l="en">Keys stay in this browser only and are sent only to the respective service. With an airplanes.live key the positions come from there first. The demo asks AirLabs and Flightradar24 only for the route of an aircraft you select yourself (BOOT or click), and each route only once. “Test” sends one request and shows whether the service answers from the browser; with Flightradar24 this costs credits. FlightAware and OpenSky do not allow requests from the browser and are therefore missing here; the device can use all services.</span></p>
      </details>
     </div>
     <p class="livemsg" id="liveMsg" aria-live="polite" hidden></p>
@@ -912,7 +920,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <h4>Routen und Airline</h4>
     <p>Start, Ziel und Airline holt das Gerät nur für das ausgewählte Flugzeug, in dieser Reihenfolge; die erste Quelle mit Start und Ziel gewinnt:</p>
     <h4>Live-Modus dieser Seite</h4>
-    <p>Der Knopf „Live“ fragt alle 20 s nacheinander airplanes.live (nur mit eigenem Schlüssel, einzugeben unter „Eigener Zugang“ an der Demo), adsb.fi, adsb.lol und OpenSky; die erste Quelle, die antwortet, liefert. Route und Airline kommen von adsbdb.com. Ein Browser darf einen Dienst aber nur abfragen, wenn dieser das für fremde Seiten erlaubt (CORS). adsb.lol und OpenSky tun das derzeit nicht, bei adsb.fi hängt es vom Dienst ab; verlässlich klappt es mit einem airplanes.live-Schlüssel. Eine Quelle, die nicht antwortet, wird 5 bis 30 Minuten übersprungen. Antwortet keine, läuft die Simulation mit ausgedachten Flügen weiter. Das Gerät ist davon nicht betroffen: Es ist kein Browser und darf alle Quellen abfragen.</p>
+    <p>Der Knopf „Live“ fragt alle 20 s nacheinander airplanes.live (nur mit eigenem Schlüssel, einzugeben unter „Eigener Zugang“ an der Demo), adsb.fi, adsb.lol und OpenSky; die erste Quelle, die antwortet, liefert. Route und Airline kommen von adsbdb.com; mit eigenem Schlüssel für AirLabs oder Flightradar24 fragt die Demo für ein selbst ausgewähltes Flugzeug zuerst diese Dienste und merkt sich gefundene Routen 30 Tage im Browser. Mit „Testen“ neben jedem Feld siehst du, ob der Dienst aus dem Browser antwortet. Ein Browser darf einen Dienst aber nur abfragen, wenn dieser das für fremde Seiten erlaubt (CORS). adsb.lol und OpenSky tun das derzeit nicht, bei adsb.fi hängt es vom Dienst ab; verlässlich klappt es mit einem airplanes.live-Schlüssel. Eine Quelle, die nicht antwortet, wird 5 bis 30 Minuten übersprungen. Antwortet keine, läuft die Simulation mit ausgedachten Flügen weiter. Das Gerät ist davon nicht betroffen: Es ist kein Browser und darf alle Quellen abfragen.</p>
     <h3 id="kap5-2"><span class="num">5.2</span>Software-Aufbau</h3>
     <div class="tw"><table>
      <thead><tr><th>Datei</th><th>Aufgabe</th></tr></thead>
@@ -969,7 +977,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
     <h4>Routes and airline</h4>
     <p>The device fetches origin, destination and airline only for the selected aircraft, in this order; the first source with both origin and destination wins:</p>
     <h4>Live mode of this page</h4>
-    <p>The “Live” button asks, every 20 s and one after another, airplanes.live (only with your own key, entered under “Own access” at the demo), adsb.fi, adsb.lol and OpenSky; the first source that answers delivers. Route and airline come from adsbdb.com. A browser may only query a service if it allows this for other sites (CORS). adsb.lol and OpenSky currently do not; for adsb.fi it depends on the service; an airplanes.live key works reliably. A source that does not answer is skipped for 5 to 30 minutes. If none answers, the simulation keeps running with made-up flights. The device is not affected: it is not a browser and may query all sources.</p>
+    <p>The “Live” button asks, every 20 s and one after another, airplanes.live (only with your own key, entered under “Own access” at the demo), adsb.fi, adsb.lol and OpenSky; the first source that answers delivers. Route and airline come from adsbdb.com; with your own AirLabs or Flightradar24 key the demo asks these services first for an aircraft you select yourself and remembers routes found for 30 days in the browser. “Test” next to each field shows whether the service answers from the browser. A browser may only query a service if it allows this for other sites (CORS). adsb.lol and OpenSky currently do not; for adsb.fi it depends on the service; an airplanes.live key works reliably. A source that does not answer is skipped for 5 to 30 minutes. If none answers, the simulation keeps running with made-up flights. The device is not affected: it is not a browser and may query all sources.</p>
     <h3 id="kap5-2-en"><span class="num">5.2</span>Software structure</h3>
     <div class="tw"><table>
      <thead><tr><th>File</th><th>Task</th></tr></thead>
@@ -1526,18 +1534,18 @@ onLang.push(thLang);
     return { dist: Math.hypot(x, y), brg: (Math.atan2(x, y) * 180 / Math.PI + 360) % 360, trk: smooth ? p.trk : p.ptrk };
   }
   function inRangeCount() { return list.filter(function (e) { return e.dist <= rangeKm(); }).length; }
-  function select(i, quiet) {
+  function select(i, quiet, manual) {
     sel = i;
     selKey = (i >= 0 && list[i]) ? keyOf(list[i].p) : null;
-    if (live && liveOk && list[i]) { enrich(list[i].p); }
+    if (live && liveOk && list[i]) { enrich(list[i].p, manual); }
     if (!quiet) { announce(); }
   }
-  function selectNext() {
+  function selectNext(manual) {
     if (!list.length) { select(-1); return; }
     var any = inRangeCount() > 0;
     for (var s = 1; s <= list.length; s++) {
       var i = (sel + s + list.length) % list.length;
-      if (!any || list[i].dist <= rangeKm()) { select(i); return; }
+      if (!any || list[i].dist <= rangeKm()) { select(i, false, manual); return; }
     }
   }
   function announce() {
@@ -1839,7 +1847,7 @@ onLang.push(thLang);
   }
   bindButton($('#bBoot'), 1000, function () {
     if (msgUntil > simTime) { msgUntil = 0; return; }
-    selectNext(); lastManual = simTime;
+    selectNext(true); lastManual = simTime;
   }, function () { auto = !auto; lastCycle = simTime; });
   bindButton($('#bKey'), 3000, function () {
     if (msgUntil > simTime) { msgUntil = 0; return; }
@@ -1868,7 +1876,7 @@ onLang.push(thLang);
   });
   function canvasClick(clientX, clientY) {
     var r = cv.getBoundingClientRect(), x = (clientX - r.left) / r.width * W, y = (clientY - r.top) / r.height * H;
-    if (x > PW) { selectNext(); lastManual = simTime; redraw(); return; }
+    if (x > PW) { selectNext(true); lastManual = simTime; redraw(); return; }
     var best = -1, bd = 14, ppk = R / rangeKm();
     list.forEach(function (en, i) {
       var sh = shown(en);
@@ -1876,7 +1884,7 @@ onLang.push(thLang);
       var pt = polar(sh.brg, sh.dist * ppk), d = Math.hypot(pt[0] - x, pt[1] - y);
       if (d < bd) { bd = d; best = i; }
     });
-    if (best >= 0) { select(best); lastManual = simTime; redraw(); }
+    if (best >= 0) { select(best, false, true); lastManual = simTime; redraw(); }
   }
 
   // ---- Live-Modus (OpenSky, Route und Typ von adsbdb.com) ----
@@ -2037,34 +2045,159 @@ onLang.push(thLang);
     liveMsg('ok', { c: c.name || (c.lat.toFixed(2) + ', ' + c.lon.toFixed(2)), s: src.name });
     poll(); redraw();
   }
-  var aplIn = $('.simloc .aplkey');
-  if (aplIn) {
-    aplIn.value = aplKey();
-    aplIn.addEventListener('change', function () {
-      try { localStorage.setItem(KEY + 'aplkey', aplIn.value.trim()); } catch (e) {}
-      liveBlock.apl = 0;
-      if (live && liveCtr) { liveNext = 0; if (paused || !visible) { liveFetch(); } }
+  function stored(n) { try { return (localStorage.getItem(KEY + n) || '').trim(); } catch (e) { return ''; } }
+  function alKey() { return stored('alkey'); }
+  function fr24Key() { return stored('fr24key'); }
+  function hasRouteKey() { return !!(alKey() || fr24Key()); }
+  /* „Testen“: eine Abfrage, Ergebnis in Klartext */
+  function keyTest(svc, k) {
+    if (svc === 'apl') {
+      return svcJson('https://api.airplanes.live/v2/point/50.03/8.56/5', { 'X-API-Key': k }).then(function (j) {
+        return T('antwortet, ', 'answers, ') + ((j && j.ac) || []).length + T(' Flugzeuge um Frankfurt', ' aircraft around Frankfurt');
+      });
+    }
+    if (svc === 'al') {
+      return svcJson('https://airlabs.co/api/v9/ping?api_key=' + encodeURIComponent(k)).then(function (j) {
+        if (j && j.error) { var e = new Error(j.error.message || j.error.code); e.code = j.error.code; throw e; }
+        return T('antwortet, Schlüssel gültig', 'answers, key valid');
+      });
+    }
+    return svcJson('https://fr24api.flightradar24.com/api/flight-summary/light?limit=1&callsigns=DLH400' + fr24Window(),
+      { 'Accept-Version': 'v1', 'Authorization': 'Bearer ' + k }).then(function () { return T('antwortet, Token gültig', 'answers, token valid'); });
+  }
+  function keyTestError(e) {
+    if (e instanceof TypeError) {
+      return T('keine Antwort: Der Dienst erlaubt keine Abfragen aus dem Browser (CORS) oder es gibt keine Verbindung. Am Gerät funktioniert der Schlüssel trotzdem.',
+        'no answer: the service does not allow requests from the browser (CORS) or there is no connection. The key still works on the device.');
+    }
+    if (e.status === 401 || e.status === 403 || /key/i.test(e.code || '')) { return T('Schlüssel ungültig', 'key not valid') + ' (' + (e.status ? 'HTTP ' + e.status : e.message) + ')'; }
+    if (e.status === 402 || /limit/i.test(e.code || '')) { return T('Kontingent oder Credits aufgebraucht', 'quota or credits used up') + ' (' + (e.status ? 'HTTP ' + e.status : e.message) + ')'; }
+    if (e.status === 429) { return T('zu viele Anfragen, später erneut testen', 'too many requests, test again later'); }
+    return T('Fehler: ', 'error: ') + e.message;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.simloc .keyrow'), function (row) {
+    var svc = row.getAttribute('data-svc'), inp = row.querySelector('input'), out = row.querySelector('.keyout'), b = row.querySelector('.keytest');
+    b.addEventListener('click', function () {
+      var k = inp.value.trim();
+      try { localStorage.setItem(KEY + inp.className, k); } catch (e) {}
+      out.className = 'keyout';
+      if (!k) { out.textContent = T('Erst einen Schlüssel eintragen.', 'Enter a key first.'); return; }
+      out.textContent = T('teste …', 'testing …'); b.disabled = true;
+      keyTest(svc, k).then(function (m) { out.className = 'keyout ok'; out.textContent = '✓ ' + m; },
+        function (e) { out.className = 'keyout err'; out.textContent = '✕ ' + keyTestError(e); })
+        .then(function () { b.disabled = false; });
+    });
+  });
+  [['aplkey', function () { liveBlock.apl = 0; if (live && liveCtr) { liveNext = 0; if (paused || !visible) { liveFetch(); } } }],
+   ['alkey', null], ['fr24key', null]].forEach(function (k) {
+    var inp = $('.simloc .' + k[0]);
+    if (!inp) { return; }
+    inp.value = stored(k[0]);
+    inp.addEventListener('change', function () {
+      try { localStorage.setItem(KEY + k[0], inp.value.trim()); } catch (e) {}
+      paidRoutes = {};
+      if (k[1]) { k[1](); }
+    });
+  });
+  /* Route, Airline, Typ und Kennung des ausgewählten Flugzeugs; einmal pro Flugzeug.
+     Reihenfolge wie am Gerät: Speicher -> (nur bei eigener Auswahl) AirLabs -> Flightradar24 -> adsbdb */
+  var routeCache = {}, acCache = {}, paidRoutes = {}, placesP = null;
+  function getJson(url) { return fetch(url).then(function (r) { if (r.status === 404) { return null; } if (!r.ok) { throw new Error(r.status); } return r.json(); }); }
+  function svcJson(url, headers) {
+    return fetch(url, { headers: headers || {} }).then(function (r) {
+      if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+      return r.json();
     });
   }
-  /* Route, Airline, Typ und Kennung des ausgewählten Flugzeugs; einmal pro Flugzeug */
-  var routeCache = {}, acCache = {};
-  function getJson(url) { return fetch(url).then(function (r) { if (r.status === 404) { return null; } if (!r.ok) { throw new Error(r.status); } return r.json(); }); }
-  function enrich(p) {
-    if (p.cs && !p.rt) {
+  /* Flughäfen und Airlines aus tools/data/make_tables.py, nur geladen, wenn ein Dienst nur Codes liefert */
+  function places() {
+    return placesP || (placesP = fetch('data/places.json').then(function (r) { return r.json(); }).then(function (pl) {
+      pl.iata = {};
+      Object.keys(pl.ap).forEach(function (k) { if (!pl.iata[pl.ap[k][0]]) { pl.iata[pl.ap[k][0]] = k; } });
+      return pl;
+    }).catch(function () { placesP = null; return { ap: {}, al: {}, iata: {} }; }));
+  }
+  function airport(pl, code) {
+    code = (code || '').toUpperCase();
+    var a = pl.ap[code] || pl.ap[pl.iata[code]];
+    return a ? { c: a[0], city: a[1] } : { c: code, city: '' };
+  }
+  function savedRoutes() { try { return JSON.parse(localStorage.getItem(KEY + 'routes') || '{}'); } catch (e) { return {}; } }
+  function savedRoute(cs) {
+    var r = savedRoutes()[cs];
+    return r && Date.now() - r.t < 30 * 864e5 ? r : null;
+  }
+  function saveRoute(cs, r) {
+    var all = savedRoutes(), keys = Object.keys(all);
+    if (keys.length >= 300) { keys.sort(function (a, b) { return all[a].t - all[b].t; }).slice(0, 60).forEach(function (k) { delete all[k]; }); }
+    all[cs] = { o: r.o, oc: r.oc, d: r.d, dc: r.dc, al: r.al, src: r.src, t: Date.now() };
+    try { localStorage.setItem(KEY + 'routes', JSON.stringify(all)); } catch (e) {}
+  }
+  function routeAirLabs(cs, k) {
+    return svcJson('https://airlabs.co/api/v9/flight?flight_icao=' + encodeURIComponent(cs) + '&api_key=' + encodeURIComponent(k)).then(function (j) {
+      if (j && j.error) { var e = new Error(j.error.message || j.error.code || 'error'); e.code = j.error.code; throw e; }
+      var f = j && j.response; if (Array.isArray(f)) { f = f[0]; }
+      var o = f && (f.dep_iata || f.dep_icao), d = f && (f.arr_iata || f.arr_icao);
+      return o && d ? { o: o, d: d, al: f.airline_icao || '', src: 'AirLabs' } : null;
+    });
+  }
+  function fr24Window() {
+    var n = Date.now();
+    return '&flight_datetime_from=' + new Date(n - 12 * 3600e3).toISOString().slice(0, 19) + '&flight_datetime_to=' + new Date(n + 2 * 3600e3).toISOString().slice(0, 19);
+  }
+  function routeFr24(cs, k) {
+    return svcJson('https://fr24api.flightradar24.com/api/flight-summary/light?limit=5&sort=desc&callsigns=' + encodeURIComponent(cs) + fr24Window(),
+      { 'Accept-Version': 'v1', 'Authorization': 'Bearer ' + k }).then(function (j) {
+      var list = j && j.data || [], f = list[0];
+      list.forEach(function (x) { if (x.flight_ended === false && f === list[0]) { f = x; } });
+      var d = f && (f.dest_icao_actual || f.dest_icao);
+      return f && f.orig_icao && d ? { o: f.orig_icao, d: d, al: f.painted_as || f.operating_as || '', src: 'Flightradar24' } : null;
+    });
+  }
+  /* Codes in IATA umsetzen, Städte und Airline-Namen ergänzen */
+  function completeRoute(r) {
+    return places().then(function (pl) {
+      var a = airport(pl, r.o), b = airport(pl, r.d);
+      return { o: a.c, oc: a.city, d: b.c, dc: b.city, al: pl.al[(r.al || '').toUpperCase()] || r.al || '', src: r.src };
+    });
+  }
+  function paidRoute(cs) {
+    if (paidRoutes[cs]) { return paidRoutes[cs]; }
+    var al = alKey(), fr = fr24Key();
+    var chain = Promise.resolve(null);
+    if (al) { chain = chain.then(function (r) { return r || routeAirLabs(cs, al).catch(function (e) { console.warn('[route] AirLabs', e.message); return null; }); }); }
+    if (fr) { chain = chain.then(function (r) { return r || routeFr24(cs, fr).catch(function (e) { console.warn('[route] Flightradar24', e.message); return null; }); }); }
+    return (paidRoutes[cs] = chain.then(function (r) {
+      if (!r) { return null; }
+      return completeRoute(r).then(function (c) { saveRoute(cs, c); return c; });
+    }));
+  }
+  function freeRoute(cs) {
+    return routeCache[cs] || (routeCache[cs] = getJson('https://api.adsbdb.com/v0/callsign/' + encodeURIComponent(cs)).then(function (j) {
+      var f = j && j.response && j.response.flightroute;
+      if (!f || !f.origin || !f.destination) { return null; }
+      return { al: f.airline && f.airline.name || '',
+        o: f.origin.iata_code || f.origin.icao_code, oc: f.origin.municipality || f.origin.name || '',
+        d: f.destination.iata_code || f.destination.icao_code, dc: f.destination.municipality || f.destination.name || '', src: 'adsbdb' };
+    }).catch(function () { delete routeCache[cs]; return null; }));
+  }
+  function applyRoute(p, cs, r) {
+    p.rt = 2;
+    if (r && p.cs === cs) { p.al = r.al || p.al || ''; p.o = r.o; p.oc = r.oc || ''; p.d = r.d; p.dc = r.dc || ''; }
+    announce(); redraw();
+  }
+  function enrich(p, manual) {
+    var cs = p.cs;
+    if (cs && !p.rt) {
       p.rt = 1;
-      var cs = p.cs;
-      var pr = routeCache[cs] || (routeCache[cs] = getJson('https://api.adsbdb.com/v0/callsign/' + encodeURIComponent(cs)).then(function (j) {
-        return j && j.response && j.response.flightroute || null;
-      }).catch(function () { delete routeCache[cs]; return null; }));
-      pr.then(function (f) {
-        p.rt = 2;
-        if (f && f.origin && f.destination && p.cs === cs) {
-          p.al = f.airline && f.airline.name || '';
-          p.o = f.origin.iata_code || f.origin.icao_code; p.oc = f.origin.municipality || f.origin.name || '';
-          p.d = f.destination.iata_code || f.destination.icao_code; p.dc = f.destination.municipality || f.destination.name || '';
-        }
-        announce(); redraw();
-      });
+      var c = savedRoute(cs), useKeys = manual && hasRouteKey();
+      if (useKeys) { p.paid = true; }
+      var pr = c ? Promise.resolve(c) : useKeys ? paidRoute(cs).then(function (r) { return r || freeRoute(cs); }) : freeRoute(cs);
+      pr.then(function (r) { applyRoute(p, cs, r); });
+    } else if (cs && manual && p.rt === 2 && !p.o && !p.paid && hasRouteKey()) {
+      /* vorher nur kostenlos gesucht und nichts gefunden: jetzt einmal die Dienste mit Schlüssel */
+      p.paid = true; p.rt = 1; redraw();
+      paidRoute(cs).then(function (r) { applyRoute(p, cs, r); });
     }
     if (p.hex && !p.ac) {
       p.ac = 1;
