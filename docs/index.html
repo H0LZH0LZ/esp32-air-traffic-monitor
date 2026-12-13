@@ -229,7 +229,14 @@ kbd{font:12.5px var(--mono);background:var(--card2);border:1px solid var(--line)
 esp-web-install-button{display:block}
 .locbox{border:1px solid var(--line);border-radius:var(--rad);padding:12px;margin:8px 0 16px;background:var(--card2)}
 .locrow{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
-.locrow label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1 1 140px}
+.locrow{align-items:flex-end}
+.locrow label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1 1 180px;min-width:0}
+.locbox .lochits{list-style:none;margin:-4px 0 10px;padding:0;display:flex;flex-direction:column;gap:4px}
+.lochits:empty{display:none}
+.lochits button{width:100%;min-height:44px;text-align:left;padding:6px 12px;font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:var(--rad);cursor:pointer}
+.lochits button:hover{background:var(--hov)}
+.lochits small{color:var(--mute)}
+.lochits .note{padding:4px 2px;font-size:13px;color:var(--mute)}
 .locrow input{min-height:44px;padding:0 10px;font:inherit;font-size:16px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:var(--rad)}
 .locrow input[aria-invalid=true]{border-color:#d93025}
 .locout{margin:0;font-size:14px}
@@ -625,14 +632,16 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
       <tr><td>Abfrage alle … Sekunden</td><td>Abstand der Flightradar24-Abfragen, mindestens 5</td><td class="mono">30</td></tr>
      </tbody></table></div>
     <h4>Standort bestimmen</h4>
-    <p>Die Koordinaten für <b>Breitengrad</b> und <b>Längengrad</b> lassen sich hier ermitteln: per Ortung des Browsers oder durch Eingabe, z. B. kopiert aus einem Kartendienst („50.0379, 8.5622“). Der Standort bleibt im Browser: Er wird nicht übertragen, nur hier gemerkt (localStorage) und lässt sich jederzeit überschreiben.</p>
+    <p>Die Werte für <b>Breitengrad</b> und <b>Längengrad</b> lassen sich hier ermitteln: über einen Ortsnamen, per Ortung des Browsers oder durch Eingabe der Koordinaten, z. B. kopiert aus einem Kartendienst. Die Ortung bleibt im Browser; nur ein gesuchter Ortsname geht an den Suchdienst von Open-Meteo. Der Standort wird hier gemerkt (localStorage) und lässt sich jederzeit überschreiben.</p>
     <div class="locbox">
+     <form class="locrow locsearch" role="search">
+      <label>Ort suchen<input class="locq" type="search" autocomplete="off" placeholder="z. B. Freising"></label>
+      <button type="submit" class="sbtn">Suchen</button>
+     </form>
+     <ul class="lochits"></ul>
      <div class="locrow">
-      <button type="button" class="sbtn locgeo">Meinen Standort orten</button>
-     </div>
-     <div class="locrow">
-      <label>Breitengrad<input class="loclat" inputmode="decimal" autocomplete="off" placeholder="50.0379"></label>
-      <label>Längengrad<input class="loclon" inputmode="decimal" autocomplete="off" placeholder="8.5622"></label>
+      <label>Koordinaten (Breitengrad, Längengrad)<input class="loccoord" inputmode="decimal" autocomplete="off" placeholder="50.0379, 8.5622"></label>
+      <button type="button" class="sbtn locgeo">Orten</button>
      </div>
      <p class="locout" aria-live="polite"></p>
     </div>
@@ -681,14 +690,16 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>Request every … seconds</td><td>interval between Flightradar24 requests, at least 5</td><td class="mono">30</td></tr>
      </tbody></table></div>
     <h4>Find your location</h4>
-    <p>The coordinates for <b>latitude</b> and <b>longitude</b> can be found here: via the browser's location or by typing them in, e.g. copied from a map service (“50.0379, 8.5622”). The location stays in your browser: it is not sent anywhere, only remembered here (localStorage), and can be overwritten at any time.</p>
+    <p>The values for <b>latitude</b> and <b>longitude</b> can be found here: from a place name, via the browser's location or by typing in the coordinates, e.g. copied from a map service. The location stays in your browser; only a place name you search for is sent to the Open-Meteo search service. The location is remembered here (localStorage) and can be overwritten at any time.</p>
     <div class="locbox">
+     <form class="locrow locsearch" role="search">
+      <label>Search a place<input class="locq" type="search" autocomplete="off" placeholder="e.g. Freising"></label>
+      <button type="submit" class="sbtn">Search</button>
+     </form>
+     <ul class="lochits"></ul>
      <div class="locrow">
+      <label>Coordinates (latitude, longitude)<input class="loccoord" inputmode="decimal" autocomplete="off" placeholder="50.0379, 8.5622"></label>
       <button type="button" class="sbtn locgeo">Locate me</button>
-     </div>
-     <div class="locrow">
-      <label>Latitude<input class="loclat" inputmode="decimal" autocomplete="off" placeholder="50.0379"></label>
-      <label>Longitude<input class="loclon" inputmode="decimal" autocomplete="off" placeholder="8.5622"></label>
      </div>
      <p class="locout" aria-live="polite"></p>
     </div>
@@ -925,6 +936,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
      <tr><td>B612</td><td><span data-l="de">Schrift auf dem Gerät (Airbus, Polarsys) und in der Simulation</span><span data-l="en">font on the device (Airbus, Polarsys) and in the simulation</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>Raleway</td><td><span data-l="de">Schrift dieser Seite (Google Fonts)</span><span data-l="en">font of this page (Google Fonts)</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>adsb.fi</td><td><span data-l="de">Flugzeugpositionen</span><span data-l="en">aircraft positions</span></td><td><span data-l="de">offene Daten, Nutzungsbedingungen des Dienstes</span><span data-l="en">open data, service terms</span></td></tr>
+     <tr><td>Open-Meteo Geocoding</td><td><span data-l="de">Ortssuche auf dieser Seite (Daten von GeoNames, CC BY 4.0)</span><span data-l="en">place search on this page (data from GeoNames, CC BY 4.0)</span></td><td><a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener"><span data-l="de">Bedingungen von Open-Meteo</span><span data-l="en">Open-Meteo terms</span></a><span data-l="de"> (frei für nicht kommerzielle Nutzung)</span><span data-l="en"> (free for non-commercial use)</span></td></tr>
      <tr><td>Flightradar24</td><td><span data-l="de">optionale Datenquelle mit eigenem API-Token</span><span data-l="en">optional data source with your own API token</span></td><td><span data-l="de">Nutzungsbedingungen und Tarif von Flightradar24</span><span data-l="en">Flightradar24 terms and plan</span></td></tr>
      <tr><td>adsbdb.com</td><td><span data-l="de">Routen und Airlines</span><span data-l="en">routes and airlines</span></td><td><span data-l="de">Anzeige erlaubt, keine Weiterverbreitung der Routendaten</span><span data-l="en">display allowed, no redistribution of route data</span></td></tr>
     </tbody></table></div>
@@ -1825,54 +1837,88 @@ spy();
   });
 })();
 
-/* ================= Standort bestimmen (Ortung oder Eingabe) ================= */
+/* ================= Standort bestimmen (Ortsname, Ortung oder Koordinaten) ================= */
 (function () {
   var boxes = $$('.locbox');
   if (!boxes.length) { return; }
-  var cur = null, msg = null;  /* cur = {lat, lon}; msg = Hinweis statt Ergebnis */
-  function parse(v) { v = String(v).trim().replace(',', '.'); return v === '' || isNaN(+v) ? null : +v; }
+  var cur = null, label = '', msg = null;  /* cur = {lat, lon}; label = gefundener Ort; msg = Hinweis */
   function valid(c) { return c && c.lat >= -90 && c.lat <= 90 && c.lon >= -180 && c.lon <= 180 && !(c.lat === 0 && c.lon === 0); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /* „50.0379, 8.5622“, „50,0379 8,5622“ oder „50.0379;8.5622“ */
+  function parseCoord(v) {
+    var m = String(v).trim().match(/^(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)$/);
+    if (!m) { return null; }
+    var c = { lat: +m[1].replace(',', '.'), lon: +m[2].replace(',', '.') };
+    return valid(c) ? c : null;
+  }
   function show() {
     boxes.forEach(function (b) {
-      var la = $('.loclat', b), lo = $('.loclon', b), out = $('.locout', b);
-      if (cur && document.activeElement !== la && document.activeElement !== lo) {
-        la.value = cur.lat.toFixed(4); lo.value = cur.lon.toFixed(4);
-      }
+      var co = $('.loccoord', b), out = $('.locout', b);
+      if (cur && document.activeElement !== co) { co.value = cur.lat.toFixed(4) + ', ' + cur.lon.toFixed(4); }
       if (msg) { out.textContent = msg; return; }
       if (!valid(cur)) { out.textContent = ''; return; }
       var lat = cur.lat.toFixed(4), lon = cur.lon.toFixed(4);
-      out.innerHTML = T('Im Portal eintragen: ', 'Enter in the portal: ') +
+      out.innerHTML = (label ? '<b>' + esc(label) + '</b> · ' : '') + T('im Portal eintragen: ', 'enter in the portal: ') +
         '<span class="mono">' + lat + '</span> / <span class="mono">' + lon + '</span> · ' +
         '<a href="https://www.openstreetmap.org/?mlat=' + lat + '&mlon=' + lon + '#map=12/' + lat + '/' + lon +
         '" target="_blank" rel="noopener">' + T('auf der Karte prüfen', 'check on the map') + '</a>';
     });
   }
-  function set(c, keep) {
-    cur = c; msg = null;
-    if (!keep) { try { localStorage.setItem(KEY + 'loc', JSON.stringify(c)); } catch (e) {} }
+  function set(c, name) {
+    cur = c; label = name || ''; msg = null;
+    try { localStorage.setItem(KEY + 'loc', JSON.stringify({ lat: c.lat, lon: c.lon, name: label })); } catch (e) {}
     show();
   }
-  try { var st = JSON.parse(localStorage.getItem(KEY + 'loc')); if (valid(st)) { cur = st; } } catch (e) {}
+  function hits(html) { boxes.forEach(function (b) { $('.lochits', b).innerHTML = html; }); }
+  try { var st = JSON.parse(localStorage.getItem(KEY + 'loc')); if (valid(st)) { cur = { lat: st.lat, lon: st.lon }; label = st.name || ''; } } catch (e) {}
+
+  var found = [], seq = 0;
+  function search(q) {
+    q = q.trim();
+    if (!q) { hits(''); return; }
+    var c = parseCoord(q);
+    if (c) { hits(''); set(c); return; }  /* Koordinaten ins Suchfeld getippt */
+    var my = ++seq;
+    hits('<li class="note">' + T('Suche …', 'Searching …') + '</li>');
+    fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&format=json&language=' + lang() + '&name=' + encodeURIComponent(q))
+      .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
+      .then(function (d) {
+        if (my !== seq) { return; }
+        found = d.results || [];
+        if (!found.length) { hits('<li class="note">' + T('Kein Ort gefunden.', 'No place found.') + '</li>'); return; }
+        hits(found.map(function (r, i) {
+          var sub = [r.admin1, r.country].filter(Boolean).join(', ');
+          return '<li><button type="button" data-i="' + i + '">' + esc(r.name) + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '</button></li>';
+        }).join(''));
+      })
+      .catch(function () {
+        if (my === seq) { hits('<li class="note">' + T('Die Ortssuche ist gerade nicht erreichbar. Koordinaten bitte von Hand eingeben.', 'The place search is not reachable right now. Please type in the coordinates.') + '</li>'); }
+      });
+  }
   boxes.forEach(function (b) {
-    var la = $('.loclat', b), lo = $('.loclon', b);
-    function input() {
-      /* „50.0379, 8.5622“ im ersten Feld: auf beide verteilen */
-      var m = la.value.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)\s*$/);
-      if (m) { la.value = m[1].replace(',', '.'); lo.value = m[2].replace(',', '.'); }
-      var c = { lat: parse(la.value), lon: parse(lo.value) };
-      var ok = valid(c);
-      la.setAttribute('aria-invalid', la.value !== '' && !(c.lat !== null && Math.abs(c.lat) <= 90));
-      lo.setAttribute('aria-invalid', lo.value !== '' && !(c.lon !== null && Math.abs(c.lon) <= 180));
-      if (ok) { set(c); } else { cur = null; msg = null; show(); }
-    }
-    la.addEventListener('input', input); lo.addEventListener('input', input);
+    var q = $('.locq', b), co = $('.loccoord', b);
+    $('.locsearch', b).addEventListener('submit', function (e) { e.preventDefault(); search(q.value); });
+    $('.lochits', b).addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-i]');
+      if (!btn) { return; }
+      var r = found[+btn.getAttribute('data-i')];
+      set({ lat: r.latitude, lon: r.longitude }, [r.name, r.admin1, r.country].filter(Boolean).join(', '));
+      hits('');
+      boxes.forEach(function (x) { $('.locq', x).value = r.name; });
+    });
+    co.addEventListener('input', function () {
+      var c = parseCoord(co.value);
+      co.setAttribute('aria-invalid', co.value.trim() !== '' && !c);
+      if (c) { set(c); }
+    });
+    co.addEventListener('blur', function () { co.removeAttribute('aria-invalid'); show(); });
     $('.locgeo', b).addEventListener('click', function () {
       if (!navigator.geolocation) { msg = T('Dieser Browser kann den Standort nicht ermitteln.', 'This browser cannot determine the location.'); show(); return; }
       msg = T('Standort wird ermittelt …', 'Locating …'); show();
       navigator.geolocation.getCurrentPosition(function (pos) {
-        set({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        set({ lat: pos.coords.latitude, lon: pos.coords.longitude }, T('Mein Standort', 'My location'));
       }, function (err) {
-        msg = err.code === 1 ? T('Ortung nicht erlaubt. Koordinaten bitte von Hand eingeben.', 'Location not allowed. Please type in the coordinates.')
+        msg = err.code === 1 ? T('Ortung nicht erlaubt. Bitte einen Ort suchen oder Koordinaten eingeben.', 'Location not allowed. Please search a place or type in the coordinates.')
                              : T('Standort konnte nicht ermittelt werden.', 'The location could not be determined.');
         show();
       }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
