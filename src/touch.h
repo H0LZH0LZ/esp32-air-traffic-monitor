@@ -8,7 +8,7 @@
 
 namespace touch {
 
-enum class Event : uint8_t { None, Tap, Long };
+enum class Event : uint8_t { None, Tap, DoubleTap, Long };
 
 struct Gesture {
   Event event = Event::None;

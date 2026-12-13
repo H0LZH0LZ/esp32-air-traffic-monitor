@@ -15,6 +15,8 @@ constexpr uint32_t kPollMs = 20;
 constexpr uint32_t kLongMs = 1000;
 constexpr uint32_t kReleaseMs = 60;  // no contact this long = finger lifted
 constexpr int kMoveTolerance = 24;   // px: more movement than this is no tap
+constexpr uint32_t kDoubleMs = 300;  // a second tap within this time = double tap
+constexpr int kDoubleDist = 40;      // px: ... and this close to the first
 
 enum class Chip : uint8_t { None, Cst816, Cst328 };
 
@@ -29,6 +31,11 @@ bool g_moved = false;
 uint32_t g_down_ms = 0;
 uint32_t g_seen_ms = 0;
 int16_t g_x0 = 0, g_y0 = 0;
+
+// A tap is held back for kDoubleMs in case a second one follows.
+bool g_pending = false;
+uint32_t g_pending_ms = 0;
+int16_t g_px = 0, g_py = 0;
 
 bool present(uint8_t addr) {
   Wire.beginTransmission(addr);
@@ -115,6 +122,7 @@ void setFlipped(bool flipped) { g_flipped = flipped; }
 void reset() {
   g_down = false;
   g_long_fired = false;
+  g_pending = false;
 }
 
 Gesture poll(uint32_t now) {
@@ -145,6 +153,7 @@ Gesture poll(uint32_t now) {
     }
     if (!g_long_fired && !g_moved && now - g_down_ms >= kLongMs) {
       g_long_fired = true;
+      g_pending = false;
       g.event = Event::Long;
       g.x = g_x0;
       g.y = g_y0;
@@ -155,10 +164,26 @@ Gesture poll(uint32_t now) {
   if (g_down && now - g_seen_ms >= kReleaseMs) {
     g_down = false;
     if (!g_long_fired && !g_moved) {
-      g.event = Event::Tap;
-      g.x = g_x0;
-      g.y = g_y0;
+      if (g_pending && g_down_ms - g_pending_ms <= kDoubleMs &&
+          abs(g_x0 - g_px) <= kDoubleDist && abs(g_y0 - g_py) <= kDoubleDist) {
+        g_pending = false;
+        g.event = Event::DoubleTap;
+        g.x = g_px;
+        g.y = g_py;
+        return g;
+      }
+      g_pending = true;  // wait whether a second tap follows
+      g_pending_ms = now;
+      g_px = g_x0;
+      g_py = g_y0;
     }
+  }
+
+  if (g_pending && !g_down && now - g_pending_ms > kDoubleMs) {
+    g_pending = false;
+    g.event = Event::Tap;
+    g.x = g_px;
+    g.y = g_py;
   }
   return g;
 }

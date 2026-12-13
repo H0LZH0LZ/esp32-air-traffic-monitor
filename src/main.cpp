@@ -12,6 +12,7 @@
  * Touch build (T-Display-S3 Touch, -D ATM_TOUCH=1), buttons keep working:
  *   tap an aircraft: select it    tap the info pane: next aircraft
  *   tap the range (top left): next range preset    hold 1 s: auto-cycle on/off
+ *   double tap anywhere: light / dark
  *
  * Inspired by FlightScnr (https://github.com/yashmulgaonkar/FlightScnr).
  */
@@ -581,6 +582,14 @@ void handleTouch(uint32_t now) {
         }
       }
       break;
+    case touch::Event::DoubleTap: {
+      // Same as KEY 3 s: switch light/dark and keep it.
+      Settings& s = settings::get();
+      s.theme = g_light ? Theme::Dark : Theme::Light;
+      settings::save();
+      applyTheme();
+      break;
+    }
     case touch::Event::Long:
       toggleAutoCycle(now);
       break;

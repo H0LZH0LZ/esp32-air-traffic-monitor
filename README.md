@@ -51,7 +51,7 @@ Taucht das gewählte Flugzeug nicht mehr in den Daten auf, springt die Auswahl z
 
 **Touch-Version** (T-Display-S3 Touch, eigene Firmware): Flugzeug im Radar antippen = auswählen,
 rechte Hälfte antippen = nächstes Flugzeug, Reichweite oben links antippen = nächste Reichweite,
-1 s halten = Auto-Modus an/aus. Die Tasten funktionieren weiter.
+1 s halten = Auto-Modus an/aus, Doppeltipp = hell/dunkel. Die Tasten funktionieren weiter.
 
 ## Einrichtung
 

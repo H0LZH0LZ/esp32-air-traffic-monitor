@@ -368,8 +368,8 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <button type="button" class="sbtn ico" id="bPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIc" d="M8 5v14M16 5v14"/></svg></button>
      <button type="button" class="sbtn ico" id="bFs"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fsIc" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
-    <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen. Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 3 s = hell/dunkel, KEY 8 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus.</p>
-    <p class="simhint" data-l="en">Simulation with made-up flights. Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY 3 s = light/dark, KEY 8 s = setup screen). Click an aircraft to select it.</p>
+    <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen. Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 3 s = hell/dunkel, KEY 8 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus. Doppelklick schaltet hell/dunkel um.</p>
+    <p class="simhint" data-l="en">Simulation with made-up flights. Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY 3 s = light/dark, KEY 8 s = setup screen). Click an aircraft to select it. Double-click switches light/dark.</p>
     <p class="sr" id="simLive" aria-live="polite"></p>
    </div>
   </section>
@@ -691,6 +691,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>rechte Hälfte antippen</td><td>nächstes Flugzeug</td></tr>
       <tr><td>Reichweite oben links antippen</td><td>nächste Reichweite</td></tr>
       <tr><td>1 s irgendwo halten</td><td>Auto-Modus an/aus</td></tr>
+      <tr><td>Doppeltipp irgendwo</td><td>hell/dunkel umschalten</td></tr>
      </tbody></table></div>
     <ul>
      <li>Geblättert wird nach Entfernung, und zwar nur durch Flugzeuge <b>innerhalb</b> des äußeren Rings, sofern es welche gibt.</li>
@@ -731,6 +732,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>tap the right half</td><td>next aircraft</td></tr>
       <tr><td>tap the range (top left)</td><td>next range</td></tr>
       <tr><td>hold 1 s anywhere</td><td>auto mode on/off</td></tr>
+      <tr><td>double tap anywhere</td><td>switch light/dark</td></tr>
      </tbody></table></div>
     <ul>
      <li>Stepping goes by distance, and only through aircraft <b>inside</b> the outer ring if there are any.</li>
@@ -1594,9 +1596,16 @@ onLang.push(thLang);
   });
 
   // Klick auf ein Flugzeug wählt es aus, Klick rechts blättert weiter
+  // Doppelklick = hell/dunkel (wie Doppeltipp an der Touch-Version); ein Klick wartet deshalb kurz
+  var clickTimer = null;
   cv.addEventListener('click', function (e) {
     if (msgUntil > simTime) { msgUntil = 0; redraw(); return; }
-    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; C = C === DARK ? LIGHT : DARK; redraw(); return; }
+    var cx0 = e.clientX, cy0 = e.clientY;
+    clickTimer = setTimeout(function () { clickTimer = null; canvasClick(cx0, cy0); }, 300);
+  });
+  function canvasClick(clientX, clientY) {
+    var r = cv.getBoundingClientRect(), x = (clientX - r.left) / r.width * W, y = (clientY - r.top) / r.height * H;
     if (x > PW) { selectNext(); lastManual = simTime; redraw(); return; }
     var best = -1, bd = 14, ppk = R / rangeKm();
     list.forEach(function (en, i) {
@@ -1605,7 +1614,7 @@ onLang.push(thLang);
       if (d < bd) { bd = d; best = i; }
     });
     if (best >= 0) { select(best); lastManual = simTime; redraw(); }
-  });
+  }
 
   // Abspielen / Anhalten
   var bPlay = $('#bPlay');
