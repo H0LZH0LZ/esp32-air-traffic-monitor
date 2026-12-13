@@ -155,8 +155,13 @@ h2.coll::after{content:"";margin-left:auto;margin-right:12px;width:8px;height:8p
 .sbtn small{font-weight:400;color:var(--mute);font-size:12px}
 .sbtn.press{background:var(--hov)}
 .simbar .sp{flex:1}
+#bLive{justify-content:center}
+#bLive[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--accfg)}
+.livemsg{margin:8px 0 0;font-size:13px;color:var(--mute)}
+.livemsg.err{color:#d0342c}
 #bMotion{min-width:84px;justify-content:center}   /* gleich breit für „Radar“ und „Fließend“, damit nichts umbricht */
-@media (max-width:480px){.sbtn small{display:none}.simbar{gap:6px}.sbtn{padding:0 11px}.sbtn.ico{width:40px}}
+@media (max-width:480px){.sbtn small{display:none}.simbar{gap:6px}.sbtn{padding:0 11px}.sbtn.ico{width:40px}
+ #bLive,#bMotion{order:5;flex:1 1 40%}}   /* schmal: Live und Bewegung als eigene Zeile */
 @media (max-width:400px){.sbtn{padding:0 8px}.sbtn.ico{width:36px}#bMotion{min-width:78px}}
 .simhint{font-size:12.5px;color:var(--mute);margin:8px 0 0}
 /* Vollbild (echt oder als Ersatz auf Geräten ohne Fullscreen-API) */
@@ -381,12 +386,14 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <button type="button" class="sbtn" id="bBoot">BOOT <small data-l="de">Flugzeug</small><small data-l="en">aircraft</small></button>
      <button type="button" class="sbtn" id="bKey">KEY <small data-l="de">Reichweite</small><small data-l="en">range</small></button>
      <span class="sp"></span>
+     <button type="button" class="sbtn" id="bLive" aria-pressed="false">Live</button>
      <button type="button" class="sbtn" id="bMotion"></button>
      <button type="button" class="sbtn ico" id="bPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIc" d="M8 5v14M16 5v14"/></svg></button>
      <button type="button" class="sbtn ico" id="bFs"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fsIc" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
-    <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen. Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 2× kurz oder 3 s = hell/dunkel, KEY 8 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus. Doppelklick aufs Display schaltet ebenfalls hell/dunkel um. Der Knopf „Radar“ / „Fließend“ entspricht der Einstellung „Bewegung“ im Portal.</p>
-    <p class="simhint" data-l="en">Simulation with made-up flights. Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY twice or 3 s = light/dark, KEY 8 s = setup screen). Click an aircraft to select it. Double-clicking the display switches light/dark as well. The “Radar” / “Smooth” button matches the “Motion” setting in the portal.</p>
+    <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen; „Live“ zeigt echte Flugzeuge rund um deinen Standort (Daten von OpenSky). Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 2× kurz oder 3 s = hell/dunkel, KEY 8 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus. Doppelklick aufs Display schaltet ebenfalls hell/dunkel um. Der Knopf „Radar“ / „Fließend“ entspricht der Einstellung „Bewegung“ im Portal.</p>
+    <p class="simhint" data-l="en">Simulation with made-up flights; “Live” shows real aircraft around your location (data from OpenSky). Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY twice or 3 s = light/dark, KEY 8 s = setup screen). Click an aircraft to select it. Double-clicking the display switches light/dark as well. The “Radar” / “Smooth” button matches the “Motion” setting in the portal.</p>
+    <p class="livemsg" id="liveMsg" aria-live="polite" hidden></p>
     <p class="sr" id="simLive" aria-live="polite"></p>
    </div>
   </section>
@@ -936,6 +943,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
      <tr><td>B612</td><td><span data-l="de">Schrift auf dem Gerät (Airbus, Polarsys) und in der Simulation</span><span data-l="en">font on the device (Airbus, Polarsys) and in the simulation</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>Raleway</td><td><span data-l="de">Schrift dieser Seite (Google Fonts)</span><span data-l="en">font of this page (Google Fonts)</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>adsb.fi</td><td><span data-l="de">Flugzeugpositionen</span><span data-l="en">aircraft positions</span></td><td><span data-l="de">offene Daten, Nutzungsbedingungen des Dienstes</span><span data-l="en">open data, service terms</span></td></tr>
+     <tr><td>OpenSky Network</td><td><span data-l="de">Live-Modus der Simulation auf dieser Seite (Abfrage direkt aus deinem Browser, Standort auf ca. 1 km gerundet)</span><span data-l="en">live mode of the simulation on this page (requested straight from your browser, location rounded to about 1 km)</span></td><td><a href="https://opensky-network.org/about/terms-of-use" target="_blank" rel="noopener"><span data-l="de">Nutzungsbedingungen von OpenSky</span><span data-l="en">OpenSky terms of use</span></a><span data-l="de"> (nicht kommerziell)</span><span data-l="en"> (non-commercial)</span></td></tr>
      <tr><td>Open-Meteo Geocoding</td><td><span data-l="de">Ortssuche auf dieser Seite (Daten von GeoNames, CC BY 4.0)</span><span data-l="en">place search on this page (data from GeoNames, CC BY 4.0)</span></td><td><a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener"><span data-l="de">Bedingungen von Open-Meteo</span><span data-l="en">Open-Meteo terms</span></a><span data-l="de"> (frei für nicht kommerzielle Nutzung)</span><span data-l="en"> (free for non-commercial use)</span></td></tr>
      <tr><td>Flightradar24</td><td><span data-l="de">optionale Datenquelle mit eigenem API-Token</span><span data-l="en">optional data source with your own API token</span></td><td><span data-l="de">Nutzungsbedingungen und Tarif von Flightradar24</span><span data-l="en">Flightradar24 terms and plan</span></td></tr>
      <tr><td>adsbdb.com</td><td><span data-l="de">Routen und Airlines</span><span data-l="en">routes and airlines</span></td><td><span data-l="de">Anzeige erlaubt, keine Weiterverbreitung der Routendaten</span><span data-l="en">display allowed, no redistribution of route data</span></td></tr>
@@ -1313,7 +1321,10 @@ onLang.push(thLang);
   var lastPoll = 0, lastCycle = 0, lastManual = -1e9, msgUntil = 0, running = false, visible = true;
   var paused = reduced.matches, sweepDeg = 45, lastFrame = 0, simTime = 0;
   var smooth = true;  /* Bewegung: true = fließend (Standard), false = Radar (Position beim Überstreichen) */
-  var keyOf = function (p) { return p.cs || p.r; };
+  var keyOf = function (p) { return p.cs || p.r || (p.hex ? p.hex.toUpperCase() : ''); };
+  /* Live-Modus: echte Flugzeuge von OpenSky rund um den Standort aus Abschnitt 3.5 */
+  var live = false, liveOk = false, liveCtr = null, liveBusy = false, liveNext = 0, liveFails = 0, liveCorner = '', liveCornerErr = false;
+  var LIVE_MS = 20000;  /* anonym gibt OpenSky rund 400 Abfragen pro Tag und neue Positionen etwa alle 10 s */
   var rangeKm = function () { return RANGES[ri]; };
 
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -1340,6 +1351,16 @@ onLang.push(thLang);
   }
   function move(dtMs) {
     var rk = rangeKm();
+    if (live && liveOk) {
+      var k = 1 - Math.exp(-dtMs / 500);
+      planes.forEach(function (p) {
+        var km = p.gs * 1.852 / 3600 * (dtMs / 1000), r = p.trk * Math.PI / 180;
+        p.x += Math.sin(r) * km + (p.ex || 0) * k; p.y += Math.cos(r) * km + (p.ey || 0) * k;
+        p.ex = (p.ex || 0) * (1 - k); p.ey = (p.ey || 0) * (1 - k);
+        if (p.vr && !p.gnd) { p.alt = Math.max(0, p.alt + p.vr * dtMs / 60000); }
+      });
+      return;
+    }
     planes = planes.map(function (p) {
       var km = p.gs * 1.852 / 3600 * (dtMs / 1000) * SPEED * (rk / 20);
       var r = p.trk * Math.PI / 180;
@@ -1352,7 +1373,8 @@ onLang.push(thLang);
   }
   /* Abfrage wie auf dem Gerät: Liste nach Entfernung */
   function poll() {
-    list = planes.map(function (p) {
+    var lim = live && liveOk ? rangeKm() * 1.5 + 2 : Infinity;  /* wie feed::setQuery am Gerät */
+    list = planes.filter(function (p) { return Math.hypot(p.x, p.y) <= lim; }).map(function (p) {
       var d = Math.hypot(p.x, p.y), b = (Math.atan2(p.x, p.y) * 180 / Math.PI + 360) % 360;
       if (smooth && p.px === undefined) { paint(p); }
       return { p: p, dist: d, brg: b };
@@ -1360,6 +1382,7 @@ onLang.push(thLang);
     var idx = -1;
     list.forEach(function (e, i) { if (keyOf(e.p) === selKey) { idx = i; } });
     if (idx < 0) { select(list.length ? 0 : -1, true); } else { sel = idx; }
+    if (live && liveOk && list[sel]) { enrich(list[sel].p); }
   }
   /* Wie ein echtes Radar: die angezeigte Position (px/py) wird erst erneuert,
      wenn die Sweep-Linie über das Flugzeug läuft; dort entsteht auch die Spur. */
@@ -1387,6 +1410,7 @@ onLang.push(thLang);
   function select(i, quiet) {
     sel = i;
     selKey = (i >= 0 && list[i]) ? keyOf(list[i].p) : null;
+    if (live && liveOk && list[i]) { enrich(list[i].p); }
     if (!quiet) { announce(); }
   }
   function selectNext() {
@@ -1443,7 +1467,7 @@ onLang.push(thLang);
     ctx.lineTo(x - fx * size * 0.8 + rx * size * 0.8, y - fy * size * 0.8 + ry * size * 0.8);
     ctx.closePath(); ctx.fill();
   }
-  function color(p) { return p.mil ? C.mil : C.blip; }
+  function color(p) { return p.emg ? C.emg : p.mil ? C.mil : p.gnd ? C.ground : C.blip; }
   function line(x0, y0, x1, y1, c, w, a) {
     ctx.globalAlpha = a == null ? 1 : a;
     ctx.strokeStyle = c; ctx.lineWidth = w || 1; ctx.lineCap = 'round';
@@ -1554,6 +1578,7 @@ onLang.push(thLang);
     txtR(cnt, PW - 2, 10, C.dim);
     icon(PW - 2 - tw(cnt) - 7, 6, 45, 3.5, C.dim);
     if (auto) { txt('AUTO', 2, H - 3, C.accent); }
+    if (live) { txtR(liveCorner, PW - 2, H - 3, liveCornerErr ? C.warn : C.dim); }
     ctx.restore();
   }
 
@@ -1589,7 +1614,7 @@ onLang.push(thLang);
       icon(mid + 2, 58, 90, 5, C.text);
       small(); txt(fit(p.oc, w / 2 - 6), xl, 78, C.dim); txtR(fit(p.dc, w / 2 - 6), xr, 78, C.dim);
     } else {
-      small(); txt(p.cs ? T('Route unbekannt', 'Route unknown') : T('kein Rufzeichen', 'no callsign'), xl, 62, C.dim);
+      small(); txt(p.cs ? (p.rt === 1 ? T('Route wird geladen …', 'Loading route …') : T('Route unbekannt', 'Route unknown')) : T('kein Rufzeichen', 'no callsign'), xl, 62, C.dim);
     }
     ctx.fillStyle = C.divider; ctx.fillRect(x0 + 3, CY, w - 6, 1);
     var cw = Math.floor((w - 8) / 2), c1 = xl, c2 = xl + cw + 2, y = CY + 3;   // Trennlinie auf Höhe der Radar-Querlinie
@@ -1642,6 +1667,7 @@ onLang.push(thLang);
       move(dt);
       sweepPaint(0, dt * 360 / SWEEP);
       if (simTime - lastPoll >= POLL) { lastPoll = simTime; poll(); }
+      if (live && liveCtr && !liveBusy && Date.now() >= liveNext) { liveFetch(); }
       if (auto && simTime - lastManual > 20000 && simTime - lastCycle >= 8000) { lastCycle = simTime; selectNext(); }
     }
     draw();
@@ -1695,6 +1721,7 @@ onLang.push(thLang);
   bindButton($('#bKey'), 3000, function () {
     if (msgUntil > simTime) { msgUntil = 0; return; }
     var old = rangeKm(); ri = (ri + 1) % RANGES.length; var f = rangeKm() / old;
+    if (live && liveOk) { f = 1; }  /* echte Positionen bleiben, nur der Maßstab ändert sich */
     planes.forEach(function (p) {
       p.x *= f; p.y *= f; if (p.px !== undefined) { p.px *= f; p.py *= f; }
       p.trail.forEach(function (q) { q[0] *= f; q[1] *= f; });
@@ -1728,6 +1755,155 @@ onLang.push(thLang);
     });
     if (best >= 0) { select(best); lastManual = simTime; redraw(); }
   }
+
+  // ---- Live-Modus (OpenSky, Route und Typ von adsbdb.com) ----
+  var bLive = $('#bLive'), liveMsgEl = $('#liveMsg'), liveMsgKey = null, liveSeq = 0;
+  var LIVE_TXT = {
+    locating: ['Standort wird ermittelt …', 'Locating …'],
+    noloc: ['Kein Standort: bitte in Abschnitt 3.5 einen Ort suchen oder Koordinaten eingeben, dann erneut „Live“ drücken.', 'No location: please search a place or type in coordinates in section 3.5, then press “Live” again.'],
+    loading: ['Lade Flugzeuge von OpenSky …', 'Loading aircraft from OpenSky …'],
+    ok: ['Live: echte Flugzeuge um {c} (OpenSky, alle 20 s neu; dazwischen entlang des Kurses weitergerechnet). Der Standort geht auf etwa 1 km gerundet an OpenSky.', 'Live: real aircraft around {c} (OpenSky, refreshed every 20 s, moved along their track in between). The location is sent to OpenSky, rounded to about 1 km.'],
+    limit: ['OpenSky: Kontingent für anonyme Abfragen erschöpft (HTTP 429). Neuer Versuch in 10 Minuten; bis dahin läuft die Simulation weiter.', 'OpenSky: quota for anonymous requests used up (HTTP 429). Retrying in 10 minutes; the simulation keeps running meanwhile.'],
+    fail: ['OpenSky ist gerade nicht erreichbar ({e}). Neuer Versuch in einer Minute; bis dahin läuft die Simulation weiter.', 'OpenSky is not reachable right now ({e}). Retrying in a minute; the simulation keeps running meanwhile.'],
+    stale: ['OpenSky antwortet gerade nicht ({e}); die Flugzeuge werden entlang ihres Kurses weitergerechnet.', 'OpenSky is not answering right now ({e}); aircraft are moved along their track.']
+  };
+  var liveArg = {};
+  function liveMsg(key, args) {
+    liveMsgKey = key; liveArg = args || {};
+    if (!key) { liveMsgEl.hidden = true; liveMsgEl.textContent = ''; return; }
+    var t = LIVE_TXT[key][lang() === 'de' ? 0 : 1].replace('{c}', liveArg.c || '').replace('{e}', liveArg.e || '');
+    liveMsgEl.hidden = false; liveMsgEl.textContent = t;
+    liveMsgEl.classList.toggle('err', key === 'noloc' || key === 'limit' || key === 'fail');
+  }
+  function liveUi() {
+    bLive.setAttribute('aria-pressed', live ? 'true' : 'false');
+    bLive.title = live ? T('Zurück zur Simulation', 'Back to the simulation') : T('Echte Flugzeuge rund um deinen Standort zeigen (OpenSky)', 'Show real aircraft around your location (OpenSky)');
+    if (liveMsgKey) { liveMsg(liveMsgKey, liveArg); }
+  }
+  function savedLoc() {
+    try {
+      var st = JSON.parse(localStorage.getItem(KEY + 'loc'));
+      if (st && isFinite(st.lat) && isFinite(st.lon) && Math.abs(st.lat) <= 90 && Math.abs(st.lon) <= 180) { return st; }
+    } catch (e) {}
+    return null;
+  }
+  function liveStart() {
+    live = true; liveOk = false; liveFails = 0; liveNext = 0; liveCtr = null; liveUi();
+    liveCorner = 'LIVE …'; liveCornerErr = false;
+    var st = savedLoc();
+    if (st) { liveGo(st.lat, st.lon, st.name); return; }
+    if (!navigator.geolocation) { liveNoLoc(); return; }
+    liveMsg('locating');
+    var my = ++liveSeq;
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      if (my === liveSeq && live) { liveGo(pos.coords.latitude, pos.coords.longitude, T('deinen Standort', 'your location')); }
+    }, function () { if (my === liveSeq && live) { liveNoLoc(); } }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+  }
+  function liveNoLoc() { liveCorner = T('KEIN ORT', 'NO LOC'); liveCornerErr = true; liveMsg('noloc'); redraw(); }
+  function liveGo(lat, lon, name) {
+    /* auf 2 Nachkommastellen (gut 1 km) runden: genauer braucht das Radar den Mittelpunkt nicht */
+    liveCtr = { lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, name: name || '' };
+    liveNext = 0; liveMsg('loading'); schedule();
+    if (paused || !visible) { liveFetch(); }
+  }
+  function liveStop() {
+    live = false; liveSeq++; liveCtr = null; liveMsg(null); liveUi();
+    if (liveOk) { liveOk = false; seed(); selKey = null; poll(); }
+    redraw();
+  }
+  function liveFetch() {
+    if (!liveCtr) { return; }
+    liveBusy = true; liveNext = Date.now() + LIVE_MS;
+    var my = liveSeq, c = liveCtr, rk = RANGES[RANGES.length - 1] * 1.5 + 2;  /* ein festes Feld für alle Reichweiten: kostet 1 Credit */
+    var dLat = rk / 110.574, dLon = rk / (111.32 * Math.cos(c.lat * Math.PI / 180));
+    var url = 'https://opensky-network.org/api/states/all?lamin=' + (c.lat - dLat).toFixed(2) + '&lomin=' + (c.lon - dLon).toFixed(2) +
+      '&lamax=' + (c.lat + dLat).toFixed(2) + '&lomax=' + (c.lon + dLon).toFixed(2);
+    var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) { ctl.abort(); } }, 15000);
+    fetch(url, ctl ? { signal: ctl.signal } : {})
+      .then(function (r) {
+        if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+        return r.json();
+      })
+      .then(function (d) { if (my === liveSeq && live) { liveApply(d, c); } })
+      .catch(function (e) { if (my === liveSeq && live) { liveError(e); } })
+      .then(function () { clearTimeout(to); if (my === liveSeq) { liveBusy = false; } });
+  }
+  function liveError(e) {
+    liveFails++;
+    var st = e && e.status, txtE = st ? 'HTTP ' + st : (e && e.name === 'AbortError' ? 'Timeout' : T('keine Verbindung', 'no connection'));
+    liveCornerErr = true; liveCorner = st === 429 ? 'OPENSKY 429' : 'OPENSKY ' + (st || '✕');
+    if (st === 429) { liveNext = Date.now() + 10 * 60000; }
+    else if (!liveOk || liveFails >= 3) { liveNext = Date.now() + 60000; }
+    if (liveOk && liveFails >= 6) { liveOk = false; seed(); selKey = null; poll(); }  /* zwei Minuten ohne Daten: zurück zur Simulation */
+    liveMsg(st === 429 ? 'limit' : liveOk ? 'stale' : 'fail', { e: txtE });
+    redraw();
+  }
+  function liveApply(d, c) {
+    var now = Date.now() / 1000, kx = 111.32 * Math.cos(c.lat * Math.PI / 180), ky = 110.574;
+    var byHex = {}, next = [];
+    if (liveOk) { planes.forEach(function (p) { byHex[p.hex] = p; }); }
+    (d && d.states || []).forEach(function (s) {
+      if (!s || s[5] == null || s[6] == null || !s[0]) { return; }
+      if (s[4] && now - s[4] > 60) { return; }  /* länger nichts gehört */
+      var gs = (s[9] || 0) * 1.943844, trk = s[10] || 0, age = Math.max(0, Math.min(30, now - (s[3] || s[4] || now)));
+      var x = (s[5] - c.lon) * kx, y = (s[6] - c.lat) * ky, r = trk * Math.PI / 180, km = gs * 1.852 / 3600 * age;
+      x += Math.sin(r) * km; y += Math.cos(r) * km;  /* von der Meldezeit bis jetzt weiterrechnen */
+      var hex = String(s[0]).toLowerCase(), p = byHex[hex];
+      if (!p) { p = { hex: hex, trail: [], x: x, y: y, ex: 0, ey: 0 }; }
+      else {
+        var ex = x - p.x, ey = y - p.y;
+        if (Math.hypot(ex, ey) > 3) { p.x = x; p.y = y; p.ex = 0; p.ey = 0; p.trail = []; } else { p.ex = ex; p.ey = ey; }  /* kleine Korrektur gleitet */
+      }
+      p.cs = String(s[1] || '').trim(); p.gnd = !!s[8];
+      var m = s[7] != null ? s[7] : s[13];
+      p.alt = p.gnd ? 0 : Math.max(0, (m || 0) / 0.3048);
+      p.gs = gs; p.trk = trk; p.vr = (s[11] || 0) * 196.85;
+      p.emg = s[14] === '7500' || s[14] === '7600' || s[14] === '7700';
+      if (p.r === undefined) { p.r = ''; }
+      next.push(p);
+    });
+    if (!liveOk) { liveOk = true; selKey = null; }
+    planes = next; liveFails = 0; liveCornerErr = false; liveCorner = 'LIVE';
+    liveMsg('ok', { c: c.name || (c.lat.toFixed(2) + ', ' + c.lon.toFixed(2)) });
+    poll(); redraw();
+  }
+  /* Route, Airline, Typ und Kennung des ausgewählten Flugzeugs; einmal pro Flugzeug */
+  var routeCache = {}, acCache = {};
+  function getJson(url) { return fetch(url).then(function (r) { if (r.status === 404) { return null; } if (!r.ok) { throw new Error(r.status); } return r.json(); }); }
+  function enrich(p) {
+    if (p.cs && !p.rt) {
+      p.rt = 1;
+      var cs = p.cs;
+      var pr = routeCache[cs] || (routeCache[cs] = getJson('https://api.adsbdb.com/v0/callsign/' + encodeURIComponent(cs)).then(function (j) {
+        return j && j.response && j.response.flightroute || null;
+      }).catch(function () { delete routeCache[cs]; return null; }));
+      pr.then(function (f) {
+        p.rt = 2;
+        if (f && f.origin && f.destination && p.cs === cs) {
+          p.al = f.airline && f.airline.name || '';
+          p.o = f.origin.iata_code || f.origin.icao_code; p.oc = f.origin.municipality || f.origin.name || '';
+          p.d = f.destination.iata_code || f.destination.icao_code; p.dc = f.destination.municipality || f.destination.name || '';
+        }
+        announce(); redraw();
+      });
+    }
+    if (p.hex && !p.ac) {
+      p.ac = 1;
+      var hx = p.hex;
+      var pa = acCache[hx] || (acCache[hx] = getJson('https://api.adsbdb.com/v0/aircraft/' + hx).then(function (j) {
+        return j && j.response && j.response.aircraft || null;
+      }).catch(function () { delete acCache[hx]; return null; }));
+      pa.then(function (a) {
+        p.ac = 2;
+        if (a) { p.t = a.icao_type || a.type || ''; p.r = a.registration || ''; }
+        redraw();
+      });
+    }
+  }
+  bLive.addEventListener('click', function () { if (live) { liveStop(); } else { liveStart(); } });
+  document.addEventListener('atm-loc', function () { if (live) { liveSeq++; liveBusy = false; if (liveOk) { liveOk = false; seed(); selKey = null; poll(); } liveStart(); } });
+  onLang.push(liveUi);
+  liveUi();
 
   // Bewegung: Radar / fließend (am Gerät im Portal einstellbar)
   var bMotion = $('#bMotion');
@@ -1868,6 +2044,7 @@ spy();
     cur = c; label = name || ''; msg = null;
     try { localStorage.setItem(KEY + 'loc', JSON.stringify({ lat: c.lat, lon: c.lon, name: label })); } catch (e) {}
     show();
+    clearTimeout(set.t); set.t = setTimeout(function () { document.dispatchEvent(new CustomEvent('atm-loc')); }, 600);
   }
   function hits(html) { boxes.forEach(function (b) { $('.lochits', b).innerHTML = html; }); }
   try { var st = JSON.parse(localStorage.getItem(KEY + 'loc')); if (valid(st)) { cur = { lat: st.lat, lon: st.lon }; label = st.name || ''; } } catch (e) {}
