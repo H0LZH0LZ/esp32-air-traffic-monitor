@@ -13,7 +13,8 @@ mit zwei Tasten, wahlweise mit oder ohne Touch.
 ## Funktionen
 
 - **Radar (links, 174×170):** Radius 82 Pixel über die volle Displayhöhe; drei Entfernungsringe, Nord oben, Sweep mit Nachleuchten,
-  Flugzeugsymbole in Flugrichtung, Positionsspur der letzten Meldungen, Verkehr knapp
+  Flugzeugsymbole in Flugrichtung (Position wird wie beim echten Radar erneuert, wenn der Sweep darüberläuft),
+  Positionsspur, Verkehr knapp
   außerhalb der Reichweite als Markierung am Rand.
   Militär in Orange, Notfall-Squawk (7500/7600/7700) in Rot.
 - **Geglättete Darstellung:** Linien, Ringe, Symbole und Texte mit weichen Kanten und
@@ -43,6 +44,7 @@ Das Display wird quer benutzt; die beiden Tasten sitzen neben der USB-C-Buchse.
 |---|---|---|
 | **BOOT** (GPIO 0) | nächstes Flugzeug | 1 s: Auto-Modus an/aus |
 | **KEY** (GPIO 14) | nächste Reichweite | 3 s: hell/dunkel umschalten · 8 s: Einstellungs-Portal öffnen |
+| **KEY** 2× kurz | hell/dunkel umschalten (ein einzelner Druck wartet dafür 0,3 s) | |
 
 **KEY beim Einschalten gedrückt halten** öffnet das Portal ebenfalls (z. B. für ein neues WLAN).
 

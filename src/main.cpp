@@ -7,6 +7,7 @@
  * Buttons (landscape, both on the short edge next to USB-C):
  *   BOOT (GPIO0)  short: next aircraft          long (1 s): auto-cycle on/off
  *   KEY  (GPIO14) short: next range preset      long (3 s): light / dark
+ *                 twice quickly: light / dark
  *                                               keep holding (8 s): setup portal (Wi-Fi + settings)
  *
  * Touch build (T-Display-S3 Touch, -D ATM_TOUCH=1), buttons keep working:
@@ -132,7 +133,7 @@ void showMessage(const char* title, const char* l1, const char* l2 = nullptr,
 // State
 
 Button g_btn_a(cfg::kPinButtonA, 1000);
-Button g_btn_b(cfg::kPinButtonB, 3000, 8000);
+Button g_btn_b(cfg::kPinButtonB, 3000, 8000, 300);
 
 Aircraft* g_list = nullptr;  // PSRAM
 Aircraft* g_view = nullptr;  // PSRAM: g_list moved along track to "now" (dead reckoning)
@@ -215,46 +216,24 @@ void reselectAfterUpdate() {
 // ---------------------------------------------------------------------------
 // Trails
 
-void updateTrails(uint32_t now) {
-  const Settings& s = settings::get();
-  const float km_per_deg_lat = 110.574f;
-  const float km_per_deg_lon = 111.320f * cosf(static_cast<float>(s.lat) * 3.14159265f / 180.0f);
+int* g_trail_of = nullptr;  // PSRAM: g_trail_of[i] = trail index of g_list[i], -1 = none
 
-  for (int i = 0; i < g_count; ++i) {
-    const Aircraft& a = g_list[i];
-    const float east = (a.lon - static_cast<float>(s.lon)) * km_per_deg_lon;
-    const float north = (a.lat - static_cast<float>(s.lat)) * km_per_deg_lat;
-
-    Trail* t = nullptr;
-    for (int k = 0; k < g_trail_count; ++k) {
-      if (strcmp(g_trails[k].hex, a.hex) == 0) {
-        t = &g_trails[k];
-        break;
-      }
-    }
-    if (t == nullptr) {
-      if (g_trail_count >= cfg::kMaxAircraft) continue;
-      t = &g_trails[g_trail_count++];
-      *t = Trail{};
-      snprintf(t->hex, sizeof(t->hex), "%s", a.hex);
-    }
-    t->seen_ms = now;
-    if (t->count > 0) {
-      const float de = east - t->east_km[t->count - 1];
-      const float dn = north - t->north_km[t->count - 1];
-      if (de * de + dn * dn < 0.15f * 0.15f) continue;  // hardly moved
-    }
-    if (t->count == cfg::kTrailPoints) {
-      memmove(t->east_km, t->east_km + 1, sizeof(float) * (cfg::kTrailPoints - 1));
-      memmove(t->north_km, t->north_km + 1, sizeof(float) * (cfg::kTrailPoints - 1));
-      t->count--;
-    }
-    t->east_km[t->count] = east;
-    t->north_km[t->count] = north;
-    t->count++;
+/** Trail (and paint state) of aircraft i, created on first use. */
+Trail* trailOf(int i, uint32_t now) {
+  int k = g_trail_of[i];
+  if (k < 0) {
+    if (g_trail_count >= cfg::kMaxAircraft) return nullptr;
+    k = g_trail_count++;
+    g_trails[k] = Trail{};
+    snprintf(g_trails[k].hex, sizeof(g_trails[k].hex), "%s", g_list[i].hex);
+    g_trail_of[i] = k;
   }
+  g_trails[k].seen_ms = now;
+  return &g_trails[k];
+}
 
-  // Drop trails of aircraft not seen for a minute.
+/** After new data: drop trails of aircraft gone for a minute, re-link the rest by hex. */
+void relinkTrails(uint32_t now) {
   for (int k = 0; k < g_trail_count;) {
     if (now - g_trails[k].seen_ms > 60000) {
       g_trails[k] = g_trails[--g_trail_count];
@@ -262,6 +241,39 @@ void updateTrails(uint32_t now) {
       ++k;
     }
   }
+  for (int i = 0; i < g_count; ++i) {
+    g_trail_of[i] = -1;
+    for (int k = 0; k < g_trail_count; ++k) {
+      if (strcmp(g_trails[k].hex, g_list[i].hex) == 0) {
+        g_trail_of[i] = k;
+        g_trails[k].seen_ms = now;
+        break;
+      }
+    }
+  }
+}
+
+/** Show the aircraft at position v from now on and add that point to its trail. */
+void paint(Trail* t, const Aircraft& v) {
+  t->painted = true;
+  t->paint_dist_km = v.dist_km;
+  t->paint_bearing_deg = v.bearing_deg;
+  t->paint_track_deg = v.track_deg;
+  const float b = v.bearing_deg * 3.14159265f / 180.0f;
+  const float east = v.dist_km * sinf(b), north = v.dist_km * cosf(b);
+  if (t->count > 0) {
+    const float de = east - t->east_km[t->count - 1];
+    const float dn = north - t->north_km[t->count - 1];
+    if (de * de + dn * dn < 0.15f * 0.15f) return;  // hardly moved
+  }
+  if (t->count == cfg::kTrailPoints) {
+    memmove(t->east_km, t->east_km + 1, sizeof(float) * (cfg::kTrailPoints - 1));
+    memmove(t->north_km, t->north_km + 1, sizeof(float) * (cfg::kTrailPoints - 1));
+    t->count--;
+  }
+  t->east_km[t->count] = east;
+  t->north_km[t->count] = north;
+  t->count++;
 }
 
 void clearTraffic() {
@@ -505,6 +517,14 @@ void nextRange() {
 
 Theme g_theme_before_key = Theme::Dark;
 
+/** Switch to the other colour scheme and keep it (also leaves "automatic"). */
+void toggleTheme() {
+  Settings& s = settings::get();
+  s.theme = g_light ? Theme::Dark : Theme::Light;
+  settings::save();
+  applyTheme();
+}
+
 void handleButtons(uint32_t now) {
   switch (g_btn_a.poll(now)) {
     case Button::Event::Short:
@@ -522,15 +542,13 @@ void handleButtons(uint32_t now) {
     case Button::Event::Short:
       nextRange();
       break;
-    case Button::Event::Long: {
-      // Switch to the other scheme and keep it (also leaves "automatic").
-      Settings& s = settings::get();
-      g_theme_before_key = s.theme;
-      s.theme = g_light ? Theme::Dark : Theme::Light;
-      settings::save();
-      applyTheme();
+    case Button::Event::Double:
+      toggleTheme();
       break;
-    }
+    case Button::Event::Long:
+      g_theme_before_key = settings::get().theme;
+      toggleTheme();
+      break;
     case Button::Event::VeryLong:
       // Held on to 8 s: the user wanted the portal, so undo the switch.
       settings::get().theme = g_theme_before_key;
@@ -582,14 +600,9 @@ void handleTouch(uint32_t now) {
         }
       }
       break;
-    case touch::Event::DoubleTap: {
-      // Same as KEY 3 s: switch light/dark and keep it.
-      Settings& s = settings::get();
-      s.theme = g_light ? Theme::Dark : Theme::Light;
-      settings::save();
-      applyTheme();
+    case touch::Event::DoubleTap:
+      toggleTheme();
       break;
-    }
     case touch::Event::Long:
       toggleAutoCycle(now);
       break;
@@ -643,8 +656,13 @@ void render(uint32_t now) {
     }
   }
 
-  // Move every aircraft along its track since the data arrived, so the radar
-  // stays smooth even when the source is polled rarely (Flightradar24).
+  // Move every aircraft along its track since the data arrived (the source may be
+  // polled rarely, e.g. Flightradar24), but like a real radar only show the new
+  // position once the sweep passes over it.
+  const float sweep = static_cast<float>(now % cfg::kSweepPeriodMs) * 360.0f / cfg::kSweepPeriodMs;
+  static float s_prev_sweep = 0;
+  const float swept = fmodf(sweep - s_prev_sweep + 360.0f, 360.0f);  // degrees since last frame
+  s_prev_sweep = sweep;
   const float age_s =
       static_cast<float>(std::min<uint32_t>(now - g_snapshot_ms, cfg::kMaxExtrapolateMs)) / 1000.0f;
   for (int i = 0; i < g_count; ++i) {
@@ -658,6 +676,17 @@ void render(uint32_t now) {
     v.dist_km = sqrtf(east * east + north * north);
     v.bearing_deg = fmodf(atan2f(east, north) * 180.0f / 3.14159265f + 360.0f, 360.0f);
   }
+  for (int i = 0; i < g_count; ++i) {
+    Aircraft& v = g_view[i];
+    Trail* t = trailOf(i, now);
+    if (t == nullptr) continue;
+    // Behind the sweep line by less than it moved since the last frame = just passed.
+    const float behind = fmodf(sweep - v.bearing_deg + 360.0f, 360.0f);
+    if (!t->painted || behind <= swept) paint(t, v);
+    v.dist_km = t->paint_dist_km;
+    v.bearing_deg = t->paint_bearing_deg;
+    v.track_deg = t->paint_track_deg;
+  }
 
   ui::Frame f;
   f.aircraft = g_view;
@@ -668,7 +697,7 @@ void render(uint32_t now) {
   f.trail_count = g_trail_count;
   f.units = s.units;
   f.range_km = currentRangeKm();
-  f.sweep_deg = static_cast<float>(now % cfg::kSweepPeriodMs) * 360.0f / cfg::kSweepPeriodMs;
+  f.sweep_deg = sweep;
   f.auto_cycle = s.auto_cycle;
   f.wifi_ok = WiFi.status() == WL_CONNECTED;
   f.has_data = st.last_ok_ms != 0;
@@ -725,7 +754,9 @@ void setup() {
       heap_caps_malloc(sizeof(Aircraft) * cfg::kMaxAircraft, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
   g_trails = static_cast<Trail*>(
       heap_caps_malloc(sizeof(Trail) * cfg::kMaxAircraft, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-  if (g_list == nullptr || g_view == nullptr || g_trails == nullptr) {
+  g_trail_of = static_cast<int*>(
+      heap_caps_malloc(sizeof(int) * cfg::kMaxAircraft, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+  if (g_list == nullptr || g_view == nullptr || g_trails == nullptr || g_trail_of == nullptr) {
     showMessage(ui::tr("Fehler", "Error"), ui::tr("Kein PSRAM gefunden.", "No PSRAM found."),
                 "Board: T-Display-S3", ui::tr("8 MB PSRAM erforderlich", "8 MB PSRAM required"));
     for (;;) delay(1000);
@@ -778,7 +809,7 @@ void loop() {
   if (feed::takeSnapshot(g_list, cfg::kMaxAircraft, &g_count, &g_seq)) {
     g_snapshot_ms = now;
     reselectAfterUpdate();
-    updateTrails(now);
+    relinkTrails(now);
   }
 
   tickAutoCycle(now);

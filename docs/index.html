@@ -368,8 +368,8 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <button type="button" class="sbtn ico" id="bPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIc" d="M8 5v14M16 5v14"/></svg></button>
      <button type="button" class="sbtn ico" id="bFs"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fsIc" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
-    <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen. Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 3 s = hell/dunkel, KEY 8 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus. Doppelklick schaltet hell/dunkel um.</p>
-    <p class="simhint" data-l="en">Simulation with made-up flights. Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY 3 s = light/dark, KEY 8 s = setup screen). Click an aircraft to select it. Double-click switches light/dark.</p>
+    <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen. Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 2× kurz oder 3 s = hell/dunkel, KEY 8 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus. Doppelklick aufs Display schaltet ebenfalls hell/dunkel um.</p>
+    <p class="simhint" data-l="en">Simulation with made-up flights. Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY twice or 3 s = light/dark, KEY 8 s = setup screen). Click an aircraft to select it. Double-clicking the display switches light/dark as well.</p>
     <p class="sr" id="simLive" aria-live="polite"></p>
    </div>
   </section>
@@ -681,6 +681,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
      <tbody>
       <tr><td>BOOT (GPIO 0)</td><td>nächstes Flugzeug</td><td>1 s: Auto-Modus an/aus</td></tr>
       <tr><td>KEY (GPIO 14)</td><td>nächste Reichweite</td><td>3 s: hell/dunkel umschalten<br>8 s: Einstellungs-Portal</td></tr>
+      <tr><td>KEY 2× kurz</td><td colspan="2">hell/dunkel umschalten (ein einzelner Druck wartet dafür 0,3 s)</td></tr>
       <tr><td>KEY beim Einschalten</td><td colspan="2">Portal sofort öffnen, z. B. für ein neues WLAN</td></tr>
      </tbody></table></div>
     <p>Mit der Touch-Firmware geht es zusätzlich über den Bildschirm; die Tasten funktionieren weiter:</p>
@@ -702,7 +703,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <div class="tw"><table>
      <thead><tr><th>Zeichen</th><th>Bedeutung</th></tr></thead>
      <tbody>
-      <tr><td><span class="sym" data-s="arrow" data-c="#78ff96"></span>Grüner Pfeil</td><td>Flugzeug, Spitze in Flugrichtung; hell direkt nach dem Sweep, danach blasser</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#78ff96"></span>Grüner Pfeil</td><td>Flugzeug, Spitze in Flugrichtung; die Position wird erneuert, wenn der Sweep darüberläuft, danach verblasst es</td></tr>
       <tr><td><span class="sym" data-s="sel" data-c="#ffd600"></span>Gelb mit Ecken</td><td>ausgewähltes Flugzeug mit Rufzeichen</td></tr>
       <tr><td><span class="sym" data-s="arrow" data-c="#ff783c"></span>Orange</td><td>Militär (Kennzeichnung aus den adsb.fi-Daten)</td></tr>
       <tr><td><span class="sym" data-s="arrow" data-c="#ff2828"></span>Rot</td><td>Notfall-Squawk: 7500 Entführung, 7600 Funkausfall, 7700 Notfall</td></tr>
@@ -722,6 +723,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
      <tbody>
       <tr><td>BOOT (GPIO 0)</td><td>next aircraft</td><td>1 s: auto mode on/off</td></tr>
       <tr><td>KEY (GPIO 14)</td><td>next range</td><td>3 s: switch light/dark<br>8 s: settings portal</td></tr>
+      <tr><td>KEY twice</td><td colspan="2">switch light/dark (a single press waits 0.3 s for this)</td></tr>
       <tr><td>KEY at power-on</td><td colspan="2">open the portal right away, e.g. for a new Wi-Fi network</td></tr>
      </tbody></table></div>
     <p>With the touch firmware you can also use the screen; the buttons keep working:</p>
@@ -743,7 +745,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <div class="tw"><table>
      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
      <tbody>
-      <tr><td><span class="sym" data-s="arrow" data-c="#78ff96"></span>Green arrow</td><td>aircraft, tip in direction of flight; bright right after the sweep, then fading</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#78ff96"></span>Green arrow</td><td>aircraft, tip in direction of flight; its position is updated when the sweep passes over it, then it fades</td></tr>
       <tr><td><span class="sym" data-s="sel" data-c="#ffd600"></span>Yellow with corners</td><td>selected aircraft with callsign</td></tr>
       <tr><td><span class="sym" data-s="arrow" data-c="#ff783c"></span>Orange</td><td>military (flag from the adsb.fi data)</td></tr>
       <tr><td><span class="sym" data-s="arrow" data-c="#ff2828"></span>Red</td><td>emergency squawk: 7500 hijack, 7600 radio failure, 7700 emergency</td></tr>
@@ -1299,20 +1301,37 @@ onLang.push(thLang);
       return (d > 1.5 * rk && away) ? spawn(freeDef(), false) : p;
     });
   }
-  /* Abfrage wie auf dem Gerät: Liste nach Entfernung, Spuren fortschreiben */
+  /* Abfrage wie auf dem Gerät: Liste nach Entfernung */
   function poll() {
     list = planes.map(function (p) {
       var d = Math.hypot(p.x, p.y), b = (Math.atan2(p.x, p.y) * 180 / Math.PI + 360) % 360;
-      var last = p.trail[p.trail.length - 1];
-      if (!last || Math.hypot(last[0] - p.x, last[1] - p.y) > rangeKm() * 0.006) {
-        p.trail.push([p.x, p.y]);
-        if (p.trail.length > 12) { p.trail.shift(); }
-      }
+      if (p.px === undefined) { paint(p); }
       return { p: p, dist: d, brg: b };
     }).sort(function (a, b) { return a.dist - b.dist; });
     var idx = -1;
     list.forEach(function (e, i) { if (keyOf(e.p) === selKey) { idx = i; } });
     if (idx < 0) { select(list.length ? 0 : -1, true); } else { sel = idx; }
+  }
+  /* Wie ein echtes Radar: die angezeigte Position (px/py) wird erst erneuert,
+     wenn die Sweep-Linie über das Flugzeug läuft; dort entsteht auch die Spur. */
+  function paint(p) {
+    p.px = p.x; p.py = p.y; p.ptrk = p.trk;
+    var last = p.trail[p.trail.length - 1];
+    if (!last || Math.hypot(last[0] - p.x, last[1] - p.y) > rangeKm() * 0.006) {
+      p.trail.push([p.x, p.y]);
+      if (p.trail.length > 12) { p.trail.shift(); }
+    }
+  }
+  function sweepPaint(prev, swept) {
+    planes.forEach(function (p) {
+      var b = (Math.atan2(p.x, p.y) * 180 / Math.PI + 360) % 360;
+      var behind = (((sweepDeg - b) % 360) + 360) % 360;
+      if (p.px === undefined || behind <= swept) { paint(p); }
+    });
+  }
+  function shown(en) {  /* angezeigte Entfernung und Richtung */
+    var p = en.p;
+    return { dist: Math.hypot(p.px, p.py), brg: (Math.atan2(p.px, p.py) * 180 / Math.PI + 360) % 360 };
   }
   function inRangeCount() { return list.filter(function (e) { return e.dist <= rangeKm(); }).length; }
   function select(i, quiet) {
@@ -1406,7 +1425,7 @@ onLang.push(thLang);
     line(CX - 3, CY, CX + 3, CY, C.text); line(CX, CY - 3, CX, CY + 3, C.text);
     // Spuren als verblassende Linien
     list.forEach(function (en) {
-      var tr = en.p.trail.concat([[en.p.x, en.p.y]]), n = tr.length;
+      var tr = en.p.trail, n = tr.length;
       for (var k = 0; k < n - 1; k++) {
         var x0 = CX + tr[k][0] * ppk, y0 = CY - tr[k][1] * ppk, x1 = CX + tr[k + 1][0] * ppk, y1 = CY - tr[k + 1][1] * ppk;
         if (Math.hypot(x0 - CX, y0 - CY) > R || Math.hypot(x1 - CX, y1 - CY) > R) { continue; }
@@ -1418,15 +1437,15 @@ onLang.push(thLang);
       list.forEach(function (en, i) {
         var isSel = i === sel;
         if (isSel !== pass) { return; }
-        var p = en.p;
-        if (en.dist > rk) {
-          var m = polar(en.brg, R - 4);
+        var p = en.p, sh = shown(en);
+        if (sh.dist > rk) {
+          var m = polar(sh.brg, R - 4);
           ctx.fillStyle = isSel ? C.sel : C.rim; ctx.beginPath(); ctx.arc(m[0], m[1], 1.5, 0, 2 * Math.PI); ctx.fill();
           return;
         }
-        var pt = polar(en.brg, en.dist * ppk), x = pt[0], y = pt[1];
+        var pt = polar(sh.brg, sh.dist * ppk), x = pt[0], y = pt[1];
         if (isSel) {
-          icon(x, y, p.trk, 6.5, C.sel);
+          icon(x, y, p.ptrk, 6.5, C.sel);
           ctx.strokeStyle = C.sel; ctx.lineWidth = 1; ctx.lineCap = 'butt';
           var bx = Math.round(x) + 0.5, by = Math.round(y) + 0.5, s = 10, l = 4;
           [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sy) {
@@ -1439,8 +1458,8 @@ onLang.push(thLang);
           ctx.fillStyle = C.black; ctx.fillRect(tx - 2, ty - 10, w + 4, 13);
           txt(lbl, tx, ty, C.sel);
         } else {
-          var since = (((sweepDeg - en.brg) % 360) + 360) % 360 / 360, glow = 1 - since, base = color(p);
-          icon(x, y, p.trk, 4.5, blend(blend(base, C.scopeBg, C.fade), base, glow * glow));
+          var since = (((sweepDeg - sh.brg) % 360) + 360) % 360 / 360, glow = 1 - since, base = color(p);
+          icon(x, y, p.ptrk, 4.5, blend(blend(base, C.scopeBg, C.fade), base, glow * glow));
         }
       });
     });
@@ -1537,6 +1556,7 @@ onLang.push(thLang);
       simTime += dt;
       sweepDeg = (sweepDeg + dt * 360 / SWEEP) % 360;
       move(dt);
+      sweepPaint(0, dt * 360 / SWEEP);
       if (simTime - lastPoll >= POLL) { lastPoll = simTime; poll(); }
       if (auto && simTime - lastManual > 20000 && simTime - lastCycle >= 8000) { lastCycle = simTime; selectNext(); }
     }
@@ -1557,8 +1577,8 @@ onLang.push(thLang);
   }
 
   /* Tasten wie am Gerät: kurz oder lang (BOOT 1 s; KEY 3 s, weiter bis 8 s) */
-  function bindButton(btn, longMs, onShort, onLong, veryLongMs, onVeryLong) {
-    var t0 = 0, timer = null, timer2 = null, fired = false;
+  function bindButton(btn, longMs, onShort, onLong, veryLongMs, onVeryLong, onDouble) {
+    var t0 = 0, timer = null, timer2 = null, fired = false, pending = null;
     function down() {
       if (t0) { return; }
       t0 = Date.now(); fired = false; btn.classList.add('press');
@@ -1568,7 +1588,11 @@ onLang.push(thLang);
     function up(cancel) {
       if (!t0) { return; }
       clearTimeout(timer); clearTimeout(timer2); btn.classList.remove('press');
-      if (!fired && !cancel) { onShort(); redraw(); }
+      if (!fired && !cancel) {
+        if (!onDouble) { onShort(); redraw(); }
+        else if (pending) { clearTimeout(pending); pending = null; onDouble(); redraw(); }
+        else { pending = setTimeout(function () { pending = null; onShort(); redraw(); }, 300); }
+      }
       t0 = 0;
     }
     btn.addEventListener('pointerdown', function (e) { if (e.button === 0) { btn.setPointerCapture && btn.setPointerCapture(e.pointerId); down(); } });
@@ -1578,6 +1602,7 @@ onLang.push(thLang);
     btn.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); up(false); } });
     btn.addEventListener('blur', function () { up(true); });
     btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    btn.addEventListener('dblclick', function (e) { e.preventDefault(); });
   }
   bindButton($('#bBoot'), 1000, function () {
     if (msgUntil > simTime) { msgUntil = 0; return; }
@@ -1586,14 +1611,17 @@ onLang.push(thLang);
   bindButton($('#bKey'), 3000, function () {
     if (msgUntil > simTime) { msgUntil = 0; return; }
     var old = rangeKm(); ri = (ri + 1) % RANGES.length; var f = rangeKm() / old;
-    planes.forEach(function (p) { p.x *= f; p.y *= f; p.trail.forEach(function (q) { q[0] *= f; q[1] *= f; }); });
+    planes.forEach(function (p) {
+      p.x *= f; p.y *= f; if (p.px !== undefined) { p.px *= f; p.py *= f; }
+      p.trail.forEach(function (q) { q[0] *= f; q[1] *= f; });
+    });
     poll();
   }, function () {
     C = C === DARK ? LIGHT : DARK;
   }, 8000, function () {
     C = C === DARK ? LIGHT : DARK;  /* wie am Gerät: Portal statt Umschalten */
     msgUntil = simTime + 6000; if (paused) { msgUntil = Infinity; }
-  });
+  }, function () { C = C === DARK ? LIGHT : DARK; });
 
   // Klick auf ein Flugzeug wählt es aus, Klick rechts blättert weiter
   // Doppelklick = hell/dunkel (wie Doppeltipp an der Touch-Version); ein Klick wartet deshalb kurz
@@ -1609,8 +1637,9 @@ onLang.push(thLang);
     if (x > PW) { selectNext(); lastManual = simTime; redraw(); return; }
     var best = -1, bd = 14, ppk = R / rangeKm();
     list.forEach(function (en, i) {
-      if (en.dist > rangeKm()) { return; }
-      var pt = polar(en.brg, en.dist * ppk), d = Math.hypot(pt[0] - x, pt[1] - y);
+      var sh = shown(en);
+      if (sh.dist > rangeKm()) { return; }
+      var pt = polar(sh.brg, sh.dist * ppk), d = Math.hypot(pt[0] - x, pt[1] - y);
       if (d < bd) { bd = d; best = i; }
     });
     if (best >= 0) { select(best); lastManual = simTime; redraw(); }

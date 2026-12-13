@@ -68,6 +68,11 @@ struct Trail {
   float north_km[cfg::kTrailPoints];
   uint8_t count = 0;  // valid points, oldest first
   uint32_t seen_ms = 0;
+  // Position shown on the radar: only updated when the sweep passes over the aircraft.
+  bool painted = false;
+  float paint_dist_km = 0;
+  float paint_bearing_deg = 0;
+  float paint_track_deg = -1;
 };
 
 enum class Units : uint8_t { Metric = 0, Aviation = 1 };
