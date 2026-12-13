@@ -1,5 +1,7 @@
 # Air Traffic Monitor – ADS-B-Radar für das LilyGO T-Display-S3
 
+🇩🇪 **Deutsch** · 🇬🇧 [English](README.en.md)
+
 Live-Flugverkehr um deinen Standort auf dem 1,9″-Display des **LilyGO T-Display-S3**:
 links ein Radar mit umlaufendem Sweep, rechts die Daten des ausgewählten Flugs.
 
