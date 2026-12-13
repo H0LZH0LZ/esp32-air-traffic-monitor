@@ -263,6 +263,17 @@ esp-web-install-button{display:block}
 .aplbox .keyout{flex:1 1 100%;margin:0}
 .aplbox .keyout:empty{display:none}
 .aplbox .keyout.ok{color:#2e8b57}
+.logbox{margin:8px 0 0}
+.logbox ol{list-style:none;margin:6px 0;padding:8px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:var(--rad);
+ background:var(--card);font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--fg);overflow-wrap:anywhere}
+.logbox li{padding:1px 0}
+.logbox li time{color:var(--mute);margin-right:6px}
+.logbox li.ok b{color:#2e8b57}
+.logbox li.err b{color:#d0342c}
+.logbox li.info b{color:var(--mute)}
+.logbox ol:empty::before{content:attr(data-empty);color:var(--mute)}
+.logbox .logbar{display:flex;gap:6px}
+.logbox .logbar .sbtn{background:var(--card)}
 .aplbox .keyout.err{color:#d0342c}
 .lochits button{width:100%;min-height:44px;text-align:left;padding:6px 12px;font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:var(--rad);cursor:pointer}
 .lochits button:hover{background:var(--hov)}
@@ -434,6 +445,14 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      </details>
     </div>
     <p class="livemsg" id="liveMsg" aria-live="polite" hidden></p>
+    <details class="aplbox logbox" id="logBox">
+     <summary><span data-l="de">Protokoll</span><span data-l="en">Log</span> (<span id="logN">0</span>)</summary>
+     <ol id="logList" data-empty=""></ol>
+     <div class="logbar">
+      <button type="button" class="sbtn" id="logCopy"><span data-l="de">Kopieren</span><span data-l="en">Copy</span></button>
+      <button type="button" class="sbtn" id="logClear"><span data-l="de">Leeren</span><span data-l="en">Clear</span></button>
+     </div>
+    </details>
     <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen; „Live“ zeigt echte Flugzeuge rund um deinen Standort. Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 2× kurz oder 3 s = hell/dunkel, KEY 8 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus. Doppelklick aufs Display schaltet ebenfalls hell/dunkel um. Die Auswahl „Fließend“ / „Radar“ entspricht der Einstellung „Bewegung“ im Portal.</p>
     <p class="simhint" data-l="en">Simulation with made-up flights; “Live” shows real aircraft around your location. Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY twice or 3 s = light/dark, KEY 8 s = setup screen). Click an aircraft to select it. Double-clicking the display switches light/dark as well. The “Smooth” / “Radar” choice matches the “Motion” setting in the portal.</p>
     <p class="sr" id="simLive" aria-live="polite"></p>
@@ -925,7 +944,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <h4>Routen und Airline</h4>
     <p>Start, Ziel und Airline holt das Gerät nur für das ausgewählte Flugzeug, in dieser Reihenfolge; die erste Quelle mit Start und Ziel gewinnt:</p>
     <h4>Live-Modus dieser Seite</h4>
-    <p>Der Knopf „Live“ fragt alle 20 s nacheinander airplanes.live (nur mit eigenem Schlüssel, einzugeben unter „Eigener Zugang“ an der Demo), adsb.fi, adsb.lol und OpenSky; die erste Quelle, die antwortet, liefert. Route und Airline kommen von adsbdb.com; mit eigenem Schlüssel für AirLabs oder Flightradar24 fragt die Demo für ein selbst ausgewähltes Flugzeug zuerst diese Dienste und merkt sich gefundene Routen 30 Tage im Browser. Mit „Testen“ neben jedem Feld siehst du, ob der Dienst aus dem Browser antwortet. Ein Browser darf einen Dienst aber nur abfragen, wenn dieser das für fremde Seiten erlaubt (CORS). adsb.lol und OpenSky tun das derzeit nicht, bei adsb.fi hängt es vom Dienst ab; verlässlich klappt es mit einem airplanes.live-Schlüssel. Eine Quelle, die nicht antwortet, wird 5 bis 30 Minuten übersprungen. Antwortet keine, läuft die Simulation mit ausgedachten Flügen weiter. Das Gerät ist davon nicht betroffen: Es ist kein Browser und darf alle Quellen abfragen.</p>
+    <p>Der Knopf „Live“ fragt alle 20 s nacheinander airplanes.live (nur mit eigenem Schlüssel, einzugeben unter „Eigener Zugang“ an der Demo), adsb.fi, adsb.lol und OpenSky; die erste Quelle, die antwortet, liefert. Route und Airline kommen von adsbdb.com; mit eigenem Schlüssel für AirLabs oder Flightradar24 fragt die Demo für ein selbst ausgewähltes Flugzeug zuerst diese Dienste und merkt sich gefundene Routen 30 Tage im Browser. Mit „Testen“ neben jedem Feld siehst du, ob der Dienst aus dem Browser antwortet; unter „Protokoll“ an der Demo steht jede Abfrage mit Uhrzeit und Ergebnis (ohne Schlüssel), zum Kopieren für eine Fehlermeldung. Ein Browser darf einen Dienst aber nur abfragen, wenn dieser das für fremde Seiten erlaubt (CORS). adsb.lol und OpenSky tun das derzeit nicht, bei adsb.fi hängt es vom Dienst ab; verlässlich klappt es mit einem airplanes.live-Schlüssel. Eine Quelle, die nicht antwortet, wird 5 bis 30 Minuten übersprungen. Antwortet keine, läuft die Simulation mit ausgedachten Flügen weiter. Das Gerät ist davon nicht betroffen: Es ist kein Browser und darf alle Quellen abfragen.</p>
     <h3 id="kap5-2"><span class="num">5.2</span>Software-Aufbau</h3>
     <div class="tw"><table>
      <thead><tr><th>Datei</th><th>Aufgabe</th></tr></thead>
@@ -982,7 +1001,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
     <h4>Routes and airline</h4>
     <p>The device fetches origin, destination and airline only for the selected aircraft, in this order; the first source with both origin and destination wins:</p>
     <h4>Live mode of this page</h4>
-    <p>The “Live” button asks, every 20 s and one after another, airplanes.live (only with your own key, entered under “Own access” at the demo), adsb.fi, adsb.lol and OpenSky; the first source that answers delivers. Route and airline come from adsbdb.com; with your own AirLabs or Flightradar24 key the demo asks these services first for an aircraft you select yourself and remembers routes found for 30 days in the browser. “Test” next to each field shows whether the service answers from the browser. A browser may only query a service if it allows this for other sites (CORS). adsb.lol and OpenSky currently do not; for adsb.fi it depends on the service; an airplanes.live key works reliably. A source that does not answer is skipped for 5 to 30 minutes. If none answers, the simulation keeps running with made-up flights. The device is not affected: it is not a browser and may query all sources.</p>
+    <p>The “Live” button asks, every 20 s and one after another, airplanes.live (only with your own key, entered under “Own access” at the demo), adsb.fi, adsb.lol and OpenSky; the first source that answers delivers. Route and airline come from adsbdb.com; with your own AirLabs or Flightradar24 key the demo asks these services first for an aircraft you select yourself and remembers routes found for 30 days in the browser. “Test” next to each field shows whether the service answers from the browser; “Log” at the demo lists every request with time and result (without keys), ready to copy into a bug report. A browser may only query a service if it allows this for other sites (CORS). adsb.lol and OpenSky currently do not; for adsb.fi it depends on the service; an airplanes.live key works reliably. A source that does not answer is skipped for 5 to 30 minutes. If none answers, the simulation keeps running with made-up flights. The device is not affected: it is not a browser and may query all sources.</p>
     <h3 id="kap5-2-en"><span class="num">5.2</span>Software structure</h3>
     <div class="tw"><table>
      <thead><tr><th>File</th><th>Task</th></tr></thead>
@@ -1892,7 +1911,32 @@ onLang.push(thLang);
     if (best >= 0) { select(best, false, true); lastManual = simTime; redraw(); }
   }
 
-  // ---- Live-Modus (OpenSky, Route und Typ von adsbdb.com) ----
+  // ---- Protokoll: jede Abfrage der Demo mit Ergebnis (nie mit Schlüsseln) ----
+  var logList = $('#logList'), logN = $('#logN'), logCount = 0;
+  function hhmm(t, sec) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + (sec ? ':' + ('0' + d.getSeconds()).slice(-2) : ''); }
+  function log(kind, who, text) {
+    if (!logList) { return; }
+    var li = document.createElement('li'), tm = document.createElement('time'), b = document.createElement('b');
+    li.className = kind; tm.textContent = hhmm(Date.now(), true); b.textContent = who;
+    li.appendChild(tm); li.appendChild(b); li.appendChild(document.createTextNode(' ' + text));
+    logList.insertBefore(li, logList.firstChild);
+    while (logList.children.length > 150) { logList.removeChild(logList.lastChild); }
+    logN.textContent = ++logCount;
+    (kind === 'err' ? console.warn : console.info)('[demo] ' + who + ' ' + text);
+  }
+  function logEmpty() { if (logList) { logList.setAttribute('data-empty', T('Noch keine Einträge. „Live“ drücken, dann steht hier jede Abfrage mit Ergebnis.', 'No entries yet. Press “Live”, then every request is listed here with its result.')); } }
+  logEmpty();
+  onLang.push(logEmpty);
+  if (logList) {
+    $('#logClear').addEventListener('click', function () { logList.innerHTML = ''; logCount = 0; logN.textContent = '0'; });
+    $('#logCopy').addEventListener('click', function () {
+      var txt = Array.prototype.map.call(logList.children, function (li) { return li.textContent; }).reverse().join('\n');
+      var b = $('#logCopy'), done = function (ok) { b.firstChild.textContent = ok ? T('Kopiert', 'Copied') : T('Nicht möglich', 'Not possible'); setTimeout(function () { b.firstChild.textContent = T('Kopieren', 'Copy'); }, 1500); };
+      if (navigator.clipboard) { navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { done(false); }); } else { done(false); }
+    });
+  }
+
+  // ---- Live-Modus (Positionen von airplanes.live, adsb.fi, adsb.lol oder OpenSky; Route von adsbdb.com) ----
   var bLive = $('#bLive'), liveMsgEl = $('#liveMsg'), liveMsgKey = null, liveSeq = 0;
   var LIVE_TXT = {
     locating: ['Standort wird ermittelt …', 'Locating …'],
@@ -1912,7 +1956,7 @@ onLang.push(thLang);
   }
   function liveUi() {
     bLive.setAttribute('aria-pressed', live ? 'true' : 'false');
-    bLive.title = live ? T('Zurück zur Simulation', 'Back to the simulation') : T('Echte Flugzeuge rund um deinen Standort zeigen (OpenSky)', 'Show real aircraft around your location (OpenSky)');
+    bLive.title = live ? T('Zurück zur Simulation', 'Back to the simulation') : T('Echte Flugzeuge rund um deinen Standort zeigen', 'Show real aircraft around your location');
     if (liveMsgKey) { liveMsg(liveMsgKey, liveArg); }
   }
   function savedLoc() {
@@ -1931,14 +1975,16 @@ onLang.push(thLang);
     liveMsg('locating'); liveSeq++;
     document.dispatchEvent(new CustomEvent('atm-locate'));
   }
-  function liveNoLoc() { liveCorner = T('KEIN ORT', 'NO LOC'); liveCornerErr = true; liveMsg('noloc'); redraw(); }
+  function liveNoLoc() { liveCorner = T('KEIN ORT', 'NO LOC'); liveCornerErr = true; liveMsg('noloc'); log('err', 'Live', T('kein Standort', 'no location')); redraw(); }
   function liveGo(lat, lon, name) {
     /* auf 2 Nachkommastellen (gut 1 km) runden: genauer braucht das Radar den Mittelpunkt nicht */
     liveCtr = { lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, name: name || '' };
+    log('info', 'Live', T('Standort: ', 'location: ') + (name && !/^(deinen Standort|your location)$/.test(name) ? name + ', ' : '') + T('gerundet ', 'rounded ') + liveCtr.lat.toFixed(2) + ' / ' + liveCtr.lon.toFixed(2));
     liveNext = 0; liveMsg('loading'); schedule();
     if (paused || !visible) { liveFetch(); }
   }
   function liveStop() {
+    log('info', 'Live', T('beendet, zurück zur Simulation', 'stopped, back to the simulation'));
     live = false; liveSeq++; liveCtr = null; liveMsg(null); liveUi();
     if (liveOk) { liveOk = false; seed(); selKey = null; poll(); }
     redraw();
@@ -1995,6 +2041,7 @@ onLang.push(thLang);
       try { return src.parse(d); } catch (x) { x.parse = true; throw x; }
     }).then(function (v) { clearTimeout(to); return v; }, function (e) { clearTimeout(to); throw e; });
   }
+  var liveSkipLogged = {};
   function liveFetch() {
     if (!liveCtr) { return; }
     liveBusy = true; liveNext = Date.now() + LIVE_MS;
@@ -2002,16 +2049,27 @@ onLang.push(thLang);
     var usable = LIVE_SRC.filter(function (s) { return !s.need || s.need(); });
     var order = usable.filter(function (s) { return !(liveBlock[s.id] > now); });
     if (!order.length) { order = usable.slice().sort(function (a, b) { return liveBlock[a.id] - liveBlock[b.id]; }).slice(0, 1); }
+    LIVE_SRC.forEach(function (s) {
+      if (s.need && !s.need()) { return; }
+      if (order.indexOf(s) < 0 && liveSkipLogged[s.id] !== liveBlock[s.id]) {
+        liveSkipLogged[s.id] = liveBlock[s.id];
+        log('info', s.name, T('Pause bis ', 'paused until ') + hhmm(liveBlock[s.id]));
+      }
+    });
     (function next(i) {
       if (my !== liveSeq || !live) { if (my === liveSeq) { liveBusy = false; } return; }
       if (i >= order.length) { liveBusy = false; liveError(tried); return; }
-      var src = order[i];
+      var src = order[i], t0 = Date.now();
       getLive(src, c).then(function (list) {
         if (my !== liveSeq || !live) { return; }
+        log('ok', src.name, list.length + T(' Flugzeuge', ' aircraft') + ' (' + (Date.now() - t0) + ' ms)');
         liveBusy = false; liveApply(list, c, src);
       }, function (e) {
         /* nicht gefragt werden: 429 10 Minuten, gesperrt/keine Verbindung 30 Minuten, sonst 5 Minuten */
-        liveBlock[src.id] = Date.now() + (e && e.status === 429 ? 10 : e && (e.status || e.parse || e.name === 'AbortError') ? 5 : 30) * 60000;
+        var min = e && e.status === 429 ? 10 : e && (e.status || e.parse || e.name === 'AbortError') ? 5 : 30;
+        liveBlock[src.id] = Date.now() + min * 60000;
+        liveSkipLogged[src.id] = liveBlock[src.id];
+        log('err', src.name, errText(e) + ' (' + (Date.now() - t0) + ' ms), ' + T('Pause ', 'pause ') + min + ' min');
         tried.push(src.name + ': ' + errText(e));
         next(i + 1);
       });
@@ -2088,8 +2146,9 @@ onLang.push(thLang);
       out.className = 'keyout';
       if (!k) { out.textContent = T('Erst einen Schlüssel eintragen.', 'Enter a key first.'); return; }
       out.textContent = T('teste …', 'testing …'); b.disabled = true;
-      keyTest(svc, k).then(function (m) { out.className = 'keyout ok'; out.textContent = '✓ ' + m; },
-        function (e) { out.className = 'keyout err'; out.textContent = '✕ ' + keyTestError(e); })
+      var name = { apl: 'airplanes.live', al: 'AirLabs', fr24: 'Flightradar24' }[svc];
+      keyTest(svc, k).then(function (m) { out.className = 'keyout ok'; out.textContent = '✓ ' + m; log('ok', name, 'Test: ' + m); },
+        function (e) { out.className = 'keyout err'; out.textContent = '✕ ' + keyTestError(e); log('err', name, 'Test: ' + keyTestError(e)); })
         .then(function () { b.disabled = false; });
     });
   });
@@ -2170,8 +2229,19 @@ onLang.push(thLang);
     if (paidRoutes[cs]) { return paidRoutes[cs]; }
     var al = alKey(), fr = fr24Key();
     var chain = Promise.resolve(null);
-    if (al) { chain = chain.then(function (r) { return r || routeAirLabs(cs, al).catch(function (e) { console.warn('[route] AirLabs', e.message); return null; }); }); }
-    if (fr) { chain = chain.then(function (r) { return r || routeFr24(cs, fr).catch(function (e) { console.warn('[route] Flightradar24', e.message); return null; }); }); }
+    function svc(name, fn, key) {
+      chain = chain.then(function (r) {
+        return r || fn(cs, key).then(function (x) {
+          log(x ? 'ok' : 'info', name, cs + ': ' + (x ? x.o + ' → ' + x.d : T('keine Route', 'no route')));
+          return x;
+        }, function (e) {
+          log('err', name, cs + ': ' + (e instanceof TypeError ? T('keine Antwort (Browser-Sperre/CORS oder Netz)', 'no answer (browser block/CORS or network)') : e.message));
+          return null;
+        });
+      });
+    }
+    if (al) { svc('AirLabs', routeAirLabs, al); }
+    if (fr) { svc('Flightradar24', routeFr24, fr); }
     return (paidRoutes[cs] = chain.then(function (r) {
       if (!r) { return null; }
       return completeRoute(r).then(function (c) { saveRoute(cs, c); return c; });
@@ -2180,11 +2250,12 @@ onLang.push(thLang);
   function freeRoute(cs) {
     return routeCache[cs] || (routeCache[cs] = getJson('https://api.adsbdb.com/v0/callsign/' + encodeURIComponent(cs)).then(function (j) {
       var f = j && j.response && j.response.flightroute;
-      if (!f || !f.origin || !f.destination) { return null; }
+      if (!f || !f.origin || !f.destination) { log('info', 'adsbdb', cs + ': ' + T('Route unbekannt', 'route unknown')); return null; }
+      log('ok', 'adsbdb', cs + ': ' + (f.origin.iata_code || f.origin.icao_code) + ' → ' + (f.destination.iata_code || f.destination.icao_code));
       return { al: f.airline && f.airline.name || '',
         o: f.origin.iata_code || f.origin.icao_code, oc: f.origin.municipality || f.origin.name || '',
         d: f.destination.iata_code || f.destination.icao_code, dc: f.destination.municipality || f.destination.name || '', src: 'adsbdb' };
-    }).catch(function () { delete routeCache[cs]; return null; }));
+    }).catch(function (e) { log('err', 'adsbdb', cs + ': ' + errText(e)); delete routeCache[cs]; return null; }));
   }
   function applyRoute(p, cs, r) {
     p.rt = 2;
@@ -2196,6 +2267,7 @@ onLang.push(thLang);
     if (cs && !p.rt) {
       p.rt = 1;
       var c = savedRoute(cs), useKeys = manual && hasRouteKey();
+      if (c) { log('info', T('Speicher', 'memory'), cs + ': ' + c.o + ' → ' + c.d + ' (' + (c.src || '?') + ')'); }
       if (useKeys) { p.paid = true; }
       var pr = c ? Promise.resolve(c) : useKeys ? paidRoute(cs).then(function (r) { return r || freeRoute(cs); }) : freeRoute(cs);
       pr.then(function (r) { applyRoute(p, cs, r); });
