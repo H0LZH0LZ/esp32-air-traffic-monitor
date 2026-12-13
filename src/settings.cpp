@@ -6,7 +6,7 @@ namespace settings {
 
 namespace {
 constexpr char kNs[] = "atm";
-Settings s_settings{cfg::kDefaultLat, cfg::kDefaultLon, Units::Metric, 2, false, 200, 0, false};
+Settings s_settings;
 }  // namespace
 
 Settings& get() { return s_settings; }
@@ -25,7 +25,10 @@ void load() {
   s_settings.brightness = p.getUChar("bright", 200);
   if (s_settings.brightness < 10) s_settings.brightness = 10;
   s_settings.alt_floor_ft = p.getInt("altfloor", 0);
-  s_settings.auto_cycle = p.getBool("autocyc", false);
+  s_settings.auto_cycle = p.getBool("autocyc", true);
+  p.getString("fr24key", s_settings.fr24_key, sizeof(s_settings.fr24_key));
+  s_settings.fr24_poll_s = p.getUShort("fr24poll", cfg::kFr24DefaultPollS);
+  if (s_settings.fr24_poll_s < cfg::kFr24MinPollS) s_settings.fr24_poll_s = cfg::kFr24MinPollS;
   p.end();
 }
 
@@ -42,6 +45,8 @@ void save() {
   p.putUChar("bright", s_settings.brightness);
   p.putInt("altfloor", s_settings.alt_floor_ft);
   p.putBool("autocyc", s_settings.auto_cycle);
+  p.putString("fr24key", s_settings.fr24_key);
+  p.putUShort("fr24poll", s_settings.fr24_poll_s);
   p.end();
 }
 

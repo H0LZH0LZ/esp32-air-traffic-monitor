@@ -25,7 +25,8 @@ mit zwei Tasten und ohne Touch.
 - **Daten:** [adsb.fi](https://adsb.fi) (offene API, etwa alle 3 s),
   Route und Airline von [adsbdb.com](https://www.adsbdb.com) nur für den ausgewählten Flug (zwischengespeichert).
 - **Reichweite:** 5 / 10 / 20 / 40 / 80 km, in Luftfahrt-Einheiten 3 / 5 / 10 / 20 / 40 nm.
-- **Auto-Modus:** wechselt alle 8 s zum nächsten Flugzeug in Reichweite.
+- **Auto-Modus** (ab Werk an): wechselt alle 8 s zum nächsten Flugzeug in Reichweite.
+- **Flightradar24 (optional):** mit eigenem API-Token als Datenquelle statt adsb.fi, Token im Setup-Portal eintragen.
 - **Einrichtung über das Handy:** WLAN und Einstellungen über ein Captive-Portal, ohne Code-Änderung.
 
 | Luftfahrt-Einheiten + Auto-Modus | Kein Verkehr | WLAN-Einrichtung |
@@ -63,7 +64,21 @@ Taucht das gewählte Flugzeug nicht mehr in den Daten auf, springt die Auswahl z
 | Display drehen | `1` = um 180° gedreht (USB-Buchse auf der anderen Seite) | 0 |
 | Helligkeit | 10–255 | 200 |
 | Mindesthöhe | Flugzeuge darunter ausblenden, in ft (`0` = alles, auch am Boden) | 0 |
-| Auto-Modus | `1` = automatisch durchblättern | 0 |
+| Auto-Modus | `1` = automatisch durchblättern, `0` = nur mit BOOT | 1 |
+| API-Token (Flightradar24) | optional; leer lassen = unverändert, `-` = löschen | leer |
+| Abfrage alle … Sekunden | Abstand der Flightradar24-Abfragen (min. 5) | 30 |
+
+### Flightradar24
+
+Mit einem Abo der offiziellen [Flightradar24-API](https://fr24api.flightradar24.com/) den API-Token
+im Portal eintragen; dann kommen die Flugzeuge von Flightradar24 (`/api/live/flight-positions/full`)
+statt von adsb.fi, inklusive Abflug- und Zielflughafen. Städte kommen weiter von adsbdb.com.
+
+- Der Token wird nur im Gerät gespeichert und im Portal nicht wieder angezeigt.
+- Jede Abfrage kostet Credits. Standard ist eine Abfrage alle 30 s; dazwischen bewegt das Gerät
+  die Flugzeuge entlang ihres Kurses weiter. Verbrauch im FR24-Kundenbereich prüfen.
+- Bei ungültigem Token oder leeren Credits zeigt das Radar unten rechts `FR24 401`/`FR24 402`
+  und nutzt 10 Minuten lang adsb.fi. Solange FR24 liefert, steht dort grau `FR24`.
 
 Die Einstellungen liegen im Flash (NVS) und bleiben nach einem Neustart erhalten.
 
@@ -101,7 +116,7 @@ Das Bild wird komplett in einem Puffer im PSRAM gezeichnet und in einem Stück �
 ```
 src/
   main.cpp       Setup, Hauptschleife, Tasten, Auswahl, WLAN-Portal
-  feed.cpp/.h    Hintergrund-Task (Core 0): adsb.fi-Abfrage, adsbdb-Routen, Cache
+  feed.cpp/.h    Hintergrund-Task (Core 0): adsb.fi- oder Flightradar24-Abfrage, adsbdb-Routen, Cache
   ui.cpp/.h      Zeichnen von Radar und Info-Panel (hardwareunabhängig)
   model.h        Datentypen, Einheiten, Geodäsie
   settings.*     Einstellungen im NVS

@@ -64,6 +64,14 @@ constexpr uint32_t kFrameIntervalMs = 33;
 constexpr uint32_t kStaleAfterMs = 30000;  // show "no data" warning after this
 constexpr uint32_t kAutoCycleMs = 8000;    // auto-cycle dwell per aircraft
 
+// Flightradar24 (optional, needs an API token from fr24api.flightradar24.com).
+// Every query costs credits of the FR24 plan, so it is polled much less often;
+// aircraft are moved along their track between queries.
+constexpr uint16_t kFr24DefaultPollS = 30;
+constexpr uint16_t kFr24MinPollS = 5;
+constexpr uint32_t kFr24BlockMs = 10 * 60 * 1000;  // after 401/402/403: adsb.fi for 10 min
+constexpr uint32_t kMaxExtrapolateMs = 120000;      // dead reckoning limit
+
 // --- Limits ---
 constexpr int kMaxAircraft = 80;
 constexpr int kTrailPoints = 12;

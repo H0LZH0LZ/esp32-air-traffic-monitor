@@ -24,6 +24,10 @@ struct Aircraft {
   int16_t vrate_fpm = 0;
   bool has_vrate = false;
   uint8_t db_flags = 0;  // bit0 = military
+  // Route as reported by Flightradar24 (empty with adsb.fi)
+  char orig[5] = "";
+  char dest[5] = "";
+  char airline_icao[4] = "";
 
   // Derived (relative to configured center)
   float dist_km = 0;
@@ -41,6 +45,9 @@ struct Aircraft {
     return hex;
   }
 };
+
+/** Data source of the aircraft list. */
+enum class Source : uint8_t { AdsbFi = 0, Fr24 = 1 };
 
 /** Route / airline info for a callsign (from adsbdb.com). */
 struct RouteInfo {

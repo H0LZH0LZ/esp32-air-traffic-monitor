@@ -342,6 +342,11 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
   } else if (f.data_age_ms > cfg::kStaleAfterMs) {
     snprintf(buf, sizeof(buf), "%lus", static_cast<unsigned long>(f.data_age_ms / 1000));
     textRight(kSmall, pane_w - 2, yb, buf, kWarn);
+  } else if (f.fr24 && f.fr24_error != 0) {
+    snprintf(buf, sizeof(buf), "FR24 %d", f.fr24_error);  // adsb.fi is used meanwhile
+    textRight(kSmall, pane_w - 2, yb, buf, kWarn);
+  } else if (f.fr24_live) {
+    textRight(kSmall, pane_w - 2, yb, "FR24", kTextDim);
   }
   aa::noClip();
 }

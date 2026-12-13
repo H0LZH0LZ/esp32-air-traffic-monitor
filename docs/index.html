@@ -189,6 +189,7 @@ a.row::after{content:"›";margin-left:auto;color:var(--acc);font-size:22px;font
 .doc h3{font-size:16px;font-weight:700;margin:34px 0 10px;padding-left:10px;border-left:3px solid var(--acc);line-height:1.3;
  scroll-margin-top:calc(120px + var(--sat))}
 .doc>:first-child,.doc>div>h3:first-child{margin-top:16px}
+.doc h4{font-size:15px;font-weight:600;margin:22px 0 6px}
 .doc h3 .num{color:var(--mute);margin-right:6px;font-weight:600}
 .doc p,.doc li,.doc td{overflow-wrap:break-word}
 .tw{overflow-x:auto;margin:12px 0;-webkit-overflow-scrolling:touch}
@@ -405,8 +406,9 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <li><b>Spuren</b> der letzten zwölf Positionen und Markierungen am Rand für Verkehr knapp außerhalb der Reichweite.</li>
      <li><b>Hervorhebung</b> von Militär (orange) und Notfall-Squawks 7500, 7600 und 7700 (rot).</li>
      <li><b>Reichweite</b> 5, 10, 20, 40 oder 80 km; in Luftfahrt-Einheiten 3, 5, 10, 20 oder 40 nm.</li>
-     <li><b>Auto-Modus</b>, der alle 8 Sekunden zum nächsten Flugzeug wechselt.</li>
-     <li><b>Einrichtung per Handy</b> über ein WLAN-Portal: Netz, Standort, Einheiten, Drehung, Helligkeit, Mindesthöhe.</li>
+     <li><b>Auto-Modus</b> (ab Werk an), der alle 8 Sekunden zum nächsten Flugzeug wechselt.</li>
+     <li><b>Flightradar24</b> als zusätzliche Datenquelle, wenn ein eigener API-Token eingetragen ist.</li>
+     <li><b>Einrichtung per Handy</b> über ein WLAN-Portal: Netz, Standort, Einheiten, Drehung, Helligkeit, Mindesthöhe, Flightradar24-Token.</li>
     </ul>
     <h3 id="kap1-2"><span class="num">1.2</span>Aufbau des Bildschirms</h3>
     <p>Das Display wird quer benutzt (320 × 170 Pixel). Links zeigt ein 180 Pixel breites Feld das Radar, rechts stehen die Daten des ausgewählten Flugs. Der äußere Ring ist etwas größer als die Displayhöhe und wird oben und unten leicht angeschnitten. Alle Kanten, Linien und Texte werden geglättet gezeichnet. Die Schrift ist B612, die Airbus für Cockpit-Anzeigen entwickelt hat.</p>
@@ -432,8 +434,9 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <li><b>Trails</b> of the last twelve positions, and rim marks for traffic just outside the range.</li>
      <li><b>Highlighting</b> of military traffic (orange) and emergency squawks 7500, 7600 and 7700 (red).</li>
      <li><b>Range</b> 5, 10, 20, 40 or 80 km; in aviation units 3, 5, 10, 20 or 40 nm.</li>
-     <li><b>Auto mode</b> that moves to the next aircraft every 8 seconds.</li>
-     <li><b>Setup from your phone</b> through a Wi-Fi portal: network, location, units, rotation, brightness, minimum altitude.</li>
+     <li><b>Auto mode</b> (on by default) that moves to the next aircraft every 8 seconds.</li>
+     <li><b>Flightradar24</b> as an additional data source when you enter your own API token.</li>
+     <li><b>Setup from your phone</b> through a Wi-Fi portal: network, location, units, rotation, brightness, minimum altitude, Flightradar24 token.</li>
     </ul>
     <h3 id="kap1-2-en"><span class="num">1.2</span>Screen layout</h3>
     <p>The display is used in landscape (320 × 170 pixels). A 180-pixel-wide field on the left shows the radar, the right side shows the data of the selected flight. The outer ring is slightly larger than the display height and is cut off a little at the top and bottom. All edges, lines and texts are drawn anti-aliased. The font is B612, which Airbus designed for cockpit displays. The device texts are German; the simulation above switches with the page language.</p>
@@ -595,8 +598,17 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
       <tr><td>Display drehen</td><td><span class="mono">1</span> = um 180° gedreht</td><td class="mono">0</td></tr>
       <tr><td>Helligkeit</td><td>10 bis 255</td><td class="mono">200</td></tr>
       <tr><td>Mindesthöhe</td><td>Flugzeuge darunter ausblenden, in ft; <span class="mono">0</span> zeigt alles, auch am Boden</td><td class="mono">0</td></tr>
-      <tr><td>Auto-Modus</td><td><span class="mono">1</span> = automatisch durchblättern</td><td class="mono">0</td></tr>
+      <tr><td>Auto-Modus</td><td><span class="mono">1</span> = automatisch durchblättern, <span class="mono">0</span> = nur mit <kbd>BOOT</kbd></td><td class="mono">1</td></tr>
+      <tr><td>API-Token (Flightradar24)</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
+      <tr><td>Abfrage alle … Sekunden</td><td>Abstand der Flightradar24-Abfragen, mindestens 5</td><td class="mono">30</td></tr>
      </tbody></table></div>
+    <h4>Flightradar24 als Datenquelle</h4>
+    <p>Wer ein Abo für die offizielle <a href="https://fr24api.flightradar24.com/" target="_blank" rel="noopener">Flightradar24-API</a> hat, trägt dort seinen API-Token ein. Das Gerät holt die Flugzeuge dann von Flightradar24 statt von adsb.fi. Flightradar24 liefert auch Abflug- und Zielflughafen mit; die Städtenamen kommen weiter von adsbdb.com.</p>
+    <ul>
+     <li>Der Token wird nur im Gerät gespeichert und im Portal nie wieder angezeigt; das Feld zeigt nur „gespeichert“ oder „keiner“.</li>
+     <li>Jede Abfrage verbraucht Credits deines Tarifs. Deshalb fragt das Gerät standardmäßig nur alle 30 Sekunden und zieht die Flugzeuge dazwischen entlang ihres Kurses weiter. Den Verbrauch siehst du im Kundenbereich von Flightradar24; bei Bedarf das Intervall vergrößern.</li>
+     <li>Ist der Token ungültig oder sind die Credits aufgebraucht, steht unten rechts im Radar rot <span class="mono">FR24 401</span> bzw. <span class="mono">FR24 402</span>, und das Gerät nutzt 10 Minuten lang adsb.fi, bevor es Flightradar24 erneut versucht. Solange Flightradar24 liefert, steht dort grau <span class="mono">FR24</span>.</li>
+    </ul>
     <p>Die Reichweite wird nicht im Portal, sondern mit <kbd>KEY</kbd> am Gerät eingestellt und ebenfalls gespeichert.</p>
    </div>
    <div data-l="en">
@@ -626,8 +638,17 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>Display drehen (rotate)</td><td><span class="mono">1</span> = rotated by 180°</td><td class="mono">0</td></tr>
       <tr><td>Helligkeit (brightness)</td><td>10 to 255</td><td class="mono">200</td></tr>
       <tr><td>Mindesthöhe (minimum altitude)</td><td>hide aircraft below this, in ft; <span class="mono">0</span> shows everything, including on the ground</td><td class="mono">0</td></tr>
-      <tr><td>Auto-Modus (auto mode)</td><td><span class="mono">1</span> = step through automatically</td><td class="mono">0</td></tr>
+      <tr><td>Auto-Modus (auto mode)</td><td><span class="mono">1</span> = step through automatically, <span class="mono">0</span> = only with <kbd>BOOT</kbd></td><td class="mono">1</td></tr>
+      <tr><td>API-Token (Flightradar24)</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
+      <tr><td>Abfrage alle … Sekunden (poll every … s)</td><td>interval between Flightradar24 requests, at least 5</td><td class="mono">30</td></tr>
      </tbody></table></div>
+    <h4>Flightradar24 as data source</h4>
+    <p>If you subscribe to the official <a href="https://fr24api.flightradar24.com/" target="_blank" rel="noopener">Flightradar24 API</a>, enter your API token there. The device then gets the aircraft from Flightradar24 instead of adsb.fi. Flightradar24 also delivers the departure and destination airport; the city names still come from adsbdb.com.</p>
+    <ul>
+     <li>The token is stored only on the device and never shown in the portal again; the field only says whether one is stored.</li>
+     <li>Every request uses credits of your plan. That is why the device asks only every 30 seconds by default and moves the aircraft along their track in between. Check your usage in the Flightradar24 customer area and raise the interval if needed.</li>
+     <li>If the token is invalid or the credits are used up, the radar shows a red <span class="mono">FR24 401</span> or <span class="mono">FR24 402</span> bottom right, and the device uses adsb.fi for 10 minutes before trying Flightradar24 again. While Flightradar24 delivers, a grey <span class="mono">FR24</span> is shown there.</li>
+    </ul>
     <p>The range is not set in the portal but with <kbd>KEY</kbd> on the device, and it is stored as well.</p>
    </div>
   </section>
@@ -650,7 +671,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <ul>
      <li>Geblättert wird nach Entfernung, und zwar nur durch Flugzeuge <b>innerhalb</b> des äußeren Rings, sofern es welche gibt.</li>
      <li>Taucht das gewählte Flugzeug nicht mehr in den Daten auf, springt die Auswahl zum nächstgelegenen.</li>
-     <li>Nach einer Auswahl von Hand macht der Auto-Modus 20 Sekunden Pause.</li>
+     <li>Der Auto-Modus ist ab Werk eingeschaltet. Nach einer Auswahl von Hand macht er 20 Sekunden Pause, damit man in Ruhe lesen kann.</li>
     </ul>
     <h3 id="kap4-2"><span class="num">4.2</span>Anzeige lesen</h3>
     <div class="tw"><table>
@@ -681,7 +702,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <ul>
      <li>Stepping goes by distance, and only through aircraft <b>inside</b> the outer ring if there are any.</li>
      <li>If the selected aircraft disappears from the data, the selection jumps to the nearest one.</li>
-     <li>After a manual selection, auto mode pauses for 20 seconds.</li>
+     <li>Auto mode is on by default. After a manual selection it pauses for 20 seconds so you can read in peace.</li>
     </ul>
     <h3 id="kap4-2-en"><span class="num">4.2</span>Reading the display</h3>
     <div class="tw"><table>
@@ -713,6 +734,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
      <tbody>
       <tr><td>adsb.fi</td><td class="mono">/api/v3/lat/…/lon/…/dist/…</td><td>alle 3 s; Radius 1,5 × Reichweite + 2 km (für die Randmarken), höchstens die 80 nächsten Flugzeuge</td></tr>
       <tr><td>adsbdb.com</td><td class="mono">/v0/callsign/…</td><td>nur für das ausgewählte Flugzeug; 48 Einträge im Zwischenspeicher, nach Netzfehlern neuer Versuch nach 60 s</td></tr>
+      <tr><td>Flightradar24 (optional)</td><td class="mono">/api/live/flight-positions/full?bounds=…</td><td>statt adsb.fi, wenn ein API-Token eingetragen ist; standardmäßig alle 30 s, Rechteck um den Abfragekreis, höchstens 150 Flüge</td></tr>
      </tbody></table></div>
     <p>Scheitern mehr als drei Abrufe nacheinander, fragt das Gerät nur noch alle 12 Sekunden. Beide Dienste sind kostenlos und ohne Schlüssel nutzbar; das Intervall sollte nicht verkürzt werden (adsb.fi erlaubt öffentlich etwa eine Anfrage pro Sekunde).</p>
     <h3 id="kap5-2"><span class="num">5.2</span>Software-Aufbau</h3>
@@ -742,6 +764,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
      <tbody>
       <tr><td>adsb.fi</td><td class="mono">/api/v3/lat/…/lon/…/dist/…</td><td>every 3 s; radius 1.5 × range + 2 km (for the rim marks), at most the 80 nearest aircraft</td></tr>
       <tr><td>adsbdb.com</td><td class="mono">/v0/callsign/…</td><td>only for the selected aircraft; 48 cached entries, retried 60 s after network errors</td></tr>
+      <tr><td>Flightradar24 (optional)</td><td class="mono">/api/live/flight-positions/full?bounds=…</td><td>instead of adsb.fi when an API token is set; every 30 s by default, box around the query circle, at most 150 flights</td></tr>
      </tbody></table></div>
     <p>After more than three failed requests in a row the device only polls every 12 seconds. Both services are free and need no key; please do not shorten the interval (adsb.fi allows roughly one public request per second).</p>
     <h3 id="kap5-2-en"><span class="num">5.2</span>Software structure</h3>
@@ -780,6 +803,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
       <tr><td>Bild steht auf dem Kopf</td><td>Im Portal „Display drehen“ auf <span class="mono">1</span> setzen.</td></tr>
       <tr><td>Rot <span class="mono">WLAN</span> / „Kein WLAN“</td><td>Netz außer Reichweite oder Passwort geändert; <kbd>KEY</kbd> 3 s halten und das WLAN neu eintragen. Nur 2,4 GHz wird unterstützt.</td></tr>
       <tr><td>„Fehler HTTP 429“</td><td>adsb.fi bremst zu viele Anfragen; das Gerät wartet automatisch länger. Mehrere Geräte im selben Netz teilen sich das Limit.</td></tr>
+      <tr><td>Rot <span class="mono">FR24 401</span> / <span class="mono">FR24 402</span></td><td>Flightradar24-Token ungültig bzw. Credits aufgebraucht; das Gerät zeigt solange Daten von adsb.fi. Token im Portal prüfen oder mit <span class="mono">-</span> löschen.</td></tr>
       <tr><td>„Fehler HTTP -1“</td><td>keine Verbindung zum Server (DNS, Internet, Firewall).</td></tr>
       <tr><td>„Kein Verkehr“</td><td>Standort prüfen (Breiten- und Längengrad nicht vertauscht?), Reichweite mit <kbd>KEY</kbd> erhöhen, Mindesthöhe senken.</td></tr>
       <tr><td>„Route unbekannt“</td><td>adsbdb.com kennt das Rufzeichen nicht, häufig bei Privat-, Fracht- und Militärflügen.</td></tr>
@@ -795,6 +819,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
       <tr><td>Picture upside down</td><td>Set “Display drehen” (rotate) to <span class="mono">1</span> in the portal.</td></tr>
       <tr><td>Red <span class="mono">WLAN</span> / “Kein WLAN”</td><td>Network out of range or password changed; hold <kbd>KEY</kbd> for 3 s and enter the Wi-Fi again. Only 2.4 GHz is supported.</td></tr>
       <tr><td>“Fehler HTTP 429”</td><td>adsb.fi throttles too many requests; the device waits longer automatically. Several devices on one network share the limit.</td></tr>
+      <tr><td>Red <span class="mono">FR24 401</span> / <span class="mono">FR24 402</span></td><td>Flightradar24 token invalid or credits used up; meanwhile the device shows data from adsb.fi. Check the token in the portal or delete it with <span class="mono">-</span>.</td></tr>
       <tr><td>“Fehler HTTP -1”</td><td>no connection to the server (DNS, internet, firewall).</td></tr>
       <tr><td>“Kein Verkehr” (no traffic)</td><td>Check the location (latitude and longitude swapped?), increase the range with <kbd>KEY</kbd>, lower the minimum altitude.</td></tr>
       <tr><td>“Route unbekannt” (route unknown)</td><td>adsbdb.com does not know the callsign, common for private, cargo and military flights.</td></tr>
@@ -827,6 +852,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
      <tr><td>B612</td><td><span data-l="de">Schrift auf dem Gerät (Airbus, Polarsys) und in der Simulation</span><span data-l="en">font on the device (Airbus, Polarsys) and in the simulation</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>Raleway</td><td><span data-l="de">Schrift dieser Seite (Google Fonts)</span><span data-l="en">font of this page (Google Fonts)</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>adsb.fi</td><td><span data-l="de">Flugzeugpositionen</span><span data-l="en">aircraft positions</span></td><td><span data-l="de">offene Daten, Nutzungsbedingungen des Dienstes</span><span data-l="en">open data, service terms</span></td></tr>
+     <tr><td>Flightradar24</td><td><span data-l="de">optionale Datenquelle mit eigenem API-Token</span><span data-l="en">optional data source with your own API token</span></td><td><span data-l="de">Nutzungsbedingungen und Tarif von Flightradar24</span><span data-l="en">Flightradar24 terms and plan</span></td></tr>
      <tr><td>adsbdb.com</td><td><span data-l="de">Routen und Airlines</span><span data-l="en">routes and airlines</span></td><td><span data-l="de">Anzeige erlaubt, keine Weiterverbreitung der Routendaten</span><span data-l="en">display allowed, no redistribution of route data</span></td></tr>
     </tbody></table></div>
    <div class="note" data-l="de"><b>Nicht für sicherheitskritische Zwecke.</b> Die Daten stammen aus freien Community-Feeds und können unvollständig, verzögert oder falsch sein.</div>
@@ -1195,7 +1221,7 @@ onLang.push(thLang);
     { cs: '', t: 'C172', r: 'D-EFLY', alt: 2500, gs: 105, vr: 0 },
     { cs: 'TUI3KC', al: 'TUIfly', o: 'FRA', oc: 'Frankfurt am Main', d: 'HER', dc: 'Heraklion', t: 'B38M', r: 'D-AMAX', alt: 8000, gs: 260, vr: 2500 }
   ];
-  var planes = [], list = [], selKey = null, sel = -1, auto = false;
+  var planes = [], list = [], selKey = null, sel = -1, auto = true;   // Auto-Modus ab Werk an
   var lastPoll = 0, lastCycle = 0, lastManual = -1e9, msgUntil = 0, running = false, visible = true;
   var paused = reduced.matches, sweepDeg = 45, lastFrame = 0, simTime = 0;
   var keyOf = function (p) { return p.cs || p.r; };

@@ -16,6 +16,9 @@
 #include <WiFiManager.h>
 #include <esp_heap_caps.h>
 
+#include <algorithm>
+#include <cmath>
+
 #include "button.h"
 #include "config.h"
 #include "feed.h"
@@ -80,8 +83,10 @@ Button g_btn_a(cfg::kPinButtonA, 1000);
 Button g_btn_b(cfg::kPinButtonB, 3000);
 
 Aircraft* g_list = nullptr;  // PSRAM
+Aircraft* g_view = nullptr;  // PSRAM: g_list moved along track to "now" (dead reckoning)
 int g_count = 0;
 uint32_t g_seq = 0;
+uint32_t g_snapshot_ms = 0;  // when g_list arrived
 
 char g_selected_hex[7] = "";
 int g_selected = -1;
@@ -103,6 +108,7 @@ void pushQuery() {
   const Settings& s = settings::get();
   // Fetch a bit beyond the outer ring so traffic shows up on the rim before entering.
   feed::setQuery(s.lat, s.lon, currentRangeKm() * 1.5f + 2.0f, s.alt_floor_ft);
+  feed::setFr24(s.fr24_key, s.fr24_poll_s * 1000UL);
 }
 
 // ---------------------------------------------------------------------------
@@ -218,7 +224,8 @@ void clearTraffic() {
 WiFiManager g_wm;
 const String kPortalApLine = String("*") + cfg::kPortalApName;
 char g_lat_buf[16], g_lon_buf[16], g_units_buf[4], g_flip_buf[4], g_bright_buf[6],
-    g_floor_buf[8], g_cycle_buf[4];
+    g_floor_buf[8], g_cycle_buf[4], g_fr24poll_buf[6];
+char g_fr24_label[160];
 
 WiFiManagerParameter g_hdr("<h3>Air Traffic Monitor</h3><p>Position (Dezimalgrad, z.B. 50.0379 / 8.5622)</p>");
 WiFiManagerParameter* g_p_lat = nullptr;
@@ -228,6 +235,21 @@ WiFiManagerParameter* g_p_flip = nullptr;
 WiFiManagerParameter* g_p_bright = nullptr;
 WiFiManagerParameter* g_p_floor = nullptr;
 WiFiManagerParameter* g_p_cycle = nullptr;
+WiFiManagerParameter g_fr24_hdr(
+    "<h3>Flightradar24 (optional)</h3><p>Mit einem API-Token von fr24api.flightradar24.com "
+    "kommen die Daten von Flightradar24 statt von adsb.fi. Jede Abfrage verbraucht Credits "
+    "deines FR24-Tarifs.</p>");
+WiFiManagerParameter* g_p_fr24 = nullptr;
+WiFiManagerParameter* g_p_fr24poll = nullptr;
+
+/** Label of the token field: shows whether a token is stored, never the token itself. */
+const char* fr24Label() {
+  const Settings& s = settings::get();
+  snprintf(g_fr24_label, sizeof(g_fr24_label),
+           "API-Token (%s; leer lassen = unver&auml;ndert, - = l&ouml;schen)",
+           s.fr24_key[0] ? "gespeichert" : "keiner, adsb.fi aktiv");
+  return g_fr24_label;
+}
 
 void fillParamBuffers() {
   const Settings& s = settings::get();
@@ -238,6 +260,7 @@ void fillParamBuffers() {
   snprintf(g_bright_buf, sizeof(g_bright_buf), "%d", s.brightness);
   snprintf(g_floor_buf, sizeof(g_floor_buf), "%ld", static_cast<long>(s.alt_floor_ft));
   snprintf(g_cycle_buf, sizeof(g_cycle_buf), "%d", s.auto_cycle ? 1 : 0);
+  snprintf(g_fr24poll_buf, sizeof(g_fr24poll_buf), "%u", s.fr24_poll_s);
 }
 
 void saveParams() {
@@ -253,6 +276,18 @@ void saveParams() {
   s.brightness = static_cast<uint8_t>(constrain(atoi(g_p_bright->getValue()), 10, 255));
   s.alt_floor_ft = constrain(atol(g_p_floor->getValue()), 0L, 60000L);
   s.auto_cycle = atoi(g_p_cycle->getValue()) == 1;
+  // Token: empty = keep, "-" = delete, otherwise replace.
+  String token = g_p_fr24->getValue();
+  token.trim();
+  if (token == "-") {
+    s.fr24_key[0] = '\0';
+  } else if (token.length() > 0) {
+    snprintf(s.fr24_key, sizeof(s.fr24_key), "%s", token.c_str());
+  }
+  g_p_fr24->setValue("", sizeof(s.fr24_key) - 1);
+  fr24Label();
+  s.fr24_poll_s = static_cast<uint16_t>(
+      constrain(atoi(g_p_fr24poll->getValue()), static_cast<int>(cfg::kFr24MinPollS), 3600));
   settings::save();
   Serial.printf("Settings saved: %.5f %.5f units=%d flip=%d\n", s.lat, s.lon,
                 static_cast<int>(s.units), s.flip);
@@ -270,6 +305,13 @@ void setupWifiManager() {
                                        g_floor_buf, 6);
   g_p_cycle = new WiFiManagerParameter("cycle", "Flugzeuge automatisch durchblaettern (0/1)",
                                        g_cycle_buf, 2);
+  // The stored token is never sent back to the browser.
+  g_p_fr24 = new WiFiManagerParameter("fr24key", fr24Label(), "",
+                                      sizeof(settings::get().fr24_key) - 1,
+                                      "type='password' autocomplete='off'");
+  g_p_fr24poll = new WiFiManagerParameter(
+      "fr24poll", "Abfrage alle ... Sekunden (min. 5; seltener = weniger Credits)",
+      g_fr24poll_buf, 5);
   g_wm.addParameter(&g_hdr);
   g_wm.addParameter(g_p_lat);
   g_wm.addParameter(g_p_lon);
@@ -278,6 +320,9 @@ void setupWifiManager() {
   g_wm.addParameter(g_p_bright);
   g_wm.addParameter(g_p_floor);
   g_wm.addParameter(g_p_cycle);
+  g_wm.addParameter(&g_fr24_hdr);
+  g_wm.addParameter(g_p_fr24);
+  g_wm.addParameter(g_p_fr24poll);
 
   std::vector<const char*> menu = {"wifi", "param", "info", "sep", "restart", "exit"};
   g_wm.setMenu(menu);
@@ -311,6 +356,9 @@ void openPortal() {
   g_p_bright->setValue(g_bright_buf, 4);
   g_p_floor->setValue(g_floor_buf, 6);
   g_p_cycle->setValue(g_cycle_buf, 2);
+  fr24Label();  // the field label points at this buffer
+  g_p_fr24->setValue("", sizeof(settings::get().fr24_key) - 1);
+  g_p_fr24poll->setValue(g_fr24poll_buf, 5);
   g_wm.startConfigPortal(cfg::kPortalApName);
   applySettingsChange();
   g_btn_a.reset();
@@ -373,9 +421,45 @@ void render(uint32_t now) {
     }
     route = feed::route(sel->callsign);
   }
+  if (sel != nullptr && sel->orig[0] && sel->dest[0]) {
+    // Flightradar24 knows the current route: it wins over the adsbdb lookup,
+    // whose cities are only kept where the airport matches.
+    if (route.state != RouteInfo::State::Found) {
+      route = RouteInfo{};
+      route.state = RouteInfo::State::Found;
+      snprintf(route.callsign, sizeof(route.callsign), "%s", sel->callsign);
+    }
+    if (strcmp(route.origin_code, sel->orig) != 0) {
+      snprintf(route.origin_code, sizeof(route.origin_code), "%s", sel->orig);
+      route.origin_city[0] = '\0';
+    }
+    if (strcmp(route.dest_code, sel->dest) != 0) {
+      snprintf(route.dest_code, sizeof(route.dest_code), "%s", sel->dest);
+      route.dest_city[0] = '\0';
+    }
+    if (route.airline[0] == '\0') {
+      snprintf(route.airline, sizeof(route.airline), "%s", sel->airline_icao);
+    }
+  }
+
+  // Move every aircraft along its track since the data arrived, so the radar
+  // stays smooth even when the source is polled rarely (Flightradar24).
+  const float age_s =
+      static_cast<float>(std::min<uint32_t>(now - g_snapshot_ms, cfg::kMaxExtrapolateMs)) / 1000.0f;
+  for (int i = 0; i < g_count; ++i) {
+    Aircraft& v = g_view[i];
+    v = g_list[i];
+    if (v.on_ground || v.gs_kt <= 0 || v.track_deg < 0) continue;
+    const float d = v.gs_kt * kKmPerNm * age_s / 3600.0f;
+    const float b = v.bearing_deg * 3.14159265f / 180.0f, t = v.track_deg * 3.14159265f / 180.0f;
+    const float east = v.dist_km * sinf(b) + d * sinf(t);
+    const float north = v.dist_km * cosf(b) + d * cosf(t);
+    v.dist_km = sqrtf(east * east + north * north);
+    v.bearing_deg = fmodf(atan2f(east, north) * 180.0f / 3.14159265f + 360.0f, 360.0f);
+  }
 
   ui::Frame f;
-  f.aircraft = g_list;
+  f.aircraft = g_view;
   f.count = g_count;
   f.selected = g_selected;
   f.route = sel != nullptr ? &route : nullptr;
@@ -389,6 +473,9 @@ void render(uint32_t now) {
   f.has_data = st.last_ok_ms != 0;
   f.data_age_ms = f.has_data ? now - st.last_ok_ms : 0;
   f.http_error = st.fail_streak > 0 ? st.last_http_code : 0;
+  f.fr24 = st.fr24_enabled;
+  f.fr24_live = st.source == Source::Fr24;
+  f.fr24_error = st.fr24_error;
 
   const uint32_t t0 = micros();
   ui::drawFrame(g_canvas, f);
@@ -428,9 +515,11 @@ void setup() {
 
   g_list = static_cast<Aircraft*>(
       heap_caps_malloc(sizeof(Aircraft) * cfg::kMaxAircraft, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+  g_view = static_cast<Aircraft*>(
+      heap_caps_malloc(sizeof(Aircraft) * cfg::kMaxAircraft, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
   g_trails = static_cast<Trail*>(
       heap_caps_malloc(sizeof(Trail) * cfg::kMaxAircraft, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-  if (g_list == nullptr || g_trails == nullptr) {
+  if (g_list == nullptr || g_view == nullptr || g_trails == nullptr) {
     showMessage("Fehler", "Kein PSRAM gefunden.", "Board: T-Display-S3", "8 MB PSRAM erforderlich");
     for (;;) delay(1000);
   }
@@ -472,6 +561,7 @@ void loop() {
   handleButtons(now);
 
   if (feed::takeSnapshot(g_list, cfg::kMaxAircraft, &g_count, &g_seq)) {
+    g_snapshot_ms = now;
     reselectAfterUpdate();
     updateTrails(now);
   }

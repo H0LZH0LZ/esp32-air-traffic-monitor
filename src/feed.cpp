@@ -12,16 +12,29 @@
 
 #include <algorithm>
 
+// Root certificates for the Flightradar24 API (tools/certs). Without them the
+// token would be sent without checking the server certificate.
+#if __has_include("certs/ca_bundle.h")
+#include "certs/ca_bundle.h"
+#define ATM_HAVE_CA_BUNDLE 1
+#else
+#define ATM_HAVE_CA_BUNDLE 0
+#endif
+
 namespace feed {
 
 namespace {
 
 constexpr char kAdsbBase[] = "https://opendata.adsb.fi/api/v3/lat/";
 constexpr char kAdsbDbBase[] = "https://api.adsbdb.com/v0/callsign/";
+constexpr char kFr24Base[] =
+    "https://fr24api.flightradar24.com/api/live/flight-positions/full?bounds=";
+constexpr int kFr24Limit = 150;  // max. flights per answer
 constexpr char kUserAgent[] = "AirTrafficMonitor/1.0 (ESP32-S3)";
 constexpr size_t kMaxPayload = 512 * 1024;
 constexpr uint32_t kRouteRetryMs = 60000;
 constexpr float kMaxQueryNm = 250.0f;  // adsb.fi upper bound for dist
+constexpr int kStagingCap = 250;
 
 // ---------------------------------------------------------------------------
 // PSRAM helpers: keep large HTTP bodies and JSON trees out of internal RAM,
@@ -90,6 +103,10 @@ struct Query {
 };
 Query s_query;
 
+String s_fr24_token;            // empty = adsb.fi only
+uint32_t s_fr24_poll_ms = cfg::kFr24DefaultPollS * 1000UL;
+uint32_t s_fr24_blocked_until = 0;  // millis(); 0 = not blocked
+
 Aircraft* s_list = nullptr;  // published list (PSRAM)
 int s_count = 0;
 uint32_t s_seq = 0;
@@ -145,9 +162,23 @@ void buildAdsbFilter(JsonDocument& f) {
   }
 }
 
-bool httpGet(const String& url, PsramSink* sink, int* code_out) {
+/** GET url into sink. With a bearer token the server certificate is checked. */
+bool httpGet(const String& url, PsramSink* sink, int* code_out, const char* bearer = nullptr) {
   WiFiClientSecure client;
-  client.setInsecure();  // public, read-only data; no secrets are sent
+  if (bearer == nullptr) {
+    client.setInsecure();  // public, read-only data; no secrets are sent
+  } else {
+#if ATM_HAVE_CA_BUNDLE
+    client.setCACertBundle(kCaBundle);
+#else
+    client.setInsecure();
+    static bool warned = false;
+    if (!warned) {
+      Serial.println("[fr24] WARNING: built without src/certs/ca_bundle.h, certificate not checked");
+      warned = true;
+    }
+#endif
+  }
   HTTPClient http;
   http.setTimeout(cfg::kHttpTimeoutMs);
   http.setConnectTimeout(cfg::kHttpTimeoutMs);
@@ -157,6 +188,10 @@ bool httpGet(const String& url, PsramSink* sink, int* code_out) {
     return false;
   }
   http.addHeader("Accept", "application/json");
+  if (bearer != nullptr) {
+    http.addHeader("Accept-Version", "v1");
+    http.addHeader("Authorization", String("Bearer ") + bearer);
+  }
   const int code = http.GET();
   *code_out = code;
   bool ok = false;
@@ -165,6 +200,31 @@ bool httpGet(const String& url, PsramSink* sink, int* code_out) {
   }
   http.end();
   return ok;
+}
+
+Aircraft* stagingBuffer() {
+  static Aircraft* staging = nullptr;
+  if (staging == nullptr) {
+    staging = static_cast<Aircraft*>(psramAlloc(sizeof(Aircraft) * kStagingCap));
+  }
+  return staging;
+}
+
+/** Sort by distance and hand the list to the UI. */
+void publish(Aircraft* staging, int n, uint16_t total, int code, Source src) {
+  std::sort(staging, staging + n,
+            [](const Aircraft& x, const Aircraft& y) { return x.dist_km < y.dist_km; });
+  if (n > cfg::kMaxAircraft) n = cfg::kMaxAircraft;
+
+  Lock l;
+  memcpy(s_list, staging, sizeof(Aircraft) * n);
+  s_count = n;
+  s_seq++;
+  s_status.last_ok_ms = millis();
+  s_status.fail_streak = 0;
+  s_status.last_http_code = code;
+  s_status.feed_total = total;
+  s_status.source = src;
 }
 
 void pollAdsb() {
@@ -210,12 +270,8 @@ void pollAdsb() {
     return;
   }
 
-  static Aircraft* staging = nullptr;
-  constexpr int kStagingCap = 250;
-  if (staging == nullptr) {
-    staging = static_cast<Aircraft*>(psramAlloc(sizeof(Aircraft) * kStagingCap));
-    if (staging == nullptr) return;
-  }
+  Aircraft* staging = stagingBuffer();
+  if (staging == nullptr) return;
 
   int n = 0;
   uint16_t total = 0;
@@ -268,18 +324,104 @@ void pollAdsb() {
     staging[n++] = a;
   }
 
-  std::sort(staging, staging + n,
-            [](const Aircraft& x, const Aircraft& y) { return x.dist_km < y.dist_km; });
-  if (n > cfg::kMaxAircraft) n = cfg::kMaxAircraft;
+  publish(staging, n, total, code, Source::AdsbFi);
+}
 
-  Lock l;
-  memcpy(s_list, staging, sizeof(Aircraft) * n);
-  s_count = n;
-  s_seq++;
-  s_status.last_ok_ms = millis();
-  s_status.fail_streak = 0;
-  s_status.last_http_code = code;
-  s_status.feed_total = total;
+// ---------------------------------------------------------------------------
+// Flightradar24 (official API, fr24api.flightradar24.com)
+
+/** Returns the HTTP code; 200 = list published. */
+int pollFr24(const String& token) {
+  Query q;
+  {
+    Lock l;
+    q = s_query;
+  }
+  if (!q.valid) return 0;
+
+  // Bounding box around the circle: north,south,west,east.
+  const float r = q.radius_km;
+  const double dlat = r / 111.32;
+  const double coslat = cos(q.lat * 3.14159265358979 / 180.0);
+  const double dlon = r / (111.32 * (coslat < 0.05 ? 0.05 : coslat));
+  String url = kFr24Base;
+  url += String(std::min(89.9, q.lat + dlat), 4) + "," + String(std::max(-89.9, q.lat - dlat), 4) +
+         "," + String(std::max(-180.0, q.lon - dlon), 4) + "," +
+         String(std::min(180.0, q.lon + dlon), 4);
+  url += "&limit=";
+  url += kFr24Limit;
+
+  PsramSink body;
+  int code = 0;
+  if (!httpGet(url, &body, &code, token.c_str())) {
+    Serial.printf("[fr24] fetch failed (HTTP %d)\n", code);
+    return (code == 0 || code == 200) ? -1 : code;
+  }
+
+  JsonDocument filter;
+  JsonObject el = filter["data"].add<JsonObject>();
+  for (const char* k : {"lat", "lon", "track", "alt", "gspeed", "vspeed", "squawk", "callsign",
+                        "hex", "type", "reg", "painted_as", "operating_as", "orig_iata",
+                        "orig_icao", "dest_iata", "dest_icao"}) {
+    el[k] = true;
+  }
+  JsonDocument doc(&s_json_alloc);
+  const DeserializationError err = deserializeJson(doc, body.data(), body.length(),
+                                                   DeserializationOption::Filter(filter));
+  if (err) {
+    Serial.printf("[fr24] JSON error: %s\n", err.c_str());
+    return -2;
+  }
+
+  Aircraft* staging = stagingBuffer();
+  if (staging == nullptr) return -3;
+  int n = 0;
+  uint16_t total = 0;
+  for (JsonObjectConst f : doc["data"].as<JsonArrayConst>()) {
+    ++total;
+    if (n >= kStagingCap) break;
+    if (!f["lat"].is<float>() || !f["lon"].is<float>()) continue;
+
+    Aircraft a;
+    a.lat = f["lat"].as<float>();
+    a.lon = f["lon"].as<float>();
+    copyStr(a.hex, sizeof(a.hex), f["hex"].as<const char*>());
+    for (char* c = a.hex; *c; ++c) *c = static_cast<char>(tolower(*c));
+    copyStr(a.callsign, sizeof(a.callsign), f["callsign"].as<const char*>());
+    copyStr(a.type, sizeof(a.type), f["type"].as<const char*>());
+    copyStr(a.reg, sizeof(a.reg), f["reg"].as<const char*>());
+    copyStr(a.squawk, sizeof(a.squawk), f["squawk"].as<const char*>());
+    if (a.hex[0] == '\0') copyStr(a.hex, sizeof(a.hex), a.reg);  // trail key
+
+    if (f["alt"].is<int>() || f["alt"].is<float>()) {
+      a.has_alt = true;
+      a.alt_ft = f["alt"].as<int32_t>();
+    }
+    if (f["gspeed"].is<int>() || f["gspeed"].is<float>()) a.gs_kt = f["gspeed"].as<float>();
+    a.on_ground = a.has_alt && a.alt_ft <= 0 && a.gs_kt < 60;
+    if (q.alt_floor_ft > 0 && (a.on_ground || (a.has_alt && a.alt_ft < q.alt_floor_ft))) {
+      continue;
+    }
+    if (f["track"].is<int>() || f["track"].is<float>()) a.track_deg = f["track"].as<float>();
+    if (f["vspeed"].is<int>() || f["vspeed"].is<float>()) {
+      a.vrate_fpm = static_cast<int16_t>(constrain(f["vspeed"].as<int>(), -32000, 32000));
+      a.has_vrate = true;
+    }
+    const char* o = f["orig_iata"].as<const char*>();
+    copyStr(a.orig, sizeof(a.orig), (o != nullptr && o[0]) ? o : f["orig_icao"].as<const char*>());
+    const char* d = f["dest_iata"].as<const char*>();
+    copyStr(a.dest, sizeof(a.dest), (d != nullptr && d[0]) ? d : f["dest_icao"].as<const char*>());
+    const char* al = f["painted_as"].as<const char*>();
+    copyStr(a.airline_icao, sizeof(a.airline_icao),
+            (al != nullptr && al[0]) ? al : f["operating_as"].as<const char*>());
+
+    geo::distanceBearing(q.lat, q.lon, a.lat, a.lon, &a.dist_km, &a.bearing_deg);
+    if (a.dist_km > r) continue;  // box corners
+    staging[n++] = a;
+  }
+
+  publish(staging, n, total, code, Source::Fr24);
+  return code;
 }
 
 // ---------------------------------------------------------------------------
@@ -364,15 +506,47 @@ void workerTask(void*) {
       continue;
     }
     const uint32_t now = millis();
-    // Back off a little when the API keeps failing (rate limit, outage).
-    uint32_t interval = cfg::kAdsbPollIntervalMs;
+    String token;
+    uint32_t fr24_poll_ms;
+    bool use_fr24;
+    uint32_t fail_streak;
     {
       Lock l;
-      if (s_status.fail_streak > 3) interval *= 4;
+      token = s_fr24_token;
+      fr24_poll_ms = s_fr24_poll_ms;
+      if (s_fr24_blocked_until != 0 && static_cast<int32_t>(now - s_fr24_blocked_until) >= 0) {
+        s_fr24_blocked_until = 0;  // try FR24 again
+      }
+      use_fr24 = token.length() > 0 && s_fr24_blocked_until == 0;
+      fail_streak = s_status.fail_streak;
     }
+    // Back off a little when the API keeps failing (rate limit, outage).
+    uint32_t interval = use_fr24 ? fr24_poll_ms : cfg::kAdsbPollIntervalMs;
+    if (fail_streak > 3) interval *= 4;
     if (last_poll == 0 || now - last_poll >= interval) {
       last_poll = now;
-      pollAdsb();
+      if (use_fr24) {
+        const int code = pollFr24(token);
+        Lock l;
+        if (code == 200) {
+          s_status.fr24_error = 0;
+        } else {
+          s_status.fr24_error = code;
+          s_status.last_http_code = code;
+          if (code == 401 || code == 402 || code == 403) {
+            // Invalid token or no credits left: use adsb.fi for a while.
+            s_fr24_blocked_until = millis() + cfg::kFr24BlockMs;
+            if (s_fr24_blocked_until == 0) s_fr24_blocked_until = 1;
+            last_poll = 0;
+            Serial.printf("[fr24] HTTP %d, using adsb.fi for %lu min\n", code,
+                          static_cast<unsigned long>(cfg::kFr24BlockMs / 60000));
+          } else {
+            s_status.fail_streak++;
+          }
+        }
+      } else {
+        pollAdsb();
+      }
     }
 
     char cs[9];
@@ -389,6 +563,16 @@ void begin() {
   s_mutex = xSemaphoreCreateMutex();
   s_list = static_cast<Aircraft*>(psramAlloc(sizeof(Aircraft) * cfg::kMaxAircraft));
   xTaskCreatePinnedToCore(workerTask, "feed", 12288, nullptr, 1, nullptr, 0);
+}
+
+void setFr24(const char* token, uint32_t poll_ms) {
+  Lock l;
+  s_fr24_token = token != nullptr ? token : "";
+  s_fr24_token.trim();
+  s_fr24_poll_ms = poll_ms;
+  s_fr24_blocked_until = 0;
+  s_status.fr24_enabled = s_fr24_token.length() > 0;
+  s_status.fr24_error = 0;
 }
 
 void setQuery(double lat, double lon, float fetch_radius_km, int32_t alt_floor_ft) {
