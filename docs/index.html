@@ -227,6 +227,13 @@ kbd{font:12.5px var(--mono);background:var(--card2);border:1px solid var(--line)
 /* Browser-Installation und serielle Konsole */
 .flash{margin:12px 0}
 esp-web-install-button{display:block}
+.locbox{border:1px solid var(--line);border-radius:var(--rad);padding:12px;margin:8px 0 16px;background:var(--card2)}
+.locrow{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.locrow label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1 1 140px}
+.locrow input{min-height:44px;padding:0 10px;font:inherit;font-size:16px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:var(--rad)}
+.locrow input[aria-invalid=true]{border-color:#d93025}
+.locout{margin:0;font-size:14px}
+.locout .mono{user-select:all}
 .fwsel{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .fwsel label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--rad);cursor:pointer;background:var(--card2)}
 .fwsel label:has(input:checked){border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
@@ -617,6 +624,18 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
       <tr><td>API-Token (Flightradar24)</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
       <tr><td>Abfrage alle … Sekunden</td><td>Abstand der Flightradar24-Abfragen, mindestens 5</td><td class="mono">30</td></tr>
      </tbody></table></div>
+    <h4>Standort bestimmen</h4>
+    <p>Die Koordinaten für <b>Breitengrad</b> und <b>Längengrad</b> lassen sich hier ermitteln: per Ortung des Browsers oder durch Eingabe, z. B. kopiert aus einem Kartendienst („50.0379, 8.5622“). Der Standort bleibt im Browser: Er wird nicht übertragen, nur hier gemerkt (localStorage) und lässt sich jederzeit überschreiben.</p>
+    <div class="locbox">
+     <div class="locrow">
+      <button type="button" class="sbtn locgeo">Meinen Standort orten</button>
+     </div>
+     <div class="locrow">
+      <label>Breitengrad<input class="loclat" inputmode="decimal" autocomplete="off" placeholder="50.0379"></label>
+      <label>Längengrad<input class="loclon" inputmode="decimal" autocomplete="off" placeholder="8.5622"></label>
+     </div>
+     <p class="locout" aria-live="polite"></p>
+    </div>
     <h4>Flightradar24 als Datenquelle</h4>
     <p>Wer ein Abo für die offizielle <a href="https://fr24api.flightradar24.com/" target="_blank" rel="noopener">Flightradar24-API</a> hat, trägt dort seinen API-Token ein. Das Gerät holt die Flugzeuge dann von Flightradar24 statt von adsb.fi. Flightradar24 liefert auch Abflug- und Zielflughafen mit; die Städtenamen kommen weiter von adsbdb.com.</p>
     <ul>
@@ -661,6 +680,18 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>API token (Flightradar24)</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
       <tr><td>Request every … seconds</td><td>interval between Flightradar24 requests, at least 5</td><td class="mono">30</td></tr>
      </tbody></table></div>
+    <h4>Find your location</h4>
+    <p>The coordinates for <b>latitude</b> and <b>longitude</b> can be found here: via the browser's location or by typing them in, e.g. copied from a map service (“50.0379, 8.5622”). The location stays in your browser: it is not sent anywhere, only remembered here (localStorage), and can be overwritten at any time.</p>
+    <div class="locbox">
+     <div class="locrow">
+      <button type="button" class="sbtn locgeo">Locate me</button>
+     </div>
+     <div class="locrow">
+      <label>Latitude<input class="loclat" inputmode="decimal" autocomplete="off" placeholder="50.0379"></label>
+      <label>Longitude<input class="loclon" inputmode="decimal" autocomplete="off" placeholder="8.5622"></label>
+     </div>
+     <p class="locout" aria-live="polite"></p>
+    </div>
     <h4>Flightradar24 as data source</h4>
     <p>If you subscribe to the official <a href="https://fr24api.flightradar24.com/" target="_blank" rel="noopener">Flightradar24 API</a>, enter your API token there. The device then gets the aircraft from Flightradar24 instead of adsb.fi. Flightradar24 also delivers the departure and destination airport; the city names still come from adsbdb.com.</p>
     <ul>
@@ -1792,6 +1823,63 @@ spy();
     e.setAttribute('aria-hidden', 'true');
     e.innerHTML = '<svg viewBox="0 0 28 28">' + S[e.getAttribute('data-s')](e.getAttribute('data-c')) + '</svg>';
   });
+})();
+
+/* ================= Standort bestimmen (Ortung oder Eingabe) ================= */
+(function () {
+  var boxes = $$('.locbox');
+  if (!boxes.length) { return; }
+  var cur = null, msg = null;  /* cur = {lat, lon}; msg = Hinweis statt Ergebnis */
+  function parse(v) { v = String(v).trim().replace(',', '.'); return v === '' || isNaN(+v) ? null : +v; }
+  function valid(c) { return c && c.lat >= -90 && c.lat <= 90 && c.lon >= -180 && c.lon <= 180 && !(c.lat === 0 && c.lon === 0); }
+  function show() {
+    boxes.forEach(function (b) {
+      var la = $('.loclat', b), lo = $('.loclon', b), out = $('.locout', b);
+      if (cur && document.activeElement !== la && document.activeElement !== lo) {
+        la.value = cur.lat.toFixed(4); lo.value = cur.lon.toFixed(4);
+      }
+      if (msg) { out.textContent = msg; return; }
+      if (!valid(cur)) { out.textContent = ''; return; }
+      var lat = cur.lat.toFixed(4), lon = cur.lon.toFixed(4);
+      out.innerHTML = T('Im Portal eintragen: ', 'Enter in the portal: ') +
+        '<span class="mono">' + lat + '</span> / <span class="mono">' + lon + '</span> · ' +
+        '<a href="https://www.openstreetmap.org/?mlat=' + lat + '&mlon=' + lon + '#map=12/' + lat + '/' + lon +
+        '" target="_blank" rel="noopener">' + T('auf der Karte prüfen', 'check on the map') + '</a>';
+    });
+  }
+  function set(c, keep) {
+    cur = c; msg = null;
+    if (!keep) { try { localStorage.setItem(KEY + 'loc', JSON.stringify(c)); } catch (e) {} }
+    show();
+  }
+  try { var st = JSON.parse(localStorage.getItem(KEY + 'loc')); if (valid(st)) { cur = st; } } catch (e) {}
+  boxes.forEach(function (b) {
+    var la = $('.loclat', b), lo = $('.loclon', b);
+    function input() {
+      /* „50.0379, 8.5622“ im ersten Feld: auf beide verteilen */
+      var m = la.value.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)\s*$/);
+      if (m) { la.value = m[1].replace(',', '.'); lo.value = m[2].replace(',', '.'); }
+      var c = { lat: parse(la.value), lon: parse(lo.value) };
+      var ok = valid(c);
+      la.setAttribute('aria-invalid', la.value !== '' && !(c.lat !== null && Math.abs(c.lat) <= 90));
+      lo.setAttribute('aria-invalid', lo.value !== '' && !(c.lon !== null && Math.abs(c.lon) <= 180));
+      if (ok) { set(c); } else { cur = null; msg = null; show(); }
+    }
+    la.addEventListener('input', input); lo.addEventListener('input', input);
+    $('.locgeo', b).addEventListener('click', function () {
+      if (!navigator.geolocation) { msg = T('Dieser Browser kann den Standort nicht ermitteln.', 'This browser cannot determine the location.'); show(); return; }
+      msg = T('Standort wird ermittelt …', 'Locating …'); show();
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        set({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+      }, function (err) {
+        msg = err.code === 1 ? T('Ortung nicht erlaubt. Koordinaten bitte von Hand eingeben.', 'Location not allowed. Please type in the coordinates.')
+                             : T('Standort konnte nicht ermittelt werden.', 'The location could not be determined.');
+        show();
+      }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+    });
+  });
+  onLang.push(show);
+  show();
 })();
 
 /* ================= Firmware-Variante (ohne / mit Touch) ================= */
