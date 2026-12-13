@@ -72,6 +72,9 @@ struct Trail {
 
 enum class Units : uint8_t { Metric = 0, Aviation = 1 };
 
+/** Language of display and setup portal. */
+enum class Lang : uint8_t { De = 0, En = 1 };
+
 /** Range presets; outer ring = selected preset. */
 constexpr int kRangePresetCount = 5;
 constexpr float kRangePresetsKm[kRangePresetCount] = {5, 10, 20, 40, 80};

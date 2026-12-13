@@ -411,7 +411,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <li><b>Einrichtung per Handy</b> über ein WLAN-Portal: Netz, Standort, Einheiten, Drehung, Helligkeit, Mindesthöhe, Flightradar24-Token.</li>
     </ul>
     <h3 id="kap1-2"><span class="num">1.2</span>Aufbau des Bildschirms</h3>
-    <p>Das Display wird quer benutzt (320 × 170 Pixel). Links zeigt ein 174 Pixel breites Feld das Radar, das die volle Displayhöhe nutzt, rechts stehen die Daten des ausgewählten Flugs. Alle Kanten, Linien und Texte werden geglättet gezeichnet. Die Schrift ist B612, die Airbus für Cockpit-Anzeigen entwickelt hat.</p>
+    <p>Das Display wird quer benutzt (320 × 170 Pixel). Links zeigt ein 174 Pixel breites Feld das Radar, das die volle Displayhöhe nutzt, rechts stehen die Daten des ausgewählten Flugs. Alle Kanten, Linien und Texte werden geglättet gezeichnet. Die Schrift ist B612, die Airbus für Cockpit-Anzeigen entwickelt hat. Display und Einstellungsseite lassen sich zwischen Deutsch und Englisch umschalten (<a href="#kap3-5">3.5</a>).</p>
     <figure><img src="img/radar-metric.png" alt="Gerätebildschirm: links Radar mit markiertem Flugzeug DLH4AB, rechts Lufthansa, Route FRA nach JFK und Flugdaten" width="960" height="510" loading="lazy">
      <figcaption>Geräteanzeige (dreifach vergrößert, aus dem Zeichencode der Firmware gerendert)</figcaption></figure>
     <div class="tw"><table>
@@ -439,8 +439,8 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <li><b>Setup from your phone</b> through a Wi-Fi portal: network, location, units, rotation, brightness, minimum altitude, Flightradar24 token.</li>
     </ul>
     <h3 id="kap1-2-en"><span class="num">1.2</span>Screen layout</h3>
-    <p>The display is used in landscape (320 × 170 pixels). A 174-pixel-wide field on the left shows the radar using the full display height, the right side shows the data of the selected flight. All edges, lines and texts are drawn anti-aliased. The font is B612, which Airbus designed for cockpit displays. The device texts are German; the simulation above switches with the page language.</p>
-    <figure><img src="img/radar-metric.png" alt="Device screen: radar with selected aircraft DLH4AB on the left, Lufthansa, route FRA to JFK and flight data on the right" width="960" height="510" loading="lazy">
+    <p>The display is used in landscape (320 × 170 pixels). A 174-pixel-wide field on the left shows the radar using the full display height, the right side shows the data of the selected flight. All edges, lines and texts are drawn anti-aliased. The font is B612, which Airbus designed for cockpit displays. Display and setup portal can be switched between German and English (<a href="#kap3-5-en">3.5</a>); the simulation above follows the page language.</p>
+    <figure><img src="img/radar-metric-en.png" alt="Device screen: radar with selected aircraft DLH4AB on the left, Lufthansa, route FRA to JFK and flight data on the right" width="960" height="510" loading="lazy">
      <figcaption>Device screen (three times enlarged, rendered from the firmware's drawing code)</figcaption></figure>
     <div class="tw"><table>
      <thead><tr><th>Area</th><th>Content</th></tr></thead>
@@ -589,16 +589,17 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
     <div class="note">Ein anderes WLAN später: <kbd>KEY</kbd> beim Einschalten gedrückt halten oder im Betrieb 3 Sekunden halten. Ohne Eingabe schließt das Portal nach 5 Minuten.</div>
 
     <h3 id="kap3-5"><span class="num">3.5</span>Einstellungen</h3>
-    <p>Im Portal unter <b>Setup</b>. Gespeichert wird im Flash des Geräts; die Werte bleiben nach einem Neustart erhalten.</p>
+    <p>Im Portal unter <b>Setup</b>. Gespeichert wird im Flash des Geräts; die Werte bleiben nach einem Neustart erhalten. Sprache, Einheiten, Display und Auto-Modus werden aus Listen gewählt. Nach dem Speichern erscheinen Einstellungsseite und Display in der gewählten Sprache. Die Menüpunkte der WLAN-Bibliothek („Configure WiFi“, „Setup“, „Exit“) sind immer englisch.</p>
     <div class="tw"><table>
      <thead><tr><th>Feld</th><th>Bedeutung</th><th>Standard</th></tr></thead>
      <tbody>
+      <tr><td>Sprache / Language</td><td>Deutsch oder English für Display und Einstellungsseite</td><td>Deutsch</td></tr>
       <tr><td>Breitengrad / Längengrad</td><td>Mittelpunkt des Radars in Dezimalgrad, z. B. aus einem Kartendienst</td><td class="mono">50.0379 / 8.5622</td></tr>
-      <tr><td>Einheiten</td><td><span class="mono">0</span> = km, m, km/h · <span class="mono">1</span> = nm, ft, kt</td><td class="mono">0</td></tr>
-      <tr><td>Display drehen</td><td><span class="mono">1</span> = um 180° gedreht</td><td class="mono">0</td></tr>
+      <tr><td>Einheiten</td><td>Metrisch (km, m, km/h) oder Luftfahrt (nm, ft, kt)</td><td>Metrisch</td></tr>
+      <tr><td>Display</td><td>Normal oder um 180° gedreht</td><td>Normal</td></tr>
       <tr><td>Helligkeit</td><td>10 bis 255</td><td class="mono">200</td></tr>
       <tr><td>Mindesthöhe</td><td>Flugzeuge darunter ausblenden, in ft; <span class="mono">0</span> zeigt alles, auch am Boden</td><td class="mono">0</td></tr>
-      <tr><td>Auto-Modus</td><td><span class="mono">1</span> = automatisch durchblättern, <span class="mono">0</span> = nur mit <kbd>BOOT</kbd></td><td class="mono">1</td></tr>
+      <tr><td>Auto-Modus</td><td>An: alle 8 s nächstes Flugzeug · Aus: nur mit <kbd>BOOT</kbd> blättern</td><td>An</td></tr>
       <tr><td>API-Token (Flightradar24)</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
       <tr><td>Abfrage alle … Sekunden</td><td>Abstand der Flightradar24-Abfragen, mindestens 5</td><td class="mono">30</td></tr>
      </tbody></table></div>
@@ -629,18 +630,19 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <div class="note">To use another network later: hold <kbd>KEY</kbd> while powering on, or hold it for 3 seconds during operation. Without input the portal closes after 5 minutes.</div>
 
     <h3 id="kap3-5-en"><span class="num">3.5</span>Settings</h3>
-    <p>In the portal under <b>Setup</b>. Values are stored in the device's flash and survive a restart. The portal labels are German.</p>
+    <p>In the portal under <b>Setup</b>. Values are stored in the device's flash and survive a restart. Language, units, display and auto mode are picked from lists. After saving, the settings page and the display appear in the chosen language. The menu items of the Wi-Fi library (“Configure WiFi”, “Setup”, “Exit”) are always English.</p>
     <div class="tw"><table>
      <thead><tr><th>Field</th><th>Meaning</th><th>Default</th></tr></thead>
      <tbody>
-      <tr><td>Breitengrad / Längengrad (latitude / longitude)</td><td>centre of the radar in decimal degrees, e.g. from a map service</td><td class="mono">50.0379 / 8.5622</td></tr>
-      <tr><td>Einheiten (units)</td><td><span class="mono">0</span> = km, m, km/h · <span class="mono">1</span> = nm, ft, kt</td><td class="mono">0</td></tr>
-      <tr><td>Display drehen (rotate)</td><td><span class="mono">1</span> = rotated by 180°</td><td class="mono">0</td></tr>
-      <tr><td>Helligkeit (brightness)</td><td>10 to 255</td><td class="mono">200</td></tr>
-      <tr><td>Mindesthöhe (minimum altitude)</td><td>hide aircraft below this, in ft; <span class="mono">0</span> shows everything, including on the ground</td><td class="mono">0</td></tr>
-      <tr><td>Auto-Modus (auto mode)</td><td><span class="mono">1</span> = step through automatically, <span class="mono">0</span> = only with <kbd>BOOT</kbd></td><td class="mono">1</td></tr>
-      <tr><td>API-Token (Flightradar24)</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
-      <tr><td>Abfrage alle … Sekunden (poll every … s)</td><td>interval between Flightradar24 requests, at least 5</td><td class="mono">30</td></tr>
+      <tr><td>Sprache / Language</td><td>German or English for display and settings page</td><td>Deutsch</td></tr>
+      <tr><td>Latitude / longitude</td><td>centre of the radar in decimal degrees, e.g. from a map service</td><td class="mono">50.0379 / 8.5622</td></tr>
+      <tr><td>Units</td><td>metric (km, m, km/h) or aviation (nm, ft, kt)</td><td>metric</td></tr>
+      <tr><td>Display</td><td>normal or rotated by 180°</td><td>normal</td></tr>
+      <tr><td>Brightness</td><td>10 to 255</td><td class="mono">200</td></tr>
+      <tr><td>Minimum altitude</td><td>hide aircraft below this, in ft; <span class="mono">0</span> shows everything, including on the ground</td><td class="mono">0</td></tr>
+      <tr><td>Auto mode</td><td>on: next aircraft every 8 s · off: step with <kbd>BOOT</kbd> only</td><td>on</td></tr>
+      <tr><td>API token (Flightradar24)</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
+      <tr><td>Request every … seconds</td><td>interval between Flightradar24 requests, at least 5</td><td class="mono">30</td></tr>
      </tbody></table></div>
     <h4>Flightradar24 as data source</h4>
     <p>If you subscribe to the official <a href="https://fr24api.flightradar24.com/" target="_blank" rel="noopener">Flightradar24 API</a>, enter your API token there. The device then gets the aircraft from Flightradar24 instead of adsb.fi. Flightradar24 also delivers the departure and destination airport; the city names still come from adsbdb.com.</p>

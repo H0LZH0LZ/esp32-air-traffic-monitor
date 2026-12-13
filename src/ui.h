@@ -47,6 +47,12 @@ void drawFrame(Arduino_Canvas* g, const Frame& f);
 void drawMessage(Arduino_Canvas* g, const char* title, const char* line1, const char* line2,
                  const char* line3, const char* line4 = nullptr);
 
+/** Language of all texts (display and setup portal). */
+void setLanguage(Lang lang);
+
+/** Picks the text for the current language. */
+const char* tr(const char* de, const char* en);
+
 /** Number of aircraft inside the outer ring. */
 int countInRange(const Aircraft* list, int count, float range_km);
 

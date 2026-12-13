@@ -24,6 +24,7 @@ mit zwei Tasten und ohne Touch.
 - **Daten:** [adsb.fi](https://adsb.fi) (offene API, etwa alle 3 s),
   Route und Airline von [adsbdb.com](https://www.adsbdb.com) nur für den ausgewählten Flug (zwischengespeichert).
 - **Reichweite:** 5 / 10 / 20 / 40 / 80 km, in Luftfahrt-Einheiten 3 / 5 / 10 / 20 / 40 nm.
+- **Deutsch oder Englisch** für Display und Einstellungsseite.
 - **Auto-Modus** (ab Werk an): wechselt alle 8 s zum nächsten Flugzeug in Reichweite.
 - **Flightradar24 (optional):** mit eigenem API-Token als Datenquelle statt adsb.fi, Token im Setup-Portal eintragen.
 - **Einrichtung über das Handy:** WLAN und Einstellungen über ein Captive-Portal, ohne Code-Änderung.
@@ -58,12 +59,13 @@ Taucht das gewählte Flugzeug nicht mehr in den Daten auf, springt die Auswahl z
 
 | Feld | Bedeutung | Standard |
 |---|---|---|
+| Sprache / Language | Deutsch oder English für Display und Einstellungsseite | Deutsch |
 | Breitengrad / Längengrad | Mittelpunkt des Radars in Dezimalgrad (z. B. aus Google Maps) | 50.0379 / 8.5622 (Frankfurt) |
-| Einheiten | `0` = km, m, km/h · `1` = nm, ft, kt | 0 |
-| Display drehen | `1` = um 180° gedreht (USB-Buchse auf der anderen Seite) | 0 |
+| Einheiten | Metrisch (km, m, km/h) oder Luftfahrt (nm, ft, kt) | Metrisch |
+| Display | Normal oder um 180° gedreht (USB-Buchse auf der anderen Seite) | Normal |
 | Helligkeit | 10–255 | 200 |
 | Mindesthöhe | Flugzeuge darunter ausblenden, in ft (`0` = alles, auch am Boden) | 0 |
-| Auto-Modus | `1` = automatisch durchblättern, `0` = nur mit BOOT | 1 |
+| Auto-Modus | An: alle 8 s nächstes Flugzeug · Aus: nur mit BOOT | An |
 | API-Token (Flightradar24) | optional; leer lassen = unverändert, `-` = löschen | leer |
 | Abfrage alle … Sekunden | Abstand der Flightradar24-Abfragen (min. 5) | 30 |
 

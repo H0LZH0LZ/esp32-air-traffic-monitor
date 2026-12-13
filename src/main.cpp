@@ -223,44 +223,113 @@ void clearTraffic() {
 
 WiFiManager g_wm;
 const String kPortalApLine = String("*") + cfg::kPortalApName;
-char g_lat_buf[16], g_lon_buf[16], g_units_buf[4], g_flip_buf[4], g_bright_buf[6],
-    g_floor_buf[8], g_cycle_buf[4], g_fr24poll_buf[6];
-char g_fr24_label[160];
 
-WiFiManagerParameter g_hdr("<h3>Air Traffic Monitor</h3><p>Position (Dezimalgrad, z.B. 50.0379 / 8.5622)</p>");
+// Text fields. WiFiManager keeps pointers to labels and HTML, so all texts
+// live in buffers that are rewritten when the language changes.
+char g_lat_buf[16], g_lon_buf[16], g_bright_buf[6], g_floor_buf[8], g_fr24poll_buf[6];
+char g_lbl_lat[40], g_lbl_lon[40], g_lbl_bright[48], g_lbl_floor[80], g_lbl_fr24[160],
+    g_lbl_fr24poll[96];
+char g_html_hdr[200], g_html_fr24[360];
+WiFiManagerParameter g_hdr(g_html_hdr);
+WiFiManagerParameter g_fr24_hdr(g_html_fr24);
 WiFiManagerParameter* g_p_lat = nullptr;
 WiFiManagerParameter* g_p_lon = nullptr;
-WiFiManagerParameter* g_p_units = nullptr;
-WiFiManagerParameter* g_p_flip = nullptr;
 WiFiManagerParameter* g_p_bright = nullptr;
 WiFiManagerParameter* g_p_floor = nullptr;
-WiFiManagerParameter* g_p_cycle = nullptr;
-WiFiManagerParameter g_fr24_hdr(
-    "<h3>Flightradar24 (optional)</h3><p>Mit einem API-Token von fr24api.flightradar24.com "
-    "kommen die Daten von Flightradar24 statt von adsb.fi. Jede Abfrage verbraucht Credits "
-    "deines FR24-Tarifs.</p>");
 WiFiManagerParameter* g_p_fr24 = nullptr;
 WiFiManagerParameter* g_p_fr24poll = nullptr;
 
-/** Label of the token field: shows whether a token is stored, never the token itself. */
-const char* fr24Label() {
-  const Settings& s = settings::get();
-  snprintf(g_fr24_label, sizeof(g_fr24_label),
-           "API-Token (%s; leer lassen = unver&auml;ndert, - = l&ouml;schen)",
-           s.fr24_key[0] ? "gespeichert" : "keiner, adsb.fi aktiv");
-  return g_fr24_label;
-}
+/**
+ * Drop-down field: a visible <select> (custom HTML) that copies its choice
+ * into a hidden input, which WiFiManager submits like any other field.
+ */
+struct Choice {
+  const char* id;
+  char value[4] = "0";
+  char html[520] = "";
+  WiFiManagerParameter* hidden = nullptr;
+  WiFiManagerParameter* select = nullptr;
 
-void fillParamBuffers() {
+  void create(const char* field_id) {
+    id = field_id;
+    hidden = new WiFiManagerParameter(id, "", value, 2, "type='hidden'", WFM_NO_LABEL);
+    select = new WiFiManagerParameter(html);
+  }
+  /** Rebuild the HTML; options = {label0, label1, ...}. */
+  void set(const char* label, int current, std::initializer_list<const char*> options) {
+    snprintf(value, sizeof(value), "%d", current);
+    hidden->setValue(value, 2);
+    int n = snprintf(html, sizeof(html),
+                     "<label for='%s_s'>%s</label><select id='%s_s' style='width:100%%;"
+                     "padding:6px;margin:5px 0 10px;font-size:1em;border-radius:.3em' "
+                     "onchange=\"document.getElementById('%s').value=this.value\">",
+                     id, label, id, id);
+    int i = 0;
+    for (const char* opt : options) {
+      n += snprintf(html + n, sizeof(html) - n, "<option value='%d'%s>%s</option>", i,
+                    i == current ? " selected" : "", opt);
+      ++i;
+    }
+    snprintf(html + n, sizeof(html) - n, "</select>");
+  }
+  int get() const { return atoi(hidden->getValue()); }
+};
+Choice g_lang, g_units, g_flip, g_cycle;
+
+/** Fill all portal texts and values in the current language. */
+void fillPortal() {
   const Settings& s = settings::get();
   snprintf(g_lat_buf, sizeof(g_lat_buf), "%.5f", s.lat);
   snprintf(g_lon_buf, sizeof(g_lon_buf), "%.5f", s.lon);
-  snprintf(g_units_buf, sizeof(g_units_buf), "%d", static_cast<int>(s.units));
-  snprintf(g_flip_buf, sizeof(g_flip_buf), "%d", s.flip ? 1 : 0);
   snprintf(g_bright_buf, sizeof(g_bright_buf), "%d", s.brightness);
   snprintf(g_floor_buf, sizeof(g_floor_buf), "%ld", static_cast<long>(s.alt_floor_ft));
-  snprintf(g_cycle_buf, sizeof(g_cycle_buf), "%d", s.auto_cycle ? 1 : 0);
   snprintf(g_fr24poll_buf, sizeof(g_fr24poll_buf), "%u", s.fr24_poll_s);
+
+  snprintf(g_html_hdr, sizeof(g_html_hdr), "<h3>Air Traffic Monitor</h3><p>%s</p>",
+           ui::tr("Position in Dezimalgrad, z.&nbsp;B. 50.0379 / 8.5622",
+                  "Position in decimal degrees, e.g. 50.0379 / 8.5622"));
+  snprintf(g_html_fr24, sizeof(g_html_fr24), "<h3>Flightradar24 (optional)</h3><p>%s</p>",
+           ui::tr("Mit einem API-Token von fr24api.flightradar24.com kommen die Daten von "
+                  "Flightradar24 statt von adsb.fi. Jede Abfrage verbraucht Credits deines "
+                  "FR24-Tarifs.",
+                  "With an API token from fr24api.flightradar24.com the data comes from "
+                  "Flightradar24 instead of adsb.fi. Every request uses credits of your FR24 "
+                  "plan."));
+  snprintf(g_lbl_lat, sizeof(g_lbl_lat), "%s", ui::tr("Breitengrad", "Latitude"));
+  snprintf(g_lbl_lon, sizeof(g_lbl_lon), "%s", ui::tr("L&auml;ngengrad", "Longitude"));
+  snprintf(g_lbl_bright, sizeof(g_lbl_bright), "%s",
+           ui::tr("Helligkeit (10&ndash;255)", "Brightness (10&ndash;255)"));
+  snprintf(g_lbl_floor, sizeof(g_lbl_floor), "%s",
+           ui::tr("Mindesth&ouml;he in ft (0 = alles, auch am Boden)",
+                  "Minimum altitude in ft (0 = everything, incl. on the ground)"));
+  // The token itself is never sent back to the browser.
+  snprintf(g_lbl_fr24, sizeof(g_lbl_fr24), "%s",
+           s.fr24_key[0]
+               ? ui::tr("API-Token (gespeichert; leer lassen = unver&auml;ndert, - = l&ouml;schen)",
+                        "API token (stored; leave empty = keep, - = delete)")
+               : ui::tr("API-Token (keiner, adsb.fi aktiv)", "API token (none, adsb.fi active)"));
+  snprintf(g_lbl_fr24poll, sizeof(g_lbl_fr24poll), "%s",
+           ui::tr("Abfrage alle &hellip; Sekunden (min. 5; seltener = weniger Credits)",
+                  "Request every &hellip; seconds (min. 5; less often = fewer credits)"));
+
+  g_lang.set("Sprache / Language", s.lang == Lang::En ? 1 : 0, {"Deutsch", "English"});
+  g_units.set(ui::tr("Einheiten", "Units"), s.units == Units::Aviation ? 1 : 0,
+              {ui::tr("Metrisch: km, m, km/h", "Metric: km, m, km/h"),
+               ui::tr("Luftfahrt: nm, ft, kt", "Aviation: nm, ft, kt")});
+  g_flip.set(ui::tr("Display", "Display"), s.flip ? 1 : 0,
+             {ui::tr("Normal", "Normal"), ui::tr("Um 180&deg; gedreht", "Rotated by 180&deg;")});
+  g_cycle.set(ui::tr("Auto-Modus", "Auto mode"), s.auto_cycle ? 1 : 0,
+              {ui::tr("Aus: nur mit BOOT bl&auml;ttern", "Off: step with BOOT only"),
+               ui::tr("An: alle 8 s n&auml;chstes Flugzeug", "On: next aircraft every 8 s")});
+
+  if (g_p_lat != nullptr) {
+    g_p_lat->setValue(g_lat_buf, 15);
+    g_p_lon->setValue(g_lon_buf, 15);
+    g_p_bright->setValue(g_bright_buf, 4);
+    g_p_floor->setValue(g_floor_buf, 6);
+    g_p_fr24->setValue("", sizeof(s.fr24_key) - 1);
+    g_p_fr24poll->setValue(g_fr24poll_buf, 5);
+  }
 }
 
 void saveParams() {
@@ -271,11 +340,12 @@ void saveParams() {
     s.lat = lat;
     s.lon = lon;
   }
-  s.units = atoi(g_p_units->getValue()) == 1 ? Units::Aviation : Units::Metric;
-  s.flip = atoi(g_p_flip->getValue()) == 1;
+  s.lang = g_lang.get() == 1 ? Lang::En : Lang::De;
+  s.units = g_units.get() == 1 ? Units::Aviation : Units::Metric;
+  s.flip = g_flip.get() == 1;
+  s.auto_cycle = g_cycle.get() == 1;
   s.brightness = static_cast<uint8_t>(constrain(atoi(g_p_bright->getValue()), 10, 255));
   s.alt_floor_ft = constrain(atol(g_p_floor->getValue()), 0L, 60000L);
-  s.auto_cycle = atoi(g_p_cycle->getValue()) == 1;
   // Token: empty = keep, "-" = delete, otherwise replace.
   String token = g_p_fr24->getValue();
   token.trim();
@@ -284,42 +354,48 @@ void saveParams() {
   } else if (token.length() > 0) {
     snprintf(s.fr24_key, sizeof(s.fr24_key), "%s", token.c_str());
   }
-  g_p_fr24->setValue("", sizeof(s.fr24_key) - 1);
-  fr24Label();
   s.fr24_poll_s = static_cast<uint16_t>(
       constrain(atoi(g_p_fr24poll->getValue()), static_cast<int>(cfg::kFr24MinPollS), 3600));
   settings::save();
-  Serial.printf("Settings saved: %.5f %.5f units=%d flip=%d\n", s.lat, s.lon,
-                static_cast<int>(s.units), s.flip);
+  ui::setLanguage(s.lang);
+  fillPortal();  // portal page and display now in the chosen language
+  Serial.printf("Settings saved: %.5f %.5f units=%d flip=%d lang=%d\n", s.lat, s.lon,
+                static_cast<int>(s.units), s.flip, static_cast<int>(s.lang));
+}
+
+void showPortalMessage(const char* title) {
+  showMessage(title, ui::tr("Mit WLAN verbinden:", "Join Wi-Fi network:"), kPortalApLine.c_str(),
+              ui::tr("Dann im Browser:", "Then open in browser:"), "*192.168.4.1");
 }
 
 void setupWifiManager() {
-  fillParamBuffers();
-  g_p_lat = new WiFiManagerParameter("lat", "Breitengrad", g_lat_buf, 15);
-  g_p_lon = new WiFiManagerParameter("lon", "Laengengrad", g_lon_buf, 15);
-  g_p_units = new WiFiManagerParameter("units", "Einheiten: 0 = km, m, km/h | 1 = nm, ft, kt",
-                                       g_units_buf, 2);
-  g_p_flip = new WiFiManagerParameter("flip", "Display drehen (0/1)", g_flip_buf, 2);
-  g_p_bright = new WiFiManagerParameter("bright", "Helligkeit (10-255)", g_bright_buf, 4);
-  g_p_floor = new WiFiManagerParameter("floor", "Mindesthoehe in ft (0 = alles inkl. Boden)",
-                                       g_floor_buf, 6);
-  g_p_cycle = new WiFiManagerParameter("cycle", "Flugzeuge automatisch durchblaettern (0/1)",
-                                       g_cycle_buf, 2);
-  // The stored token is never sent back to the browser.
-  g_p_fr24 = new WiFiManagerParameter("fr24key", fr24Label(), "",
+  g_lang.create("lang");
+  g_units.create("units");
+  g_flip.create("flip");
+  g_cycle.create("cycle");
+  fillPortal();
+  g_p_lat = new WiFiManagerParameter("lat", g_lbl_lat, g_lat_buf, 15);
+  g_p_lon = new WiFiManagerParameter("lon", g_lbl_lon, g_lon_buf, 15);
+  g_p_bright = new WiFiManagerParameter("bright", g_lbl_bright, g_bright_buf, 4);
+  g_p_floor = new WiFiManagerParameter("floor", g_lbl_floor, g_floor_buf, 6);
+  g_p_fr24 = new WiFiManagerParameter("fr24key", g_lbl_fr24, "",
                                       sizeof(settings::get().fr24_key) - 1,
                                       "type='password' autocomplete='off'");
-  g_p_fr24poll = new WiFiManagerParameter(
-      "fr24poll", "Abfrage alle ... Sekunden (min. 5; seltener = weniger Credits)",
-      g_fr24poll_buf, 5);
+  g_p_fr24poll = new WiFiManagerParameter("fr24poll", g_lbl_fr24poll, g_fr24poll_buf, 5);
+
   g_wm.addParameter(&g_hdr);
+  for (Choice* c : {&g_lang}) {
+    g_wm.addParameter(c->select);
+    g_wm.addParameter(c->hidden);
+  }
   g_wm.addParameter(g_p_lat);
   g_wm.addParameter(g_p_lon);
-  g_wm.addParameter(g_p_units);
-  g_wm.addParameter(g_p_flip);
+  for (Choice* c : {&g_units, &g_flip, &g_cycle}) {
+    g_wm.addParameter(c->select);
+    g_wm.addParameter(c->hidden);
+  }
   g_wm.addParameter(g_p_bright);
   g_wm.addParameter(g_p_floor);
-  g_wm.addParameter(g_p_cycle);
   g_wm.addParameter(&g_fr24_hdr);
   g_wm.addParameter(g_p_fr24);
   g_wm.addParameter(g_p_fr24poll);
@@ -332,10 +408,7 @@ void setupWifiManager() {
   g_wm.setConfigPortalTimeout(cfg::kPortalTimeoutSec);
   g_wm.setConnectTimeout(20);
   g_wm.setSaveParamsCallback(saveParams);
-  g_wm.setAPCallback([](WiFiManager*) {
-    showMessage("WLAN Setup", "Mit WLAN verbinden:", kPortalApLine.c_str(), "Dann im Browser:",
-                "*192.168.4.1");
-  });
+  g_wm.setAPCallback([](WiFiManager*) { showPortalMessage(ui::tr("WLAN Setup", "Wi-Fi setup")); });
 }
 
 void applySettingsChange() {
@@ -346,19 +419,8 @@ void applySettingsChange() {
 }
 
 void openPortal() {
-  showMessage("Einstellungen", "Mit WLAN verbinden:", kPortalApLine.c_str(), "Dann im Browser:",
-              "*192.168.4.1");
-  fillParamBuffers();
-  g_p_lat->setValue(g_lat_buf, 15);
-  g_p_lon->setValue(g_lon_buf, 15);
-  g_p_units->setValue(g_units_buf, 2);
-  g_p_flip->setValue(g_flip_buf, 2);
-  g_p_bright->setValue(g_bright_buf, 4);
-  g_p_floor->setValue(g_floor_buf, 6);
-  g_p_cycle->setValue(g_cycle_buf, 2);
-  fr24Label();  // the field label points at this buffer
-  g_p_fr24->setValue("", sizeof(settings::get().fr24_key) - 1);
-  g_p_fr24poll->setValue(g_fr24poll_buf, 5);
+  showPortalMessage(ui::tr("Einstellungen", "Settings"));
+  fillPortal();
   g_wm.startConfigPortal(cfg::kPortalApName);
   applySettingsChange();
   g_btn_a.reset();
@@ -509,6 +571,7 @@ void setup() {
   Serial.println("\nAir Traffic Monitor (T-Display-S3)");
 
   settings::load();
+  ui::setLanguage(settings::get().lang);
   displayInit();
   g_btn_a.begin();
   g_btn_b.begin();
@@ -520,11 +583,12 @@ void setup() {
   g_trails = static_cast<Trail*>(
       heap_caps_malloc(sizeof(Trail) * cfg::kMaxAircraft, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
   if (g_list == nullptr || g_view == nullptr || g_trails == nullptr) {
-    showMessage("Fehler", "Kein PSRAM gefunden.", "Board: T-Display-S3", "8 MB PSRAM erforderlich");
+    showMessage(ui::tr("Fehler", "Error"), ui::tr("Kein PSRAM gefunden.", "No PSRAM found."),
+                "Board: T-Display-S3", ui::tr("8 MB PSRAM erforderlich", "8 MB PSRAM required"));
     for (;;) delay(1000);
   }
 
-  showMessage("Air Traffic", "Monitor", "Verbinde mit WLAN ...");
+  showMessage("Air Traffic", "Monitor", ui::tr("Verbinde mit WLAN ...", "Connecting to Wi-Fi ..."));
 
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
@@ -543,9 +607,11 @@ void setup() {
   if (connected) {
     String ip = WiFi.localIP().toString();
     const String ssid = "*" + WiFi.SSID();
-    showMessage("Verbunden", ssid.c_str(), ip.c_str(), "Lade Flugdaten ...");
+    showMessage(ui::tr("Verbunden", "Connected"), ssid.c_str(), ip.c_str(),
+                ui::tr("Lade Flugdaten ...", "Loading flight data ..."));
   } else {
-    showMessage("Offline", "Kein WLAN verbunden.", "KEY 3 s halten:", "*Setup-Portal");
+    showMessage("Offline", ui::tr("Kein WLAN verbunden.", "No Wi-Fi connection."),
+                ui::tr("KEY 3 s halten:", "Hold KEY for 3 s:"), ui::tr("*Setup-Portal", "*Setup portal"));
     delay(2000);
   }
 

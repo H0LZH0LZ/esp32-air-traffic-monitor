@@ -14,6 +14,8 @@ namespace ui {
 
 namespace {
 
+Lang g_lang = Lang::De;
+
 constexpr uint16_t rgb(uint8_t r, uint8_t g, uint8_t b) {
   return static_cast<uint16_t>(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
 }
@@ -137,7 +139,7 @@ void fmtAltitude(const Aircraft& a, Units u, char* num, size_t len, const char**
   if (!a.has_alt) {
     snprintf(num, len, "---");
   } else if (a.on_ground) {
-    snprintf(num, len, "Boden");
+    snprintf(num, len, "%s", tr("Boden", "GND"));
   } else if (u == Units::Aviation) {
     snprintf(num, len, "%ld", static_cast<long>(a.alt_ft));
     *unit = "ft";
@@ -165,6 +167,10 @@ void fmtDistance(float km, Units u, char* num, size_t len, const char** unit) {
   *unit = u == Units::Aviation ? "nm" : "km";
   if (v < 10) {
     snprintf(num, len, "%.1f", v);
+    if (g_lang == Lang::De) {
+      char* dot = strchr(num, '.');
+      if (dot != nullptr) *dot = ',';  // German decimal comma
+    }
   } else {
     snprintf(num, len, "%d", static_cast<int>(lroundf(v)));
   }
@@ -383,24 +389,24 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
   if (f.selected < 0 || f.selected >= f.count) {
     const int16_t cx = x0 + w / 2;
     if (!f.wifi_ok) {
-      textCenter(kValue, cx, 70, "Kein WLAN", kWarn);
-      textCenter(kSmall, cx, 90, "verbinde ...", kTextDim);
-      textCenter(kSmall, cx, 108, "KEY 3s: Setup", kTextDim);
+      textCenter(kValue, cx, 70, tr("Kein WLAN", "No Wi-Fi"), kWarn);
+      textCenter(kSmall, cx, 90, tr("verbinde ...", "connecting ..."), kTextDim);
+      textCenter(kSmall, cx, 108, tr("KEY 3 s: Setup", "KEY 3 s: setup"), kTextDim);
     } else if (!f.has_data) {
-      textCenter(kValue, cx, 70, "Lade Daten", kText);
+      textCenter(kValue, cx, 70, tr("Lade Daten", "Loading data"), kText);
       if (f.http_error != 0) {
-        snprintf(buf, sizeof(buf), "Fehler HTTP %d", f.http_error);
+        snprintf(buf, sizeof(buf), tr("Fehler HTTP %d", "HTTP error %d"), f.http_error);
         textCenter(kSmall, cx, 90, buf, kWarn);
       } else {
         textCenter(kSmall, cx, 90, "adsb.fi ...", kTextDim);
       }
     } else {
-      textCenter(kValue, cx, 70, "Kein Verkehr", kText);
+      textCenter(kValue, cx, 70, tr("Kein Verkehr", "No traffic"), kText);
       fmtRange(f.range_km, f.units, buf, sizeof(buf));
       char line[64];
-      snprintf(line, sizeof(line), "im Umkreis von %s", buf);
+      snprintf(line, sizeof(line), tr("im Umkreis von %s", "within %s"), buf);
       textCenter(kSmall, cx, 90, line, kTextDim);
-      textCenter(kSmall, cx, 108, "KEY: Reichweite +", kTextDim);
+      textCenter(kSmall, cx, 108, tr("KEY: Reichweite +", "KEY: range +"), kTextDim);
     }
     aa::noClip();
     return;
@@ -426,9 +432,9 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
   const char* operator_name = nullptr;
   uint16_t operator_color = kTextDim;
   if (a.isEmergency()) {
-    operator_name = strcmp(a.squawk, "7500") == 0   ? "NOTFALL 7500"
-                    : strcmp(a.squawk, "7600") == 0 ? "FUNKAUSFALL"
-                                                    : "NOTFALL 7700";
+    operator_name = strcmp(a.squawk, "7500") == 0   ? tr("NOTFALL 7500", "HIJACK 7500")
+                    : strcmp(a.squawk, "7600") == 0 ? tr("FUNKAUSFALL", "RADIO FAILURE")
+                                                    : tr("NOTFALL 7700", "EMERGENCY 7700");
     operator_color = kEmergency;
   } else if (have_route && r->airline[0]) {
     operator_name = r->airline;
@@ -458,12 +464,12 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
     textRight(kSmall, xr, route_y + 12,
               fit(kSmall, r->dest_city, w / 2 - 6, fitted, sizeof(fitted)), kTextDim);
   } else {
-    const char* msg = "Route unbekannt";
+    const char* msg = tr("Route unbekannt", "Route unknown");
     if (a.callsign[0] == '\0') {
-      msg = "kein Rufzeichen";
+      msg = tr("kein Rufzeichen", "no callsign");
     } else if (r == nullptr || r->state == RouteInfo::State::Pending ||
                r->state == RouteInfo::State::None) {
-      msg = "Route wird geladen";
+      msg = tr("Route wird geladen", "Loading route");
     }
     txt(kSmall, xl, route_y - 4, msg, kTextDim);
   }
@@ -477,10 +483,11 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
   int16_t y = cfg::kRadarCy + 3;
 
   fmtAltitude(a, f.units, buf, sizeof(buf), &unit);
-  drawCell(c1, y, col_w, "HÖHE", buf, unit, kText);
+  const char* alt_label = tr("HÖHE", "ALT");
+  drawCell(c1, y, col_w, alt_label, buf, unit, kText);
   if (a.has_vrate && !a.on_ground && (a.vrate_fpm > 250 || a.vrate_fpm < -250)) {
     // climb / descent arrow next to the label
-    const float ax = c1 + tw(kLabel, "HÖHE") + 7, ay = y + 4.5f;
+    const float ax = c1 + tw(kLabel, alt_label) + 7, ay = y + 4.5f;
     if (a.vrate_fpm > 0) {
       const float up[] = {ax - 3.5f, ay + 3, ax + 3.5f, ay + 3, ax, ay - 3};
       aa::triangles(up, 1, kClimb);
@@ -490,29 +497,33 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
     }
   }
   fmtSpeed(a, f.units, buf, sizeof(buf), &unit);
-  drawCell(c2, y, col_w, "TEMPO", buf, unit, kText);
+  drawCell(c2, y, col_w, tr("TEMPO", "SPEED"), buf, unit, kText);
 
   y += 27;
   fmtDistance(a.dist_km, f.units, buf, sizeof(buf), &unit);
-  drawCell(c1, y, col_w, "ENTFERNUNG", buf, unit, kText);
+  drawCell(c1, y, col_w, tr("ENTFERNUNG", "DISTANCE"), buf, unit, kText);
   if (a.track_deg >= 0) {
     snprintf(buf, sizeof(buf), "%03d°", static_cast<int>(lroundf(a.track_deg)) % 360);
   } else {
     snprintf(buf, sizeof(buf), "---");
   }
-  drawCell(c2, y, col_w, "KURS", buf, nullptr, kText);
+  drawCell(c2, y, col_w, tr("KURS", "TRACK"), buf, nullptr, kText);
 
   y += 27;
-  drawCell(c1, y, col_w, "TYP", a.type[0] ? a.type : "---", nullptr, kText);
+  drawCell(c1, y, col_w, tr("TYP", "TYPE"), a.type[0] ? a.type : "---", nullptr, kText);
   if (a.isEmergency()) {
     drawCell(c2, y, col_w, "SQUAWK", a.squawk, nullptr, kEmergency);
   } else {
-    drawCell(c2, y, col_w, "KENNUNG", a.reg[0] ? a.reg : "---", nullptr, kText);
+    drawCell(c2, y, col_w, tr("KENNUNG", "REG"), a.reg[0] ? a.reg : "---", nullptr, kText);
   }
   aa::noClip();
 }
 
 }  // namespace
+
+void setLanguage(Lang lang) { g_lang = lang; }
+
+const char* tr(const char* de, const char* en) { return g_lang == Lang::En ? en : de; }
 
 int countInRange(const Aircraft* list, int count, float range_km) {
   int n = 0;

@@ -136,6 +136,12 @@ int main(int argc, char** argv) {
   }
 
   char path[512];
+  ui::setLanguage(Lang::En);
+  ui::drawFrame(&canvas, f);
+  snprintf(path, sizeof(path), "%s/preview_metric_en.ppm", out_dir);
+  writePpm(&canvas, path);
+  ui::setLanguage(Lang::De);
+
   ui::drawFrame(&canvas, f);
   snprintf(path, sizeof(path), "%s/preview_metric.ppm", out_dir);
   writePpm(&canvas, path);
