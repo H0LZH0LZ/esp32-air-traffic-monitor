@@ -379,11 +379,11 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
  <div class="grp">
   <h2 id="links" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Links &amp; Dokumente</span><span data-l="en">Links &amp; documents</span></h2>
   <section class="tiles">
-   <a class="row" href="https://github.com/H0LZH0LZ/air-traffic-monitor" target="_blank" rel="noopener"><span><span class="t">GitHub</span><small class="note" data-l="de">Repository mit Quellcode und Dokumentation</small><small class="note" data-l="en">Repository with source code and documentation</small></span></a>
+   <a class="row" href="https://github.com/H0LZH0LZ/esp32-air-traffic-monitor" target="_blank" rel="noopener"><span><span class="t">GitHub</span><small class="note" data-l="de">Repository mit Quellcode und Dokumentation</small><small class="note" data-l="en">Repository with source code and documentation</small></span></a>
    <a class="row" href="firmware/air-traffic-monitor.bin" download><span><span class="t">Firmware (.bin)</span><small class="note" data-l="de">Gesamtimage ab Adresse 0x0, 16 MB Flash</small><small class="note" data-l="en">Merged image at address 0x0, 16 MB flash</small></span></a>
-   <a class="row" href="https://github.com/H0LZH0LZ/air-traffic-monitor/tree/main/src" target="_blank" rel="noopener"><span><span class="t" data-l="de">Quellcode</span><span class="t" data-l="en">Source code</span><small class="note" data-l="de">Ordner src/ – Firmware in C++</small><small class="note" data-l="en">Folder src/ – firmware in C++</small></span></a>
-   <a class="row" href="https://github.com/H0LZH0LZ/air-traffic-monitor/blob/main/README.md" target="_blank" rel="noopener"><span><span class="t">README</span><small class="note" data-l="de">Kurzanleitung im Repository (Deutsch)</small><small class="note" data-l="en">Short guide in the repository (German)</small></span></a>
-   <a class="row" href="https://github.com/H0LZH0LZ/air-traffic-monitor/tree/main/tools/preview" target="_blank" rel="noopener"><span><span class="t" data-l="de">PC-Vorschau</span><span class="t" data-l="en">Desktop preview</span><small class="note" data-l="de">Oberfläche ohne Flashen als PNG rendern</small><small class="note" data-l="en">Render the UI to PNG without flashing</small></span></a>
+   <a class="row" href="https://github.com/H0LZH0LZ/esp32-air-traffic-monitor/tree/main/src" target="_blank" rel="noopener"><span><span class="t" data-l="de">Quellcode</span><span class="t" data-l="en">Source code</span><small class="note" data-l="de">Ordner src/ – Firmware in C++</small><small class="note" data-l="en">Folder src/ – firmware in C++</small></span></a>
+   <a class="row" href="https://github.com/H0LZH0LZ/esp32-air-traffic-monitor/blob/main/README.md" target="_blank" rel="noopener"><span><span class="t">README</span><small class="note" data-l="de">Kurzanleitung im Repository (Deutsch)</small><small class="note" data-l="en">Short guide in the repository (German)</small></span></a>
+   <a class="row" href="https://github.com/H0LZH0LZ/esp32-air-traffic-monitor/tree/main/tools/preview" target="_blank" rel="noopener"><span><span class="t" data-l="de">PC-Vorschau</span><span class="t" data-l="en">Desktop preview</span><small class="note" data-l="de">Oberfläche ohne Flashen als PNG rendern</small><small class="note" data-l="en">Render the UI to PNG without flashing</small></span></a>
    <a class="row" href="https://github.com/yashmulgaonkar/FlightScnr" target="_blank" rel="noopener"><span><span class="t">FlightScnr</span><small class="note" data-l="de">Vorbild: ADS-B-Radar für runde Displays</small><small class="note" data-l="en">Original: ADS-B radar for round displays</small></span></a>
    <a class="row" href="https://github.com/Xinyuan-LilyGO/T-Display-S3" target="_blank" rel="noopener"><span><span class="t">LilyGO T-Display-S3</span><small class="note" data-l="de">Hersteller-Repository mit Schaltplan</small><small class="note" data-l="en">Manufacturer repository with schematic</small></span></a>
    <a class="row" href="https://adsb.fi" target="_blank" rel="noopener"><span><span class="t">adsb.fi</span><small class="note" data-l="de">Offene ADS-B-Daten (Flugzeugpositionen)</small><small class="note" data-l="en">Open ADS-B data (aircraft positions)</small></span></a>
@@ -583,8 +583,8 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
    <div data-l="de">
     <h3 id="kap3-3"><span class="num">3.3</span>Mit PlatformIO bauen</h3>
     <p>Für eigene Änderungen am Code. Voraussetzung ist <a href="https://platformio.org/" target="_blank" rel="noopener">PlatformIO</a> (VS-Code-Erweiterung oder Kommandozeile). Bibliotheken und Toolchain lädt PlatformIO beim ersten Bauen selbst.</p>
-    <pre><code>git clone https://github.com/H0LZH0LZ/air-traffic-monitor
-cd air-traffic-monitor
+    <pre><code>git clone https://github.com/H0LZH0LZ/esp32-air-traffic-monitor
+cd esp32-air-traffic-monitor
 pio run -t upload        # bauen und flashen
 pio device monitor       # serielles Log, 115200 Baud</code></pre>
     <p>Das Image für den Browser-Installer erzeugt <code>tools/build-webflash.sh</code>; es landet in <code>docs/firmware/</code>.</p>
@@ -626,8 +626,8 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
    <div data-l="en">
     <h3 id="kap3-3-en"><span class="num">3.3</span>Build with PlatformIO</h3>
     <p>For your own code changes. You need <a href="https://platformio.org/" target="_blank" rel="noopener">PlatformIO</a> (VS Code extension or command line). PlatformIO fetches the libraries and toolchain on the first build.</p>
-    <pre><code>git clone https://github.com/H0LZH0LZ/air-traffic-monitor
-cd air-traffic-monitor
+    <pre><code>git clone https://github.com/H0LZH0LZ/esp32-air-traffic-monitor
+cd esp32-air-traffic-monitor
 pio run -t upload        # build and flash
 pio device monitor       # serial log, 115200 baud</code></pre>
     <p><code>tools/build-webflash.sh</code> creates the image for the browser installer in <code>docs/firmware/</code>.</p>
