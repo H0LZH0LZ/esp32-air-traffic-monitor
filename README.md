@@ -12,8 +12,7 @@ mit zwei Tasten und ohne Touch.
 
 ## Funktionen
 
-- **Radar (links, 180×170):** Radius 88 Pixel, der äußere Ring ist oben und unten leicht
-  angeschnitten; drei Entfernungsringe, Nord oben, Sweep mit Nachleuchten,
+- **Radar (links, 174×170):** Radius 82 Pixel über die volle Displayhöhe; drei Entfernungsringe, Nord oben, Sweep mit Nachleuchten,
   Flugzeugsymbole in Flugrichtung, Positionsspur der letzten Meldungen, Verkehr knapp
   außerhalb der Reichweite als Markierung am Rand.
   Militär in Orange, Notfall-Squawk (7500/7600/7700) in Rot.

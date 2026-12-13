@@ -244,9 +244,9 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
     aa::line(cx, cy, x, y, 1.4f, kSweep);
   }
 
-  // North marker inside the ring (the ring itself is cut off at the top edge).
-  g->fillRect(cx - 5, 1, 11, 11, kScopeBg);
-  textCenter(kSmall, cx + 1, 11, "N", kText);
+  // North marker just inside the outer ring.
+  g->fillRect(cx - 5, cy - R + 4, 11, 11, kScopeBg);
+  textCenter(kSmall, cx + 1, cy - R + 14, "N", kText);
 
   // Home
   aa::line(cx - 3, cy, cx + 3, cy, 1.0f, kText);

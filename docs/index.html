@@ -411,7 +411,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <li><b>Einrichtung per Handy</b> über ein WLAN-Portal: Netz, Standort, Einheiten, Drehung, Helligkeit, Mindesthöhe, Flightradar24-Token.</li>
     </ul>
     <h3 id="kap1-2"><span class="num">1.2</span>Aufbau des Bildschirms</h3>
-    <p>Das Display wird quer benutzt (320 × 170 Pixel). Links zeigt ein 180 Pixel breites Feld das Radar, rechts stehen die Daten des ausgewählten Flugs. Der äußere Ring ist etwas größer als die Displayhöhe und wird oben und unten leicht angeschnitten. Alle Kanten, Linien und Texte werden geglättet gezeichnet. Die Schrift ist B612, die Airbus für Cockpit-Anzeigen entwickelt hat.</p>
+    <p>Das Display wird quer benutzt (320 × 170 Pixel). Links zeigt ein 174 Pixel breites Feld das Radar, das die volle Displayhöhe nutzt, rechts stehen die Daten des ausgewählten Flugs. Alle Kanten, Linien und Texte werden geglättet gezeichnet. Die Schrift ist B612, die Airbus für Cockpit-Anzeigen entwickelt hat.</p>
     <figure><img src="img/radar-metric.png" alt="Gerätebildschirm: links Radar mit markiertem Flugzeug DLH4AB, rechts Lufthansa, Route FRA nach JFK und Flugdaten" width="960" height="510" loading="lazy">
      <figcaption>Geräteanzeige (dreifach vergrößert, aus dem Zeichencode der Firmware gerendert)</figcaption></figure>
     <div class="tw"><table>
@@ -439,7 +439,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <li><b>Setup from your phone</b> through a Wi-Fi portal: network, location, units, rotation, brightness, minimum altitude, Flightradar24 token.</li>
     </ul>
     <h3 id="kap1-2-en"><span class="num">1.2</span>Screen layout</h3>
-    <p>The display is used in landscape (320 × 170 pixels). A 180-pixel-wide field on the left shows the radar, the right side shows the data of the selected flight. The outer ring is slightly larger than the display height and is cut off a little at the top and bottom. All edges, lines and texts are drawn anti-aliased. The font is B612, which Airbus designed for cockpit displays. The device texts are German; the simulation above switches with the page language.</p>
+    <p>The display is used in landscape (320 × 170 pixels). A 174-pixel-wide field on the left shows the radar using the full display height, the right side shows the data of the selected flight. All edges, lines and texts are drawn anti-aliased. The font is B612, which Airbus designed for cockpit displays. The device texts are German; the simulation above switches with the page language.</p>
     <figure><img src="img/radar-metric.png" alt="Device screen: radar with selected aircraft DLH4AB on the left, Lufthansa, route FRA to JFK and flight data on the right" width="960" height="510" loading="lazy">
      <figcaption>Device screen (three times enlarged, rendered from the firmware's drawing code)</figcaption></figure>
     <div class="tw"><table>
@@ -1196,7 +1196,7 @@ onLang.push(thLang);
    Die Anzeige hat eigene Farben wie das echte Gerät (Abbildung, nicht Seitenfarben). */
 (function () {
   var cv = $('#simCv'), ctx = cv.getContext('2d'), simEl = $('#sim');
-  var W = 320, H = 170, PW = 180, CX = 90, CY = 85, R = 88, IX = 182, IW = W - IX;
+  var W = 320, H = 170, PW = 174, CX = 87, CY = 85, R = 82, IX = 176, IW = W - IX;
   var C = {
     black: '#000', scopeBg: '#020e05', ring: '#18602c', ringDim: '#0e3a1b', sweep: '#46ff78', blip: '#78ff96',
     ground: '#6e8273', sel: '#ffd600', mil: '#ff783c', emg: '#ff2828', trail: '#46be64', rim: '#3c9650',
@@ -1363,8 +1363,8 @@ onLang.push(thLang);
     circle(R / 3, C.ringDim); circle(2 * R / 3, C.ringDim); circle(R, C.ring); circle(R + 1.5, C.ring, 1.3);
     for (var a = 0; a < 360; a += 30) { var q0 = polar(a, R - (a % 90 === 0 ? 7 : 4)), q1 = polar(a, R + 1); line(q0[0], q0[1], q1[0], q1[1], C.ring); }
     var e = polar(sweepDeg, R); line(CX, CY, e[0], e[1], C.sweep, 1.4);
-    // Nordmarke innerhalb des Rings (der Ring selbst ist oben angeschnitten)
-    ctx.fillStyle = C.scopeBg; ctx.fillRect(CX - 5, 1, 11, 11); small(); txtC('N', CX + 1, 11, C.text);
+    // Nordmarke knapp innerhalb des äußeren Rings
+    ctx.fillStyle = C.scopeBg; ctx.fillRect(CX - 5, CY - R + 4, 11, 11); small(); txtC('N', CX + 1, CY - R + 14, C.text);
     line(CX - 3, CY, CX + 3, CY, C.text); line(CX, CY - 3, CX, CY + 3, C.text);
     // Spuren als verblassende Linien
     list.forEach(function (en) {
