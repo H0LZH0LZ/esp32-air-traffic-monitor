@@ -296,7 +296,6 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
         drawAircraftIcon(x, y, a.track_deg, 6.5f, C.selected);
         // Corner brackets, anti-aliased at the exact (sub-pixel) position so they
         // glide along with the symbol instead of hopping from pixel to pixel.
-        const int16_t bx = lroundf(x), by = lroundf(y);
         const float s = 10.0f, l = 3.5f;
         for (int sx = -1; sx <= 1; sx += 2) {
           for (int sy = -1; sy <= 1; sy += 2) {
@@ -305,16 +304,18 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
             aa::line(ex, ey - sy * l, ex, ey, 1.2f, C.selected);
           }
         }
-        // Callsign tag, kept inside the pane.
+        // Callsign tag, kept inside the pane; also sub-pixel so it moves with the brackets.
         const char* lbl = a.label();
         const int16_t w = tw(kSmall, lbl);
-        int16_t tx = bx + 14;
-        if (tx + w > pane_w - 2) tx = bx - 14 - w;
-        int16_t ty = by + 4;  // baseline
+        float tx = x + 14;
+        if (tx + w > pane_w - 2) tx = x - 14 - w;
+        float ty = y + 4;  // baseline
         if (ty < 11) ty = 11;
         if (ty > cfg::kScreenH - 3) ty = cfg::kScreenH - 3;
-        g->fillRect(tx - 2, ty - 10, w + 4, 13, C.paneBg);
-        txt(kSmall, tx, ty, lbl, C.selected);
+        const float rx0 = tx - 2, ry0 = ty - 10, rx1 = tx + w + 2, ry1 = ty + 3;
+        const float rect[] = {rx0, ry0, rx1, ry0, rx1, ry1, rx0, ry0, rx1, ry1, rx0, ry1};
+        aa::triangles(rect, 2, C.paneBg);
+        aa::textAt(kSmall, tx, ty, lbl, C.selected);
       } else {
         // Blips light up as the sweep passes and fade over one rotation.
         float since = fmodf(f.sweep_deg - a.bearing_deg + 720.0f, 360.0f) / 360.0f;

@@ -246,6 +246,37 @@ int text(const Font& f, int x0, int y, const char* s, uint16_t color) {
   return (pen + 8) >> 4;
 }
 
+void textAt(const Font& f, float x0, float y0, const char* s, uint16_t color) {
+  const int ix = static_cast<int>(floorf(x0)), iy = static_cast<int>(floorf(y0));
+  const float fx = x0 - ix, fy = y0 - iy;
+  const float w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+  int pen = ix * 16;
+  while (*s) {
+    const Glyph* g = glyphOrFallback(f, nextCp(s));
+    if (g == nullptr) continue;
+    const int x = (pen + 8) >> 4;
+    const uint8_t* bm = f.bitmap + g->offset;
+    // Each output pixel gathers the four source pixels that overlap it.
+    for (int j = 0; j <= g->h; ++j) {
+      for (int i = 0; i <= g->w; ++i) {
+        float cov = 0;
+        for (int dj = 0; dj <= 1; ++dj) {
+          for (int di = 0; di <= 1; ++di) {
+            const int si = i - di, sj = j - dj;
+            if (si < 0 || sj < 0 || si >= g->w || sj >= g->h) continue;
+            const int k = sj * g->w + si;
+            const uint8_t b = bm[k >> 1];
+            const uint8_t v = (k & 1) ? (b & 0x0F) : (b >> 4);
+            cov += v * (di ? (dj ? w11 : w10) : (dj ? w01 : w00));
+          }
+        }
+        if (cov > 0.2f) put(x + g->dx + i, iy + g->dy + j, color, cov / 15.0f, 255);
+      }
+    }
+    pen += g->adv;
+  }
+}
+
 int textWidth(const Font& f, const char* s) {
   int w = 0;
   while (*s) {

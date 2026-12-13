@@ -68,5 +68,10 @@ void triangles(const float* xy, int count, uint16_t color, uint8_t alpha = 255);
 /** UTF-8 text; y is the baseline. Returns the pen position after the text. */
 int text(const Font& f, int x, int y, const char* s, uint16_t color);
 int textWidth(const Font& f, const char* s);
+/**
+ * Text at a sub-pixel position (bilinear), for labels that move with a symbol.
+ * A little softer than text(), so only use it where smooth movement matters.
+ */
+void textAt(const Font& f, float x, float y, const char* s, uint16_t color);
 
 }  // namespace aa
