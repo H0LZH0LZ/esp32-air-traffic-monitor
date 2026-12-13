@@ -246,6 +246,8 @@ esp-web-install-button{display:block}
 /* Eingabefeld über die ganze Zeile, Knöpfe darunter, damit Koordinaten ganz sichtbar sind */
 .locbox .locrow label{flex:1 1 100%}
 .locbox .locrow .sbtn{flex:1 1 0;justify-content:center}
+.locbox .sbtn{background:var(--card)}  /* im grauen Kasten wie die Eingabefelder */
+.locbox .sbtn:hover:not(:disabled){background:var(--hov)}
 .simloc .locout:empty{display:none}
 .simloc .locout{margin:4px 0 0}
 .aplbox{margin-top:6px;font-size:13px;color:var(--mute)}
@@ -254,9 +256,12 @@ esp-web-install-button{display:block}
 .aplbox input{min-height:40px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card);color:var(--fg)}
 .aplbox .note{margin:6px 0 0}
 .aplbox .keyrow{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;margin-top:8px}
-.aplbox .keyrow label{flex:1 1 200px;margin:0}
+.aplbox .keyrow label{display:contents}  /* Beschriftung über die ganze Breite, darunter Feld und Knopf */
+.aplbox .keyrow label>span{flex:1 1 100%}
+.aplbox .keyrow input{flex:1 1 150px;min-width:0}
 .aplbox .keyrow .sbtn{flex:0 0 auto;min-height:40px}
-.aplbox .keyout{flex:1 1 100%;margin:0;min-height:1em}
+.aplbox .keyout{flex:1 1 100%;margin:0}
+.aplbox .keyout:empty{display:none}
 .aplbox .keyout.ok{color:#2e8b57}
 .aplbox .keyout.err{color:#d0342c}
 .lochits button{width:100%;min-height:44px;text-align:left;padding:6px 12px;font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:var(--rad);cursor:pointer}
