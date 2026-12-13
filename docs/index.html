@@ -2165,8 +2165,9 @@ spy();
     }
     $('.locgeo', b).addEventListener('click', function () { geo(top); });
   });
-  onLang.push(show);
-  show();
+  function ph() { boxes.forEach(function (b) { if (b.classList.contains('simloc')) { $('.locq', b).placeholder = T('z. B. München oder 48.14, 11.58', 'e.g. Munich or 48.14, 11.58'); } }); }
+  onLang.push(show); onLang.push(ph);
+  ph(); show();
 })();
 
 /* ================= Firmware-Variante (ohne / mit Touch) ================= */
