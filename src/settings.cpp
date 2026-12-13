@@ -29,6 +29,7 @@ void load() {
   s_settings.lang = p.getUChar("lang", 0) == 1 ? Lang::En : Lang::De;
   const uint8_t theme = p.getUChar("theme", 0);
   s_settings.theme = theme <= 2 ? static_cast<Theme>(theme) : Theme::Dark;
+  s_settings.motion = p.getUChar("motion", 0) == 1 ? Motion::Smooth : Motion::Radar;
   p.getString("fr24key", s_settings.fr24_key, sizeof(s_settings.fr24_key));
   s_settings.fr24_poll_s = p.getUShort("fr24poll", cfg::kFr24DefaultPollS);
   if (s_settings.fr24_poll_s < cfg::kFr24MinPollS) s_settings.fr24_poll_s = cfg::kFr24MinPollS;
@@ -50,6 +51,7 @@ void save() {
   p.putBool("autocyc", s_settings.auto_cycle);
   p.putUChar("lang", static_cast<uint8_t>(s_settings.lang));
   p.putUChar("theme", static_cast<uint8_t>(s_settings.theme));
+  p.putUChar("motion", static_cast<uint8_t>(s_settings.motion));
   p.putString("fr24key", s_settings.fr24_key);
   p.putUShort("fr24poll", s_settings.fr24_poll_s);
   p.end();

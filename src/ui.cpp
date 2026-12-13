@@ -259,6 +259,15 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
       const float age = static_cast<float>(tr.count - 1 - k) / cfg::kTrailPoints;
       aa::line(x0, y0, x1, y1, 0.9f, C.trail, static_cast<uint8_t>(200 * (1.0f - age * 0.85f)));
     }
+    if (tr.live_tail && tr.count > 0) {  // on to the aircraft, so the line never breaks off
+      const float x0 = cx + tr.east_km[tr.count - 1] * px_per_km;
+      const float y0 = cy - tr.north_km[tr.count - 1] * px_per_km;
+      const float x1 = cx + tr.tail_east_km * px_per_km, y1 = cy - tr.tail_north_km * px_per_km;
+      if ((x0 - cx) * (x0 - cx) + (y0 - cy) * (y0 - cy) <= r2 &&
+          (x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy) <= r2) {
+        aa::line(x0, y0, x1, y1, 0.9f, C.trail, 200);
+      }
+    }
   }
 
   // Aircraft (selected one is drawn last, on top)
@@ -267,6 +276,7 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
       const bool sel = i == f.selected;
       if ((pass == 1) != sel) continue;
       const Aircraft& a = f.aircraft[i];
+      if (a.hidden) continue;
 
       if (a.dist_km > f.range_km) {
         // Beyond the outer ring: small dot just inside the rim.

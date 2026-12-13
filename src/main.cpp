@@ -338,7 +338,7 @@ struct Choice {
   }
   int get() const { return atoi(hidden->getValue()); }
 };
-Choice g_lang, g_units, g_flip, g_cycle, g_theme;
+Choice g_lang, g_units, g_flip, g_cycle, g_theme, g_motion;
 
 /** Fill all portal texts and values in the current language. */
 void fillPortal() {
@@ -385,6 +385,11 @@ void fillPortal() {
   g_theme.set(ui::tr("Design", "Colour scheme"), static_cast<int>(s.theme),
               {ui::tr("Dunkel", "Dark"), ui::tr("Hell", "Light"),
                ui::tr("Automatisch: tags hell, nachts dunkel", "Automatic: light by day, dark at night")});
+  g_motion.set(ui::tr("Bewegung", "Motion"), static_cast<int>(s.motion),
+               {ui::tr("Radar: Position springt, wenn der Sweep dar&uuml;berl&auml;uft",
+                       "Radar: position jumps when the sweep passes"),
+                ui::tr("Flie&szlig;end: Flugzeuge gleiten durchgehend",
+                       "Smooth: aircraft glide continuously")});
   g_cycle.set(ui::tr("Auto-Modus", "Auto mode"), s.auto_cycle ? 1 : 0,
               {ui::tr("Aus: nur mit BOOT bl&auml;ttern", "Off: step with BOOT only"),
                ui::tr("An: alle 8 s n&auml;chstes Flugzeug", "On: next aircraft every 8 s")});
@@ -411,6 +416,7 @@ void saveParams() {
   s.units = g_units.get() == 1 ? Units::Aviation : Units::Metric;
   s.flip = g_flip.get() == 1;
   s.theme = static_cast<Theme>(constrain(g_theme.get(), 0, 2));
+  s.motion = g_motion.get() == 1 ? Motion::Smooth : Motion::Radar;
   s.auto_cycle = g_cycle.get() == 1;
   s.brightness = static_cast<uint8_t>(constrain(atoi(g_p_bright->getValue()), 10, 255));
   s.alt_floor_ft = constrain(atol(g_p_floor->getValue()), 0L, 60000L);
@@ -442,6 +448,7 @@ void setupWifiManager() {
   g_flip.create("flip");
   g_cycle.create("cycle");
   g_theme.create("theme");
+  g_motion.create("motion");
   fillPortal();
   g_p_lat = new WiFiManagerParameter("lat", g_lbl_lat, g_lat_buf, 15);
   g_p_lon = new WiFiManagerParameter("lon", g_lbl_lon, g_lon_buf, 15);
@@ -459,7 +466,7 @@ void setupWifiManager() {
   }
   g_wm.addParameter(g_p_lat);
   g_wm.addParameter(g_p_lon);
-  for (Choice* c : {&g_units, &g_theme, &g_flip, &g_cycle}) {
+  for (Choice* c : {&g_units, &g_theme, &g_motion, &g_flip, &g_cycle}) {
     g_wm.addParameter(c->select);
     g_wm.addParameter(c->hidden);
   }
@@ -570,6 +577,7 @@ int aircraftAt(int16_t x, int16_t y) {
   float best_d2 = 20.0f * 20.0f;  // fingers are wide: 20 px catch radius
   for (int i = 0; i < g_count; ++i) {
     const Aircraft& a = g_view[i];
+    if (a.hidden) continue;
     const float r = a.dist_km > range ? cfg::kRadarRadius - 4 : a.dist_km * px_per_km;
     const float b = a.bearing_deg * static_cast<float>(M_PI) / 180.0f;
     const float dx = cfg::kRadarCx + sinf(b) * r - x;
@@ -661,7 +669,8 @@ void render(uint32_t now) {
   // position once the sweep passes over it.
   const float sweep = static_cast<float>(now % cfg::kSweepPeriodMs) * 360.0f / cfg::kSweepPeriodMs;
   static float s_prev_sweep = 0;
-  const float swept = fmodf(sweep - s_prev_sweep + 360.0f, 360.0f);  // degrees since last frame
+  float swept = fmodf(sweep - s_prev_sweep + 360.0f, 360.0f);  // degrees since last frame
+  if (swept > 45.0f) swept = 0;  // first frame or after a blocking screen
   s_prev_sweep = sweep;
   const float age_s =
       static_cast<float>(std::min<uint32_t>(now - g_snapshot_ms, cfg::kMaxExtrapolateMs)) / 1000.0f;
@@ -676,13 +685,28 @@ void render(uint32_t now) {
     v.dist_km = sqrtf(east * east + north * north);
     v.bearing_deg = fmodf(atan2f(east, north) * 180.0f / 3.14159265f + 360.0f, 360.0f);
   }
+  const bool smooth = s.motion == Motion::Smooth;
   for (int i = 0; i < g_count; ++i) {
     Aircraft& v = g_view[i];
     Trail* t = trailOf(i, now);
     if (t == nullptr) continue;
     // Behind the sweep line by less than it moved since the last frame = just passed.
+    // Trail points are taken there in both modes, so they stay evenly spaced.
     const float behind = fmodf(sweep - v.bearing_deg + 360.0f, 360.0f);
-    if (!t->painted || behind <= swept) paint(t, v);
+    if (behind <= swept || (smooth && !t->painted)) paint(t, v);
+    if (smooth) {
+      // Glide: draw at the current position, trail drawn on up to it.
+      const float b = v.bearing_deg * 3.14159265f / 180.0f;
+      t->live_tail = true;
+      t->tail_east_km = v.dist_km * sinf(b);
+      t->tail_north_km = v.dist_km * cosf(b);
+      continue;
+    }
+    t->live_tail = false;
+    if (!t->painted) {  // new aircraft: appears when the sweep first reaches it
+      v.hidden = true;
+      continue;
+    }
     v.dist_km = t->paint_dist_km;
     v.bearing_deg = t->paint_bearing_deg;
     v.track_deg = t->paint_track_deg;

@@ -365,11 +365,12 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <button type="button" class="sbtn" id="bBoot">BOOT <small data-l="de">Flugzeug</small><small data-l="en">aircraft</small></button>
      <button type="button" class="sbtn" id="bKey">KEY <small data-l="de">Reichweite</small><small data-l="en">range</small></button>
      <span class="sp"></span>
+     <button type="button" class="sbtn" id="bMotion"></button>
      <button type="button" class="sbtn ico" id="bPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIc" d="M8 5v14M16 5v14"/></svg></button>
      <button type="button" class="sbtn ico" id="bFs"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fsIc" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
-    <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen. Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 2× kurz oder 3 s = hell/dunkel, KEY 8 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus. Doppelklick aufs Display schaltet ebenfalls hell/dunkel um.</p>
-    <p class="simhint" data-l="en">Simulation with made-up flights. Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY twice or 3 s = light/dark, KEY 8 s = setup screen). Click an aircraft to select it. Double-clicking the display switches light/dark as well.</p>
+    <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen. Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 2× kurz oder 3 s = hell/dunkel, KEY 8 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus. Doppelklick aufs Display schaltet ebenfalls hell/dunkel um. Der Knopf „Radar“ / „Fließend“ entspricht der Einstellung „Bewegung“ im Portal.</p>
+    <p class="simhint" data-l="en">Simulation with made-up flights. Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY twice or 3 s = light/dark, KEY 8 s = setup screen). Click an aircraft to select it. Double-clicking the display switches light/dark as well. The “Radar” / “Smooth” button matches the “Motion” setting in the portal.</p>
     <p class="sr" id="simLive" aria-live="polite"></p>
    </div>
   </section>
@@ -405,7 +406,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <li><b>Reichweite</b> 5, 10, 20, 40 oder 80 km; in Luftfahrt-Einheiten 3, 5, 10, 20 oder 40 nm.</li>
      <li><b>Auto-Modus</b> (ab Werk an), der alle 8 Sekunden zum nächsten Flugzeug wechselt.</li>
      <li><b>Flightradar24</b> als zusätzliche Datenquelle, wenn ein eigener API-Token eingetragen ist.</li>
-     <li><b>Einrichtung per Handy</b> über ein WLAN-Portal: Netz, Standort, Einheiten, Drehung, Helligkeit, Mindesthöhe, Flightradar24-Token.</li>
+     <li><b>Einrichtung per Handy</b> über ein WLAN-Portal: Netz, Standort, Einheiten, Design, Bewegung, Drehung, Helligkeit, Mindesthöhe, Flightradar24-Token.</li>
     </ul>
     <h3 id="kap1-2"><span class="num">1.2</span>Aufbau des Bildschirms</h3>
     <p>Das Display wird quer benutzt (320 × 170 Pixel). Links zeigt ein 174 Pixel breites Feld das Radar, das die volle Displayhöhe nutzt, rechts stehen die Daten des ausgewählten Flugs. Alle Kanten, Linien und Texte werden geglättet gezeichnet. Die Schrift ist B612, die Airbus für Cockpit-Anzeigen entwickelt hat. Display und Einstellungsseite lassen sich zwischen Deutsch und Englisch umschalten (<a href="#kap3-5">3.5</a>).</p>
@@ -433,7 +434,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <li><b>Range</b> 5, 10, 20, 40 or 80 km; in aviation units 3, 5, 10, 20 or 40 nm.</li>
      <li><b>Auto mode</b> (on by default) that moves to the next aircraft every 8 seconds.</li>
      <li><b>Flightradar24</b> as an additional data source when you enter your own API token.</li>
-     <li><b>Setup from your phone</b> through a Wi-Fi portal: network, location, units, rotation, brightness, minimum altitude, Flightradar24 token.</li>
+     <li><b>Setup from your phone</b> through a Wi-Fi portal: network, location, units, colour scheme, motion, rotation, brightness, minimum altitude, Flightradar24 token.</li>
     </ul>
     <h3 id="kap1-2-en"><span class="num">1.2</span>Screen layout</h3>
     <p>The display is used in landscape (320 × 170 pixels). A 174-pixel-wide field on the left shows the radar using the full display height, the right side shows the data of the selected flight. All edges, lines and texts are drawn anti-aliased. The font is B612, which Airbus designed for cockpit displays. Display and setup portal can be switched between German and English (<a href="#kap3-5-en">3.5</a>); the simulation above follows the page language.</p>
@@ -606,6 +607,7 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
       <tr><td>Breitengrad / Längengrad</td><td>Mittelpunkt des Radars in Dezimalgrad, z. B. aus einem Kartendienst</td><td class="mono">50.0379 / 8.5622</td></tr>
       <tr><td>Einheiten</td><td>Metrisch (km, m, km/h) oder Luftfahrt (nm, ft, kt)</td><td>Metrisch</td></tr>
       <tr><td>Design</td><td>Dunkel, Hell oder Automatisch (tagsüber hell, ab der Dämmerung dunkel; berechnet aus Standort und Uhrzeit aus dem Internet). <kbd>KEY</kbd> 3 s halten schaltet direkt um.</td><td>Dunkel</td></tr>
+      <tr><td>Bewegung</td><td>Radar: Ein Flugzeug springt auf seine neue Position, wenn der Sweep darüberläuft; neue Flugzeuge erscheinen erst dann. Fließend: Flugzeuge gleiten durchgehend, die Spur reicht bis zum Symbol.</td><td>Radar</td></tr>
       <tr><td>Display</td><td>Normal oder um 180° gedreht</td><td>Normal</td></tr>
       <tr><td>Helligkeit</td><td>10 bis 255</td><td class="mono">200</td></tr>
       <tr><td>Mindesthöhe</td><td>Flugzeuge darunter ausblenden, in ft; <span class="mono">0</span> zeigt alles, auch am Boden</td><td class="mono">0</td></tr>
@@ -649,6 +651,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>Latitude / longitude</td><td>centre of the radar in decimal degrees, e.g. from a map service</td><td class="mono">50.0379 / 8.5622</td></tr>
       <tr><td>Units</td><td>metric (km, m, km/h) or aviation (nm, ft, kt)</td><td>metric</td></tr>
       <tr><td>Colour scheme</td><td>dark, light or automatic (light by day, dark from dusk; worked out from the location and the time from the internet). Holding <kbd>KEY</kbd> for 3 s switches directly.</td><td>dark</td></tr>
+      <tr><td>Motion</td><td>radar: an aircraft jumps to its new position when the sweep passes over it; new aircraft only appear then. Smooth: aircraft glide continuously, the trail reaches up to the symbol.</td><td>radar</td></tr>
       <tr><td>Display</td><td>normal or rotated by 180°</td><td>normal</td></tr>
       <tr><td>Brightness</td><td>10 to 255</td><td class="mono">200</td></tr>
       <tr><td>Minimum altitude</td><td>hide aircraft below this, in ft; <span class="mono">0</span> shows everything, including on the ground</td><td class="mono">0</td></tr>
@@ -703,7 +706,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <div class="tw"><table>
      <thead><tr><th>Zeichen</th><th>Bedeutung</th></tr></thead>
      <tbody>
-      <tr><td><span class="sym" data-s="arrow" data-c="#78ff96"></span>Grüner Pfeil</td><td>Flugzeug, Spitze in Flugrichtung; die Position wird erneuert, wenn der Sweep darüberläuft, danach verblasst es</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#78ff96"></span>Grüner Pfeil</td><td>Flugzeug, Spitze in Flugrichtung; im Modus „Radar“ wird die Position erneuert, wenn der Sweep darüberläuft; hell direkt danach, dann blasser</td></tr>
       <tr><td><span class="sym" data-s="sel" data-c="#ffd600"></span>Gelb mit Ecken</td><td>ausgewähltes Flugzeug mit Rufzeichen</td></tr>
       <tr><td><span class="sym" data-s="arrow" data-c="#ff783c"></span>Orange</td><td>Militär (Kennzeichnung aus den adsb.fi-Daten)</td></tr>
       <tr><td><span class="sym" data-s="arrow" data-c="#ff2828"></span>Rot</td><td>Notfall-Squawk: 7500 Entführung, 7600 Funkausfall, 7700 Notfall</td></tr>
@@ -745,7 +748,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <div class="tw"><table>
      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
      <tbody>
-      <tr><td><span class="sym" data-s="arrow" data-c="#78ff96"></span>Green arrow</td><td>aircraft, tip in direction of flight; its position is updated when the sweep passes over it, then it fades</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#78ff96"></span>Green arrow</td><td>aircraft, tip in direction of flight; in “radar” mode its position is updated when the sweep passes over it; bright right after, then fading</td></tr>
       <tr><td><span class="sym" data-s="sel" data-c="#ffd600"></span>Yellow with corners</td><td>selected aircraft with callsign</td></tr>
       <tr><td><span class="sym" data-s="arrow" data-c="#ff783c"></span>Orange</td><td>military (flag from the adsb.fi data)</td></tr>
       <tr><td><span class="sym" data-s="arrow" data-c="#ff2828"></span>Red</td><td>emergency squawk: 7500 hijack, 7600 radio failure, 7700 emergency</td></tr>
@@ -1264,6 +1267,7 @@ onLang.push(thLang);
   var planes = [], list = [], selKey = null, sel = -1, auto = true;   // Auto-Modus ab Werk an
   var lastPoll = 0, lastCycle = 0, lastManual = -1e9, msgUntil = 0, running = false, visible = true;
   var paused = reduced.matches, sweepDeg = 45, lastFrame = 0, simTime = 0;
+  var smooth = false;  /* Bewegung: false = Radar (Position beim Überstreichen), true = fließend */
   var keyOf = function (p) { return p.cs || p.r; };
   var rangeKm = function () { return RANGES[ri]; };
 
@@ -1305,7 +1309,7 @@ onLang.push(thLang);
   function poll() {
     list = planes.map(function (p) {
       var d = Math.hypot(p.x, p.y), b = (Math.atan2(p.x, p.y) * 180 / Math.PI + 360) % 360;
-      if (p.px === undefined) { paint(p); }
+      if (smooth && p.px === undefined) { paint(p); }
       return { p: p, dist: d, brg: b };
     }).sort(function (a, b) { return a.dist - b.dist; });
     var idx = -1;
@@ -1326,12 +1330,13 @@ onLang.push(thLang);
     planes.forEach(function (p) {
       var b = (Math.atan2(p.x, p.y) * 180 / Math.PI + 360) % 360;
       var behind = (((sweepDeg - b) % 360) + 360) % 360;
-      if (p.px === undefined || behind <= swept) { paint(p); }
+      if (behind <= swept || (smooth && p.px === undefined)) { paint(p); }
     });
   }
-  function shown(en) {  /* angezeigte Entfernung und Richtung */
-    var p = en.p;
-    return { dist: Math.hypot(p.px, p.py), brg: (Math.atan2(p.px, p.py) * 180 / Math.PI + 360) % 360 };
+  function shown(en) {  /* angezeigte Position: fließend = aktuell, Radar = zuletzt überstrichen */
+    var p = en.p, x = smooth ? p.x : p.px, y = smooth ? p.y : p.py;
+    if (x === undefined) { return null; }  /* noch nicht vom Sweep erfasst */
+    return { dist: Math.hypot(x, y), brg: (Math.atan2(x, y) * 180 / Math.PI + 360) % 360, trk: smooth ? p.trk : p.ptrk };
   }
   function inRangeCount() { return list.filter(function (e) { return e.dist <= rangeKm(); }).length; }
   function select(i, quiet) {
@@ -1425,7 +1430,7 @@ onLang.push(thLang);
     line(CX - 3, CY, CX + 3, CY, C.text); line(CX, CY - 3, CX, CY + 3, C.text);
     // Spuren als verblassende Linien
     list.forEach(function (en) {
-      var tr = en.p.trail, n = tr.length;
+      var tr = smooth && en.p.trail.length ? en.p.trail.concat([[en.p.x, en.p.y]]) : en.p.trail, n = tr.length;
       for (var k = 0; k < n - 1; k++) {
         var x0 = CX + tr[k][0] * ppk, y0 = CY - tr[k][1] * ppk, x1 = CX + tr[k + 1][0] * ppk, y1 = CY - tr[k + 1][1] * ppk;
         if (Math.hypot(x0 - CX, y0 - CY) > R || Math.hypot(x1 - CX, y1 - CY) > R) { continue; }
@@ -1438,6 +1443,7 @@ onLang.push(thLang);
         var isSel = i === sel;
         if (isSel !== pass) { return; }
         var p = en.p, sh = shown(en);
+        if (!sh) { return; }
         if (sh.dist > rk) {
           var m = polar(sh.brg, R - 4);
           ctx.fillStyle = isSel ? C.sel : C.rim; ctx.beginPath(); ctx.arc(m[0], m[1], 1.5, 0, 2 * Math.PI); ctx.fill();
@@ -1445,7 +1451,7 @@ onLang.push(thLang);
         }
         var pt = polar(sh.brg, sh.dist * ppk), x = pt[0], y = pt[1];
         if (isSel) {
-          icon(x, y, p.ptrk, 6.5, C.sel);
+          icon(x, y, sh.trk, 6.5, C.sel);
           ctx.strokeStyle = C.sel; ctx.lineWidth = 1; ctx.lineCap = 'butt';
           var bx = Math.round(x) + 0.5, by = Math.round(y) + 0.5, s = 10, l = 4;
           [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sy) {
@@ -1459,7 +1465,7 @@ onLang.push(thLang);
           txt(lbl, tx, ty, C.sel);
         } else {
           var since = (((sweepDeg - sh.brg) % 360) + 360) % 360 / 360, glow = 1 - since, base = color(p);
-          icon(x, y, p.ptrk, 4.5, blend(blend(base, C.scopeBg, C.fade), base, glow * glow));
+          icon(x, y, sh.trk, 4.5, blend(blend(base, C.scopeBg, C.fade), base, glow * glow));
         }
       });
     });
@@ -1638,12 +1644,23 @@ onLang.push(thLang);
     var best = -1, bd = 14, ppk = R / rangeKm();
     list.forEach(function (en, i) {
       var sh = shown(en);
-      if (sh.dist > rangeKm()) { return; }
+      if (!sh || sh.dist > rangeKm()) { return; }
       var pt = polar(sh.brg, sh.dist * ppk), d = Math.hypot(pt[0] - x, pt[1] - y);
       if (d < bd) { bd = d; best = i; }
     });
     if (best >= 0) { select(best); lastManual = simTime; redraw(); }
   }
+
+  // Bewegung: Radar / fließend (am Gerät im Portal einstellbar)
+  var bMotion = $('#bMotion');
+  function motionUi() {
+    bMotion.textContent = smooth ? T('Fließend', 'Smooth') : 'Radar';
+    bMotion.title = T('Bewegung umschalten: Radar oder fließend', 'Switch motion: radar or smooth');
+    bMotion.setAttribute('aria-label', T('Bewegung: ', 'Motion: ') + bMotion.textContent);
+  }
+  bMotion.addEventListener('click', function () { smooth = !smooth; motionUi(); redraw(); });
+  onLang.push(motionUi);
+  motionUi();
 
   // Abspielen / Anhalten
   var bPlay = $('#bPlay');

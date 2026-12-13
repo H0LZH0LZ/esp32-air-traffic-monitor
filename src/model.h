@@ -32,6 +32,7 @@ struct Aircraft {
   // Derived (relative to configured center)
   float dist_km = 0;
   float bearing_deg = 0;
+  bool hidden = false;  // not drawn yet (radar mode: waits for the first sweep)
 
   bool isMilitary() const { return (db_flags & 0x01) != 0; }
   bool isEmergency() const {
@@ -68,6 +69,10 @@ struct Trail {
   float north_km[cfg::kTrailPoints];
   uint8_t count = 0;  // valid points, oldest first
   uint32_t seen_ms = 0;
+  // Smooth mode: the trail is drawn on to the aircraft's current position.
+  bool live_tail = false;
+  float tail_east_km = 0;
+  float tail_north_km = 0;
   // Position shown on the radar: only updated when the sweep passes over the aircraft.
   bool painted = false;
   float paint_dist_km = 0;
@@ -82,6 +87,9 @@ enum class Lang : uint8_t { De = 0, En = 1 };
 
 /** Colour scheme; Auto = light while the sun is up at the configured position. */
 enum class Theme : uint8_t { Dark = 0, Light = 1, Auto = 2 };
+
+/** Radar = positions renewed when the sweep passes; Smooth = aircraft glide continuously. */
+enum class Motion : uint8_t { Radar = 0, Smooth = 1 };
 
 /** Range presets; outer ring = selected preset. */
 constexpr int kRangePresetCount = 5;

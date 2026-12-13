@@ -13,7 +13,7 @@ mit zwei Tasten, wahlweise mit oder ohne Touch.
 ## Funktionen
 
 - **Radar (links, 174×170):** Radius 82 Pixel über die volle Displayhöhe; drei Entfernungsringe, Nord oben, Sweep mit Nachleuchten,
-  Flugzeugsymbole in Flugrichtung (Position wird wie beim echten Radar erneuert, wenn der Sweep darüberläuft),
+  Flugzeugsymbole in Flugrichtung (wahlweise wie beim echten Radar beim Überstreichen erneuert oder fließend),
   Positionsspur, Verkehr knapp
   außerhalb der Reichweite als Markierung am Rand.
   Militär in Orange, Notfall-Squawk (7500/7600/7700) in Rot.
@@ -69,6 +69,7 @@ rechte Hälfte antippen = nächstes Flugzeug, Reichweite oben links antippen = n
 | Breitengrad / Längengrad | Mittelpunkt des Radars in Dezimalgrad (z. B. aus Google Maps) | 50.0379 / 8.5622 (Frankfurt) |
 | Einheiten | Metrisch (km, m, km/h) oder Luftfahrt (nm, ft, kt) | Metrisch |
 | Design | Dunkel, Hell oder Automatisch (tags hell, nachts dunkel; Sonnenstand aus Standort und NTP-Zeit). KEY 3 s schaltet direkt um | Dunkel |
+| Bewegung | Radar: Position springt, wenn der Sweep darüberläuft (neue Flugzeuge erscheinen erst dann) · Fließend: Flugzeuge gleiten durchgehend, Spur bis zum Symbol | Radar |
 | Display | Normal oder um 180° gedreht (USB-Buchse auf der anderen Seite) | Normal |
 | Helligkeit | 10–255 | 200 |
 | Mindesthöhe | Flugzeuge darunter ausblenden, in ft (`0` = alles, auch am Boden) | 0 |
