@@ -247,26 +247,29 @@ void drawScope(Arduino_Canvas* g, const Frame& f) {
   const float px_per_km = R / f.range_km;
   const float r2 = R * R;
 
-  // Position trails, fading with age.
+  // Position trails: bright and a little wider at the aircraft, fading smoothly
+  // with the age of each point (not its index, so nothing jumps when a point is added).
+  constexpr float kFadeMs = cfg::kTrailPoints * cfg::kSweepPeriodMs;
+  auto strength = [&](uint32_t t_ms) {
+    const float x = 1.0f - static_cast<float>(f.now_ms - t_ms) / kFadeMs;
+    return x <= 0 ? 0.0f : powf(x, 1.4f);
+  };
   for (int t = 0; t < f.trail_count; ++t) {
     const Trail& tr = f.trails[t];
-    for (int k = 0; k + 1 < tr.count; ++k) {
+    const int n = tr.count + (tr.live_tail && tr.count > 0 ? 1 : 0);
+    for (int k = 0; k + 1 < n; ++k) {
+      const bool tail = k + 1 == tr.count;  // last piece up to the moving aircraft
       const float x0 = cx + tr.east_km[k] * px_per_km, y0 = cy - tr.north_km[k] * px_per_km;
-      const float x1 = cx + tr.east_km[k + 1] * px_per_km;
-      const float y1 = cy - tr.north_km[k + 1] * px_per_km;
+      const float x1 = cx + (tail ? tr.tail_east_km : tr.east_km[k + 1]) * px_per_km;
+      const float y1 = cy - (tail ? tr.tail_north_km : tr.north_km[k + 1]) * px_per_km;
       if ((x0 - cx) * (x0 - cx) + (y0 - cy) * (y0 - cy) > r2) continue;
       if ((x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy) > r2) continue;
-      const float age = static_cast<float>(tr.count - 1 - k) / cfg::kTrailPoints;
-      aa::line(x0, y0, x1, y1, 0.9f, C.trail, static_cast<uint8_t>(200 * (1.0f - age * 0.85f)));
-    }
-    if (tr.live_tail && tr.count > 0) {  // on to the aircraft, so the line never breaks off
-      const float x0 = cx + tr.east_km[tr.count - 1] * px_per_km;
-      const float y0 = cy - tr.north_km[tr.count - 1] * px_per_km;
-      const float x1 = cx + tr.tail_east_km * px_per_km, y1 = cy - tr.tail_north_km * px_per_km;
-      if ((x0 - cx) * (x0 - cx) + (y0 - cy) * (y0 - cy) <= r2 &&
-          (x1 - cx) * (x1 - cx) + (y1 - cy) * (y1 - cy) <= r2) {
-        aa::line(x0, y0, x1, y1, 0.9f, C.trail, 200);
-      }
+      const float s0 = strength(tr.t_ms[k]);
+      const float s1 = tail ? 1.0f : strength(tr.t_ms[k + 1]);
+      if (s0 < 0.02f && s1 < 0.02f) continue;
+      aa::lineGradient(x0, y0, x1, y1, 0.6f + 0.9f * s0, 0.6f + 0.9f * s1,
+                       static_cast<uint8_t>(235 * s0), static_cast<uint8_t>(235 * s1), C.trail,
+                       k == 0, k + 2 == n);
     }
   }
 

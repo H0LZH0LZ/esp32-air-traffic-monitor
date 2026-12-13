@@ -246,7 +246,19 @@ void relinkTrails(uint32_t now) {
     for (int k = 0; k < g_trail_count; ++k) {
       if (strcmp(g_trails[k].hex, g_list[i].hex) == 0) {
         g_trail_of[i] = k;
-        g_trails[k].seen_ms = now;
+        Trail& t = g_trails[k];
+        t.seen_ms = now;
+        if (t.live_tail) {
+          // Smooth mode: the new report rarely matches where the aircraft was drawn.
+          // Keep the difference and let it fade out, so the symbol glides over.
+          const float b = g_list[i].bearing_deg * 3.14159265f / 180.0f;
+          t.off_east_km = t.tail_east_km - g_list[i].dist_km * sinf(b);
+          t.off_north_km = t.tail_north_km - g_list[i].dist_km * cosf(b);
+          if (t.off_east_km * t.off_east_km + t.off_north_km * t.off_north_km > 9.0f) {
+            t.off_east_km = t.off_north_km = 0;  // more than 3 km: a real jump, show it
+          }
+          t.off_ms = now;
+        }
         break;
       }
     }
@@ -254,7 +266,7 @@ void relinkTrails(uint32_t now) {
 }
 
 /** Show the aircraft at position v from now on and add that point to its trail. */
-void paint(Trail* t, const Aircraft& v) {
+void paint(Trail* t, const Aircraft& v, uint32_t now) {
   t->painted = true;
   t->paint_dist_km = v.dist_km;
   t->paint_bearing_deg = v.bearing_deg;
@@ -269,10 +281,12 @@ void paint(Trail* t, const Aircraft& v) {
   if (t->count == cfg::kTrailPoints) {
     memmove(t->east_km, t->east_km + 1, sizeof(float) * (cfg::kTrailPoints - 1));
     memmove(t->north_km, t->north_km + 1, sizeof(float) * (cfg::kTrailPoints - 1));
+    memmove(t->t_ms, t->t_ms + 1, sizeof(uint32_t) * (cfg::kTrailPoints - 1));
     t->count--;
   }
   t->east_km[t->count] = east;
   t->north_km[t->count] = north;
+  t->t_ms[t->count] = now;
   t->count++;
 }
 
@@ -690,18 +704,27 @@ void render(uint32_t now) {
     Aircraft& v = g_view[i];
     Trail* t = trailOf(i, now);
     if (t == nullptr) continue;
+    if (smooth) {
+      // Glide: blend out the correction from the last report (1.5 s).
+      const float b = v.bearing_deg * 3.14159265f / 180.0f;
+      float east = v.dist_km * sinf(b), north = v.dist_km * cosf(b);
+      const float k = 1.0f - static_cast<float>(now - t->off_ms) / 1500.0f;
+      if (t->live_tail && k > 0) {
+        const float w = k * k * (3.0f - 2.0f * k);
+        east += t->off_east_km * w;
+        north += t->off_north_km * w;
+        v.dist_km = sqrtf(east * east + north * north);
+        v.bearing_deg = fmodf(atan2f(east, north) * 180.0f / 3.14159265f + 360.0f, 360.0f);
+      }
+      t->live_tail = true;
+      t->tail_east_km = east;
+      t->tail_north_km = north;
+    }
     // Behind the sweep line by less than it moved since the last frame = just passed.
     // Trail points are taken there in both modes, so they stay evenly spaced.
     const float behind = fmodf(sweep - v.bearing_deg + 360.0f, 360.0f);
-    if (behind <= swept || (smooth && !t->painted)) paint(t, v);
-    if (smooth) {
-      // Glide: draw at the current position, trail drawn on up to it.
-      const float b = v.bearing_deg * 3.14159265f / 180.0f;
-      t->live_tail = true;
-      t->tail_east_km = v.dist_km * sinf(b);
-      t->tail_north_km = v.dist_km * cosf(b);
-      continue;
-    }
+    if (behind <= swept || (smooth && !t->painted)) paint(t, v, now);
+    if (smooth) continue;  // drawn at its current position, trail drawn on up to it
     t->live_tail = false;
     if (!t->painted) {  // new aircraft: appears when the sweep first reaches it
       v.hidden = true;
@@ -722,6 +745,7 @@ void render(uint32_t now) {
   f.units = s.units;
   f.range_km = currentRangeKm();
   f.sweep_deg = sweep;
+  f.now_ms = now;
   f.auto_cycle = s.auto_cycle;
   f.wifi_ok = WiFi.status() == WL_CONNECTED;
   f.has_data = st.last_ok_ms != 0;

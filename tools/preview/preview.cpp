@@ -50,6 +50,8 @@ void writePpm(Arduino_Canvas* c, const char* path) {
   printf("wrote %s\n", path);
 }
 
+constexpr uint32_t kNowMs = 100000;
+
 /** Trail behind an aircraft along its reverse track. */
 Trail trailFor(const Aircraft& a, float step_km) {
   Trail t;
@@ -62,6 +64,7 @@ Trail trailFor(const Aircraft& a, float step_km) {
     const float back = (t.count - 1 - k) * step_km;
     t.east_km[k] = e - sinf(tr) * back;
     t.north_km[k] = n - cosf(tr) * back;
+    t.t_ms[k] = kNowMs - (t.count - 1 - k) * cfg::kSweepPeriodMs;
   }
   return t;
 }
@@ -101,6 +104,7 @@ int main(int argc, char** argv) {
   f.count = static_cast<int>(list.size());
   f.selected = 0;
   f.route = &route;
+  f.now_ms = kNowMs;
   f.trails = trails.data();
   f.trail_count = static_cast<int>(trails.size());
   f.units = Units::Metric;

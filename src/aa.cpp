@@ -112,6 +112,30 @@ void line(float x0, float y0, float x1, float y1, float width, uint16_t color, u
   }
 }
 
+void lineGradient(float x0, float y0, float x1, float y1, float w0, float w1, uint8_t a0,
+                  uint8_t a1, uint16_t color, bool cap0, bool cap1) {
+  const float h = fmaxf(w0, w1) * 0.5f;
+  const float vx = x1 - x0, vy = y1 - y0;
+  const float len2 = vx * vx + vy * vy;
+  const int bx0 = static_cast<int>(floorf(fminf(x0, x1) - h - 1));
+  const int bx1 = static_cast<int>(ceilf(fmaxf(x0, x1) + h + 1));
+  const int by0 = static_cast<int>(floorf(fminf(y0, y1) - h - 1));
+  const int by1 = static_cast<int>(ceilf(fmaxf(y0, y1) + h + 1));
+  for (int y = by0 < g_cy0 ? g_cy0 : by0; y <= by1 && y < g_cy1; ++y) {
+    for (int x = bx0 < g_cx0 ? g_cx0 : bx0; x <= bx1 && x < g_cx1; ++x) {
+      const float wx = x - x0, wy = y - y0;
+      const float t = len2 > 0 ? (wx * vx + wy * vy) / len2 : 0;
+      if ((!cap0 && t < 0) || (!cap1 && t >= 1)) continue;  // belongs to the neighbour
+      const float tc = clamp01(t);
+      const float dx = wx - tc * vx, dy = wy - tc * vy;
+      const float d = sqrtf(dx * dx + dy * dy);
+      const float hw = (w0 + (w1 - w0) * tc) * 0.5f;
+      const float a = a0 + (a1 - a0) * tc;
+      put(x, y, color, clamp01(hw + 0.5f - d), static_cast<uint8_t>(a + 0.5f));
+    }
+  }
+}
+
 void ring(float cx, float cy, float r, float width, uint16_t color, uint8_t alpha) {
   const float h = width * 0.5f;
   const float ro = r + h + 1.0f, ri = r - h - 1.0f;

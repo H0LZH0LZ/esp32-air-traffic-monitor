@@ -67,8 +67,13 @@ struct Trail {
   char hex[7] = "";
   float east_km[cfg::kTrailPoints];
   float north_km[cfg::kTrailPoints];
+  uint32_t t_ms[cfg::kTrailPoints];  // when each point was taken (for the fading)
   uint8_t count = 0;  // valid points, oldest first
   uint32_t seen_ms = 0;
+  // Smooth mode: correction after new data, faded out so the aircraft glides instead of jumping.
+  float off_east_km = 0;
+  float off_north_km = 0;
+  uint32_t off_ms = 0;
   // Smooth mode: the trail is drawn on to the aircraft's current position.
   bool live_tail = false;
   float tail_east_km = 0;

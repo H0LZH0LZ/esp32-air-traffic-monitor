@@ -48,6 +48,13 @@ void dot(float x, float y, uint16_t color, uint8_t alpha = 255);
 /** Line with round caps; width in pixels. */
 void line(float x0, float y0, float x1, float y1, float width, uint16_t color,
           uint8_t alpha = 255);
+/**
+ * Line whose width and opacity change linearly from (w0, a0) at the start to
+ * (w1, a1) at the end. Without cap0 / cap1 that end is cut off square, so
+ * consecutive segments of a polyline do not blend twice where they meet.
+ */
+void lineGradient(float x0, float y0, float x1, float y1, float w0, float w1, uint8_t a0,
+                  uint8_t a1, uint16_t color, bool cap0, bool cap1);
 /** Circle outline of radius r. */
 void ring(float cx, float cy, float r, float width, uint16_t color, uint8_t alpha = 255);
 /** Filled circle. */

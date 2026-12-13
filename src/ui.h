@@ -30,6 +30,7 @@ struct Frame {
   Units units = Units::Metric;
   float range_km = 20;
   float sweep_deg = 0;   // 0 = north, clockwise
+  uint32_t now_ms = 0;   // clock of Trail::t_ms
   bool auto_cycle = false;
 
   bool wifi_ok = false;
