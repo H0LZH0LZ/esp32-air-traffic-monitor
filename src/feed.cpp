@@ -10,7 +10,13 @@
 #include <freertos/semphr.h>
 #include <freertos/task.h>
 
+#include <LittleFS.h>
+#include <Preferences.h>
+#include <time.h>
+
 #include <algorithm>
+
+#include "lookup.h"
 
 // Root certificates for the Flightradar24 API (tools/certs). Without them the
 // token would be sent without checking the server certificate.
@@ -28,6 +34,11 @@ namespace {
 constexpr char kAdsbBase[] = "https://opendata.adsb.fi/api/v3/lat/";
 constexpr char kLolBase[] = "https://api.adsb.lol/v2/point/";
 constexpr char kAplBase[] = "https://api.airplanes.live/v2/point/";
+constexpr char kAirLabsFlight[] = "https://airlabs.co/api/v9/flight?flight_icao=";
+constexpr char kAirLabsRoutes[] = "https://airlabs.co/api/v9/routes?limit=1&flight_icao=";
+constexpr char kFaSearch[] = "https://aeroapi.flightaware.com/aeroapi/flights/search?max_pages=1&query=-idents%20";
+constexpr char kFaFlights[] = "https://aeroapi.flightaware.com/aeroapi/flights/";
+constexpr char kFr24Summary[] = "https://fr24api.flightradar24.com/api/flight-summary/light?limit=5&sort=desc&callsigns=";
 constexpr char kOpenSkyTokenUrl[] =
     "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token";
 constexpr char kOpenSkyBase[] = "https://opensky-network.org/api/states/all?";
@@ -135,9 +146,10 @@ constexpr Source kOrder[] = {Source::Fr24,   Source::AirplanesLive, Source::Open
 struct Keys {
   String fr24, apl, osky_id, osky_secret;
   uint32_t poll_ms;
+  bool fr24_positions = false;
   bool has(Source s) const {
     switch (s) {
-      case Source::Fr24: return fr24.length() > 0;
+      case Source::Fr24: return fr24.length() > 0 && fr24_positions;
       case Source::AirplanesLive: return apl.length() > 0;
       case Source::OpenSkyAcct: return osky_id.length() > 0 && osky_secret.length() > 0;
       default: return true;
@@ -157,7 +169,16 @@ struct RouteSlot {
   RouteInfo info;
   uint32_t retry_after_ms = 0;
   uint32_t used_ms = 0;
+  bool by_hand = false;     // paid route services allowed for this lookup
+  bool paid_tried = false;  // paid services were already asked
 };
+
+// Route services (guarded by s_mutex)
+String s_airlabs_key, s_fa_key;
+bool s_fr24_positions = false;
+uint16_t s_lim[3] = {0, 0, 0};  // AirLabs, FlightAware, FR24 per month
+uint16_t s_used[3] = {0, 0, 0};
+uint32_t s_used_month = 0;      // yyyymm the counters belong to (0 = clock not set)
 RouteSlot s_routes[cfg::kRouteCacheSize];
 
 class Lock {
@@ -232,9 +253,9 @@ struct Header {
  * checked against the built-in root certificates.
  */
 bool httpGet(const String& url, PsramSink* sink, int* code_out, const Header& h1 = Header(),
-             const Header& h2 = Header()) {
+             const Header& h2 = Header(), bool verify = false) {
   WiFiClientSecure client;
-  secure(client, h1.name != nullptr);
+  secure(client, verify || h1.name != nullptr);
   HTTPClient http;
   http.setTimeout(cfg::kHttpTimeoutMs);
   http.setConnectTimeout(cfg::kHttpTimeoutMs);
@@ -665,18 +686,319 @@ void copyAirport(JsonObjectConst ap, char* code, size_t code_len, char* city, si
   copyStr(city, city_len, ap["municipality"].as<const char*>());
 }
 
-void lookupRoute(const char* callsign) {
+// ---------------------------------------------------------------------------
+// Route services with a key (AirLabs, FlightAware, FR24), monthly counters,
+// flash cache. Order as in FlightScnr: AirLabs -> FlightAware -> FR24 ->
+// adsbdb -> airline from the callsign prefix (built-in table).
+
+enum RouteSvc { kSvcAirLabs = 0, kSvcFa = 1, kSvcFr24 = 2 };
+const char* const kSvcName[] = {"AirLabs", "FlightAware", "FR24"};
+
+uint32_t currentMonth() {
+  const time_t now = time(nullptr);
+  if (now < 1600000000) return 0;
+  struct tm t;
+  gmtime_r(&now, &t);
+  return (t.tm_year + 1900) * 100 + t.tm_mon + 1;
+}
+
+void loadUsage() {
+  Preferences p;
+  if (!p.begin("atmusage", true)) return;
+  s_used_month = p.getUInt("month", 0);
+  s_used[0] = p.getUShort("al", 0);
+  s_used[1] = p.getUShort("fa", 0);
+  s_used[2] = p.getUShort("fr", 0);
+  p.end();
+}
+
+/** Counts one request of svc; false when this month's limit is reached. */
+bool takeQuota(RouteSvc svc) {
+  uint16_t used;
+  {
+    Lock l;
+    const uint32_t m = currentMonth();
+    if (m != 0 && m != s_used_month) {  // new month: counters start again
+      s_used_month = m;
+      s_used[0] = s_used[1] = s_used[2] = 0;
+    }
+    if (s_lim[svc] != 0 && s_used[svc] >= s_lim[svc]) return false;
+    used = ++s_used[svc];
+  }
+  Preferences p;
+  if (p.begin("atmusage", false)) {
+    p.putUInt("month", s_used_month);
+    p.putUShort(svc == kSvcAirLabs ? "al" : svc == kSvcFa ? "fa" : "fr", used);
+    p.end();
+  }
+  return true;
+}
+
+/** Fills code (IATA if known) and city of an airport from an ICAO or IATA code. */
+void setAirport(const char* raw, const char* city_hint, char* code, size_t code_len, char* city,
+                size_t city_len) {
+  char raw_copy[8], hint_copy[24];  // raw / city_hint may be code / city themselves
+  copyStr(raw_copy, sizeof(raw_copy), raw);
+  copyStr(hint_copy, sizeof(hint_copy), city_hint);
+  copyStr(code, code_len, raw_copy);
+  copyStr(city, city_len, hint_copy);
+  char iata[4], tcity[24];
+  if (code[0] && lookup::airport(code, iata, sizeof(iata), tcity, sizeof(tcity))) {
+    copyStr(code, code_len, iata);
+    if (city[0] == '\0') copyStr(city, city_len, tcity);
+  }
+}
+
+void setAirlineIcao(RouteInfo* info, const char* icao) {
+  if (info->airline[0] != '\0') return;
+  const char* name = lookup::airlineByIcao(icao);
+  if (name != nullptr) copyStr(info->airline, sizeof(info->airline), name);
+}
+
+bool complete(const RouteInfo& r) { return r.origin_code[0] && r.dest_code[0]; }
+
+/** AirLabs: /flight (live), then /routes (schedule). Returns true when a route was found. */
+bool routeAirLabs(const char* cs, const String& key, RouteInfo* info) {
+  for (const char* base : {kAirLabsFlight, kAirLabsRoutes}) {
+    if (!takeQuota(kSvcAirLabs)) return false;
+    PsramSink body;
+    int code = 0;
+    if (!httpGet(String(base) + cs + "&api_key=" + key, &body, &code, Header(), Header(), true)) {
+      Serial.printf("[route] AirLabs HTTP %d\n", code);
+      continue;
+    }
+    JsonDocument doc(&s_json_alloc);
+    if (deserializeJson(doc, body.data(), body.length())) continue;
+    JsonObjectConst r = doc["response"].is<JsonArrayConst>() ? doc["response"][0].as<JsonObjectConst>()
+                                                              : doc["response"].as<JsonObjectConst>();
+    if (r.isNull()) continue;
+    const char* dep = r["dep_iata"] | r["dep_icao"].as<const char*>();
+    const char* arr = r["arr_iata"] | r["arr_icao"].as<const char*>();
+    setAirport(dep, r["dep_city"].as<const char*>(), info->origin_code, sizeof(info->origin_code),
+               info->origin_city, sizeof(info->origin_city));
+    setAirport(arr, r["arr_city"].as<const char*>(), info->dest_code, sizeof(info->dest_code),
+               info->dest_city, sizeof(info->dest_city));
+    setAirlineIcao(info, r["airline_icao"].as<const char*>());
+    if (complete(*info)) return true;
+  }
+  return false;
+}
+
+/** FlightAware AeroAPI: search airborne flights by designator, else /flights/{ident}. */
+bool routeFlightAware(const char* cs, const String& key, RouteInfo* info) {
+  Header h;
+  h.name = "x-apikey";
+  h.value = key;
+  const String urls[] = {String(kFaSearch) + cs,
+                         String(kFaFlights) + cs + "?ident_type=designator&max_pages=1"};
+  for (const String& url : urls) {
+    if (!takeQuota(kSvcFa)) return false;
+    PsramSink body;
+    int code = 0;
+    if (!httpGet(url, &body, &code, h)) {
+      Serial.printf("[route] FlightAware HTTP %d\n", code);
+      continue;
+    }
+    JsonDocument filter;
+    JsonObject f = filter["flights"].add<JsonObject>();
+    f["status"] = true;
+    f["operator"] = true;
+    for (const char* side : {"origin", "destination"}) {
+      f[side]["code_iata"] = true;
+      f[side]["code_icao"] = true;
+      f[side]["city"] = true;
+    }
+    JsonDocument doc(&s_json_alloc);
+    if (deserializeJson(doc, body.data(), body.length(), DeserializationOption::Filter(filter))) {
+      continue;
+    }
+    JsonObjectConst pick;
+    for (int pass = 0; pass < 2 && pick.isNull(); ++pass) {  // prefer flights en route
+      for (JsonObjectConst fl : doc["flights"].as<JsonArrayConst>()) {
+        const char* st = fl["status"] | "";
+        const bool codes = !fl["origin"].isNull() && !fl["destination"].isNull();
+        if (codes && (pass == 1 || strncasecmp(st, "En Route", 8) == 0)) {
+          pick = fl;
+          break;
+        }
+      }
+    }
+    if (pick.isNull()) continue;
+    for (int side = 0; side < 2; ++side) {
+      JsonObjectConst ap = pick[side == 0 ? "origin" : "destination"];
+      const char* c = ap["code_iata"] | ap["code_icao"].as<const char*>();
+      if (side == 0) {
+        setAirport(c, ap["city"], info->origin_code, sizeof(info->origin_code), info->origin_city,
+                   sizeof(info->origin_city));
+      } else {
+        setAirport(c, ap["city"], info->dest_code, sizeof(info->dest_code), info->dest_city,
+                   sizeof(info->dest_city));
+      }
+    }
+    setAirlineIcao(info, pick["operator"].as<const char*>());
+    if (complete(*info)) return true;
+  }
+  return false;
+}
+
+/** Flightradar24 flight summary (light) of the last 12 hours. */
+bool routeFr24(const char* cs, const String& token, RouteInfo* info) {
+  const time_t now = time(nullptr);
+  if (now < 1600000000) return false;  // needs the clock (NTP)
+  if (!takeQuota(kSvcFr24)) return false;
+  char from[24], to[24];
+  struct tm t;
+  time_t a = now - 12 * 3600, b = now + 2 * 3600;
+  gmtime_r(&a, &t);
+  strftime(from, sizeof(from), "%Y-%m-%dT%H:%M:%S", &t);
+  gmtime_r(&b, &t);
+  strftime(to, sizeof(to), "%Y-%m-%dT%H:%M:%S", &t);
+  Header ver, auth;
+  ver.name = "Accept-Version";
+  ver.value = "v1";
+  auth.name = "Authorization";
+  auth.value = "Bearer " + token;
+  PsramSink body;
+  int code = 0;
+  if (!httpGet(String(kFr24Summary) + cs + "&flight_datetime_from=" + from +
+                   "&flight_datetime_to=" + to,
+               &body, &code, auth, ver)) {
+    Serial.printf("[route] FR24 HTTP %d\n", code);
+    return false;
+  }
+  JsonDocument doc(&s_json_alloc);
+  if (deserializeJson(doc, body.data(), body.length())) return false;
+  JsonObjectConst f = doc["data"][0];
+  for (JsonObjectConst c : doc["data"].as<JsonArrayConst>()) {
+    if (c["flight_ended"].is<bool>() && !c["flight_ended"].as<bool>()) {
+      f = c;
+      break;
+    }
+  }
+  if (f.isNull()) return false;
+  const char* dest = f["dest_icao_actual"] | "";
+  if (dest[0] == '\0') dest = f["dest_icao"] | "";
+  setAirport(f["orig_icao"], nullptr, info->origin_code, sizeof(info->origin_code),
+             info->origin_city, sizeof(info->origin_city));
+  setAirport(dest, nullptr, info->dest_code, sizeof(info->dest_code), info->dest_city,
+             sizeof(info->dest_city));
+  const char* al = f["painted_as"] | "";
+  setAirlineIcao(info, al[0] ? al : f["operating_as"] | "");
+  return complete(*info);
+}
+
+// --- flash cache: one line per route, "CS|ORIG|DEST|OCITY|DCITY|AIRLINE|epoch"
+
+struct CachedRoute {
+  RouteInfo info;
+  uint32_t t;
+};
+CachedRoute* s_cache = nullptr;  // PSRAM
+int s_cache_n = 0;
+bool s_fs_ok = false;
+constexpr char kCacheFile[] = "/routes.txt";
+
+void cacheLine(File& f, const CachedRoute& c) {
+  f.printf("%s|%s|%s|%s|%s|%s|%lu\n", c.info.callsign, c.info.origin_code, c.info.dest_code,
+           c.info.origin_city, c.info.dest_city, c.info.airline, static_cast<unsigned long>(c.t));
+}
+
+void cacheLoad() {
+  s_cache = static_cast<CachedRoute*>(psramAlloc(sizeof(CachedRoute) * cfg::kRouteFlashCacheSize));
+  s_fs_ok = LittleFS.begin(true);  // formats the partition on first use
+  if (!s_fs_ok || s_cache == nullptr) {
+    Serial.println("[route] flash cache not available");
+    return;
+  }
+  File f = LittleFS.open(kCacheFile, "r");
+  if (!f) return;
+  while (f.available() && s_cache_n < cfg::kRouteFlashCacheSize) {
+    String line = f.readStringUntil('\n');
+    char* parts[7];
+    char buf[200];
+    copyStr(buf, sizeof(buf), line.c_str());
+    int n = 0;
+    char* p = buf;
+    parts[n++] = p;
+    while (*p && n < 7) {
+      if (*p == '|') {
+        *p = '\0';
+        parts[n++] = p + 1;
+      }
+      ++p;
+    }
+    if (n < 7) continue;
+    CachedRoute& c = s_cache[s_cache_n];
+    c.info = RouteInfo{};
+    c.info.state = RouteInfo::State::Found;
+    copyStr(c.info.callsign, sizeof(c.info.callsign), parts[0]);
+    copyStr(c.info.origin_code, sizeof(c.info.origin_code), parts[1]);
+    copyStr(c.info.dest_code, sizeof(c.info.dest_code), parts[2]);
+    copyStr(c.info.origin_city, sizeof(c.info.origin_city), parts[3]);
+    copyStr(c.info.dest_city, sizeof(c.info.dest_city), parts[4]);
+    copyStr(c.info.airline, sizeof(c.info.airline), parts[5]);
+    c.t = strtoul(parts[6], nullptr, 10);
+    if (c.info.callsign[0] && complete(c.info)) ++s_cache_n;
+  }
+  f.close();
+  Serial.printf("[route] %d routes in the flash cache\n", s_cache_n);
+}
+
+bool cacheFind(const char* cs, RouteInfo* out) {
+  const time_t now = time(nullptr);
+  for (int i = s_cache_n - 1; i >= 0; --i) {  // newest last
+    const CachedRoute& c = s_cache[i];
+    if (strcmp(c.info.callsign, cs) != 0) continue;
+    if (now > 1600000000 && c.t != 0 && static_cast<uint32_t>(now) - c.t > cfg::kRouteFlashMaxAgeS) {
+      return false;  // old: look it up again
+    }
+    *out = c.info;
+    return true;
+  }
+  return false;
+}
+
+void cacheStore(const RouteInfo& info) {
+  if (!s_fs_ok || s_cache == nullptr || !complete(info)) return;
+  const time_t now = time(nullptr);
+  CachedRoute c{info, now > 1600000000 ? static_cast<uint32_t>(now) : 0};
+  // drop an older entry of the same callsign
+  for (int i = 0; i < s_cache_n; ++i) {
+    if (strcmp(s_cache[i].info.callsign, info.callsign) == 0) {
+      memmove(&s_cache[i], &s_cache[i + 1], sizeof(CachedRoute) * (s_cache_n - i - 1));
+      --s_cache_n;
+      break;
+    }
+  }
+  bool rewrite = false;
+  if (s_cache_n >= cfg::kRouteFlashCacheSize) {  // full: forget the oldest fifth
+    const int drop = cfg::kRouteFlashCacheSize / 5;
+    memmove(s_cache, s_cache + drop, sizeof(CachedRoute) * (s_cache_n - drop));
+    s_cache_n -= drop;
+    rewrite = true;
+  }
+  s_cache[s_cache_n++] = c;
+  if (rewrite || s_cache_n == 1) {
+    File f = LittleFS.open(kCacheFile, "w");
+    if (!f) return;
+    for (int i = 0; i < s_cache_n; ++i) cacheLine(f, s_cache[i]);
+    f.close();
+  } else {
+    File f = LittleFS.open(kCacheFile, "a");
+    if (!f) return;
+    cacheLine(f, c);
+    f.close();
+  }
+}
+
+/** adsbdb.com (free). Returns the HTTP code; fills info when a route or airline is known. */
+int routeAdsbDb(const char* callsign, RouteInfo* info) {
   String url = kAdsbDbBase;
   url += callsign;
 
   PsramSink body;
   int code = 0;
   const bool ok = httpGet(url, &body, &code);
-
-  RouteInfo info;
-  copyStr(info.callsign, sizeof(info.callsign), callsign);
-  bool retry = false;
-
   if (ok) {
     JsonDocument filter;
     JsonObject fr = filter["response"]["flightroute"].to<JsonObject>();
@@ -690,37 +1012,83 @@ void lookupRoute(const char* callsign) {
     if (!deserializeJson(doc, body.data(), body.length(), DeserializationOption::Filter(filter))) {
       JsonObjectConst route = doc["response"]["flightroute"].as<JsonObjectConst>();
       if (!route.isNull()) {
-        copyStr(info.airline, sizeof(info.airline), route["airline"]["name"].as<const char*>());
-        copyAirport(route["origin"].as<JsonObjectConst>(), info.origin_code,
-                    sizeof(info.origin_code), info.origin_city, sizeof(info.origin_city));
-        copyAirport(route["destination"].as<JsonObjectConst>(), info.dest_code,
-                    sizeof(info.dest_code), info.dest_city, sizeof(info.dest_city));
+        if (info->airline[0] == '\0') {
+          copyStr(info->airline, sizeof(info->airline), route["airline"]["name"].as<const char*>());
+        }
+        if (!complete(*info)) {
+          copyAirport(route["origin"].as<JsonObjectConst>(), info->origin_code,
+                      sizeof(info->origin_code), info->origin_city, sizeof(info->origin_city));
+          copyAirport(route["destination"].as<JsonObjectConst>(), info->dest_code,
+                      sizeof(info->dest_code), info->dest_city, sizeof(info->dest_city));
+        }
       }
     }
-    info.state = (info.origin_code[0] || info.airline[0]) ? RouteInfo::State::Found
-                                                         : RouteInfo::State::NotFound;
-  } else if (code == 404) {
-    info.state = RouteInfo::State::NotFound;  // adsbdb: "unknown callsign"
-  } else {
-    retry = true;  // network / server problem: try again later
-    info.state = RouteInfo::State::NotFound;
   }
+  return code;
+}
+
+void lookupRoute(const char* callsign, bool by_hand) {
+  RouteInfo info;
+  copyStr(info.callsign, sizeof(info.callsign), callsign);
+  bool retry = false;
+  int code = 200;
+  const char* src = "cache";
+
+  if (!cacheFind(callsign, &info)) {
+    info = RouteInfo{};
+    copyStr(info.callsign, sizeof(info.callsign), callsign);
+    src = nullptr;
+    if (by_hand) {
+      String al, fa, fr;
+      {
+        Lock l;
+        al = s_airlabs_key;
+        fa = s_fa_key;
+        fr = s_fr24_token;
+      }
+      if (al.length() && routeAirLabs(callsign, al, &info)) src = kSvcName[kSvcAirLabs];
+      if (!src && fa.length() && routeFlightAware(callsign, fa, &info)) src = kSvcName[kSvcFa];
+      if (!src && fr.length() && routeFr24(callsign, fr, &info)) src = kSvcName[kSvcFr24];
+    }
+    if (src == nullptr) {
+      code = routeAdsbDb(callsign, &info);
+      if (code == 200 || code == 404) {
+        src = "adsbdb";
+      } else {
+        retry = true;  // network / server problem: try again later
+      }
+    }
+    // Built-in tables: cities and IATA codes, airline from the callsign prefix.
+    setAirport(info.origin_code, info.origin_city, info.origin_code, sizeof(info.origin_code),
+               info.origin_city, sizeof(info.origin_city));
+    setAirport(info.dest_code, info.dest_city, info.dest_code, sizeof(info.dest_code),
+               info.dest_city, sizeof(info.dest_city));
+    if (info.airline[0] == '\0') {
+      const char* name = lookup::airlineForCallsign(callsign);
+      if (name != nullptr) copyStr(info.airline, sizeof(info.airline), name);
+    }
+    if (complete(info)) cacheStore(info);
+  }
+  info.state = (complete(info) || info.airline[0]) ? RouteInfo::State::Found
+                                                    : RouteInfo::State::NotFound;
 
   Lock l;
   RouteSlot* slot = findRouteLocked(callsign);
   if (slot == nullptr) return;  // evicted meanwhile
   slot->info = info;
+  slot->paid_tried = slot->paid_tried || by_hand;
   slot->retry_after_ms = retry ? millis() + kRouteRetryMs : 0;
-  Serial.printf("[route] %s -> %s %s-%s (HTTP %d)\n", callsign,
-                info.state == RouteInfo::State::Found ? "found" : "none", info.origin_code,
-                info.dest_code, code);
+  Serial.printf("[route] %s -> %s %s-%s (%s, HTTP %d)\n", callsign,
+                complete(info) ? "found" : "none", info.origin_code, info.dest_code,
+                src ? src : "-", code);
 }
 
-bool nextPendingRoute(char* out, size_t out_len) {
+bool nextPendingRoute(char* out, size_t out_len, bool* by_hand) {
   Lock l;
   for (auto& slot : s_routes) {
     if (slot.info.state == RouteInfo::State::Pending) {
       copyStr(out, out_len, slot.info.callsign);
+      *by_hand = slot.by_hand;
       return true;
     }
   }
@@ -817,12 +1185,14 @@ void workerTask(void*) {
       keys.osky_id = s_osky_id;
       keys.osky_secret = s_osky_secret;
       keys.poll_ms = s_key_poll_ms;
+      keys.fr24_positions = s_fr24_positions;
     }
     pollSources(keys);
 
     char cs[9];
-    if (nextPendingRoute(cs, sizeof(cs))) {
-      lookupRoute(cs);
+    bool by_hand = false;
+    if (nextPendingRoute(cs, sizeof(cs), &by_hand)) {
+      lookupRoute(cs, by_hand);
     }
     vTaskDelay(pdMS_TO_TICKS(50));
   }
@@ -833,6 +1203,8 @@ void workerTask(void*) {
 void begin() {
   s_mutex = xSemaphoreCreateMutex();
   s_list = static_cast<Aircraft*>(psramAlloc(sizeof(Aircraft) * cfg::kMaxAircraft));
+  loadUsage();
+  cacheLoad();
   xTaskCreatePinnedToCore(workerTask, "feed", 12288, nullptr, 1, nullptr, 0);
 }
 
@@ -855,6 +1227,13 @@ void setCredentials(const Credentials& c) {
   }
   s_key_poll_ms = c.poll_ms;
   s_status.key_error = 0;
+  if (s_fr24_positions != c.fr24_positions) s_src[static_cast<int>(Source::Fr24)] = SourceState{};
+  s_fr24_positions = c.fr24_positions;
+  take(s_airlabs_key, c.airlabs_key);
+  take(s_fa_key, c.fa_key);
+  s_lim[kSvcAirLabs] = c.lim_airlabs;
+  s_lim[kSvcFa] = c.lim_fa;
+  s_lim[kSvcFr24] = c.lim_fr24;
 }
 
 const char* sourceName(Source s) {
@@ -901,13 +1280,35 @@ Status status() {
   return s_status;
 }
 
-void requestRoute(const char* callsign) {
+void routeUsage(uint16_t* airlabs, uint16_t* fa, uint16_t* fr24) {
+  if (s_mutex == nullptr) loadUsage();  // portal is filled before begin()
+  struct MaybeLock {
+    bool on = s_mutex != nullptr;
+    MaybeLock() { if (on) xSemaphoreTake(s_mutex, portMAX_DELAY); }
+    ~MaybeLock() { if (on) xSemaphoreGive(s_mutex); }
+  } l;
+  const uint32_t m = currentMonth();
+  const bool same = m == 0 || m == s_used_month;
+  *airlabs = same ? s_used[0] : 0;
+  *fa = same ? s_used[1] : 0;
+  *fr24 = same ? s_used[2] : 0;
+}
+
+void requestRoute(const char* callsign, bool by_hand) {
   if (callsign == nullptr || callsign[0] == '\0') return;
   Lock l;
   const uint32_t now = millis();
   RouteSlot* slot = findRouteLocked(callsign);
   if (slot != nullptr) {
     slot->used_ms = now;
+    // Chosen by hand now, but so far only the free sources were asked and
+    // they had no route: ask the route services once.
+    if (by_hand && !slot->paid_tried && slot->info.state != RouteInfo::State::Pending &&
+        !(slot->info.origin_code[0] && slot->info.dest_code[0])) {
+      slot->by_hand = true;
+      slot->info.state = RouteInfo::State::Pending;
+      return;
+    }
     if (slot->retry_after_ms != 0 && static_cast<int32_t>(now - slot->retry_after_ms) >= 0) {
       slot->retry_after_ms = 0;
       slot->info.state = RouteInfo::State::Pending;
@@ -927,6 +1328,7 @@ void requestRoute(const char* callsign) {
   copyStr(victim->info.callsign, sizeof(victim->info.callsign), callsign);
   victim->info.state = RouteInfo::State::Pending;
   victim->used_ms = now;
+  victim->by_hand = by_hand;
 }
 
 RouteInfo route(const char* callsign) {

@@ -24,6 +24,8 @@
 #include <esp_heap_caps.h>
 
 #include <algorithm>
+
+#include "lookup.h"
 #include <cmath>
 #include <ctime>
 
@@ -167,6 +169,12 @@ void pushQuery() {
   c.osky_id = s.osky_id;
   c.osky_secret = s.osky_secret;
   c.poll_ms = s.fr24_poll_s * 1000UL;
+  c.fr24_positions = s.fr24_positions;
+  c.airlabs_key = s.airlabs_key;
+  c.fa_key = s.fa_key;
+  c.lim_airlabs = s.lim_airlabs;
+  c.lim_fa = s.lim_fa;
+  c.lim_fr24 = s.lim_fr24;
   feed::setCredentials(c);
 }
 
@@ -312,9 +320,11 @@ const String kPortalApLine = String("*") + cfg::kPortalApName;
 // live in buffers that are rewritten when the language changes.
 char g_lat_buf[16], g_lon_buf[16], g_bright_buf[6], g_floor_buf[8], g_fr24poll_buf[6];
 char g_lbl_lat[40], g_lbl_lon[40], g_lbl_bright[48], g_lbl_floor[80], g_lbl_fr24poll[120];
-char g_html_hdr[200], g_html_keys[700];
+char g_lim_buf[3][6], g_lbl_lim[3][140];
+char g_html_hdr[200], g_html_keys[700], g_html_routes[900];
 WiFiManagerParameter g_hdr(g_html_hdr);
 WiFiManagerParameter g_keys_hdr(g_html_keys);
+WiFiManagerParameter g_routes_hdr(g_html_routes);
 
 /**
  * Password field for access data. The stored value is never sent back to the
@@ -350,7 +360,8 @@ struct Secret {
     }
   }
 };
-Secret g_fr24, g_apl, g_osky_id, g_osky_sec;
+Secret g_fr24, g_apl, g_osky_id, g_osky_sec, g_airlabs, g_fa;
+WiFiManagerParameter* g_p_lim[3] = {nullptr, nullptr, nullptr};  // AirLabs, FlightAware, FR24
 WiFiManagerParameter* g_p_lat = nullptr;
 WiFiManagerParameter* g_p_lon = nullptr;
 WiFiManagerParameter* g_p_bright = nullptr;
@@ -392,7 +403,7 @@ struct Choice {
   }
   int get() const { return atoi(hidden->getValue()); }
 };
-Choice g_lang, g_units, g_flip, g_cycle, g_theme, g_motion;
+Choice g_lang, g_units, g_flip, g_cycle, g_theme, g_motion, g_fr24pos;
 
 /** Fill all portal texts and values in the current language. */
 void fillPortal() {
@@ -408,14 +419,25 @@ void fillPortal() {
                   "Position in decimal degrees, e.g. 50.0379 / 8.5622"));
   snprintf(g_html_keys, sizeof(g_html_keys), "<h3>%s</h3><p>%s</p>",
            ui::tr("Dienste mit Zugang (optional)", "Services with access (optional)"),
-           ui::tr("Ohne Eintrag kommen die Daten kostenlos von adsb.fi, adsb.lol oder OpenSky. "
-                  "Eingetragene Dienste werden zuerst gefragt, in dieser Reihenfolge: "
-                  "Flightradar24, airplanes.live, OpenSky-Konto. Zugangsdaten bleiben im "
-                  "Ger&auml;t und werden hier nie wieder angezeigt.",
-                  "Without entries the data comes for free from adsb.fi, adsb.lol or OpenSky. "
-                  "Services entered here are asked first, in this order: Flightradar24, "
-                  "airplanes.live, OpenSky account. Access data stays on the device and is "
-                  "never shown here again."));
+           ui::tr("Ohne Eintrag kommen die Positionen kostenlos von adsb.fi, adsb.lol oder "
+                  "OpenSky. Eingetragene Dienste werden zuerst gefragt: Flightradar24 (nur "
+                  "wenn unten eingeschaltet), airplanes.live, OpenSky-Konto. Zugangsdaten "
+                  "bleiben im Ger&auml;t und werden hier nie wieder angezeigt.",
+                  "Without entries the positions come for free from adsb.fi, adsb.lol or "
+                  "OpenSky. Services entered here are asked first: Flightradar24 (only when "
+                  "switched on below), airplanes.live, OpenSky account. Access data stays on "
+                  "the device and is never shown here again."));
+  snprintf(g_html_routes, sizeof(g_html_routes), "<h3>%s</h3><p>%s</p>",
+           ui::tr("Routen (optional)", "Routes (optional)"),
+           ui::tr("Start und Ziel kommen kostenlos von adsbdb. Wenn du ein Flugzeug mit BOOT "
+                  "oder Touch ausw&auml;hlst, fragt das Ger&auml;t vorher die Dienste mit "
+                  "Schl&uuml;ssel, in dieser Reihenfolge: AirLabs, FlightAware, "
+                  "Flightradar24 (Token von oben). Gefundene Routen bleiben im Flash, "
+                  "die Limits begrenzen die Abfragen pro Monat.",
+                  "Origin and destination come for free from adsbdb. When you select an "
+                  "aircraft with BOOT or touch, the device first asks the services with a "
+                  "key, in this order: AirLabs, FlightAware, Flightradar24 (token from "
+                  "above). Routes found stay in flash; the limits cap the requests per month."));
   snprintf(g_lbl_lat, sizeof(g_lbl_lat), "%s", ui::tr("Breitengrad", "Latitude"));
   snprintf(g_lbl_lon, sizeof(g_lbl_lon), "%s", ui::tr("L&auml;ngengrad", "Longitude"));
   snprintf(g_lbl_bright, sizeof(g_lbl_bright), "%s",
@@ -427,6 +449,26 @@ void fillPortal() {
   g_apl.set(ui::tr("airplanes.live: API-Schl&uuml;ssel", "airplanes.live: API key"));
   g_osky_id.set(ui::tr("OpenSky: Client-ID", "OpenSky: client ID"));
   g_osky_sec.set(ui::tr("OpenSky: Client-Secret", "OpenSky: client secret"));
+  g_airlabs.set(ui::tr("AirLabs: API-Schl&uuml;ssel", "AirLabs: API key"));
+  g_fa.set(ui::tr("FlightAware AeroAPI: Schl&uuml;ssel", "FlightAware AeroAPI: key"));
+  g_fr24pos.set(ui::tr("Flightradar24 f&uuml;r Positionen", "Flightradar24 for positions"),
+                s.fr24_positions ? 1 : 0,
+                {ui::tr("Nein: nur f&uuml;r Routen (spart Credits)",
+                        "No: routes only (saves credits)"),
+                 ui::tr("Ja: auch Positionen (viele Credits)", "Yes: positions too (many credits)")});
+  {
+    uint16_t used[3];
+    feed::routeUsage(&used[0], &used[1], &used[2]);
+    const uint16_t lim[3] = {s.lim_airlabs, s.lim_fa, s.lim_fr24};
+    const char* name[3] = {"AirLabs", "FlightAware", "Flightradar24"};
+    for (int i = 0; i < 3; ++i) {
+      snprintf(g_lim_buf[i], sizeof(g_lim_buf[i]), "%u", lim[i]);
+      snprintf(g_lbl_lim[i], sizeof(g_lbl_lim[i]), "%s: %s %u)", name[i],
+               ui::tr("Routen-Abfragen pro Monat (0 = unbegrenzt; diesen Monat",
+                      "route requests per month (0 = no limit; this month"),
+               used[i]);
+    }
+  }
   snprintf(g_lbl_fr24poll, sizeof(g_lbl_fr24poll), "%s",
            ui::tr("Abfrage dieser Dienste alle &hellip; Sekunden (min. 5; OpenSky min. 20)",
                   "Query these services every &hellip; seconds (min. 5; OpenSky min. 20)"));
@@ -455,6 +497,7 @@ void fillPortal() {
     g_p_bright->setValue(g_bright_buf, 4);
     g_p_floor->setValue(g_floor_buf, 6);
     g_p_fr24poll->setValue(g_fr24poll_buf, 5);
+    for (int i = 0; i < 3; ++i) g_p_lim[i]->setValue(g_lim_buf[i], 5);
   }
 }
 
@@ -474,7 +517,12 @@ void saveParams() {
   s.auto_cycle = g_cycle.get() == 1;
   s.brightness = static_cast<uint8_t>(constrain(atoi(g_p_bright->getValue()), 10, 255));
   s.alt_floor_ft = constrain(atol(g_p_floor->getValue()), 0L, 60000L);
-  for (Secret* k : {&g_fr24, &g_apl, &g_osky_id, &g_osky_sec}) k->save();
+  for (Secret* k : {&g_fr24, &g_apl, &g_osky_id, &g_osky_sec, &g_airlabs, &g_fa}) k->save();
+  s.fr24_positions = g_fr24pos.get() == 1;
+  uint16_t* lim[3] = {&s.lim_airlabs, &s.lim_fa, &s.lim_fr24};
+  for (int i = 0; i < 3; ++i) {
+    *lim[i] = static_cast<uint16_t>(constrain(atol(g_p_lim[i]->getValue()), 0L, 60000L));
+  }
   s.fr24_poll_s = static_cast<uint16_t>(
       constrain(atoi(g_p_fr24poll->getValue()), static_cast<int>(cfg::kFr24MinPollS), 3600));
   settings::save();
@@ -496,11 +544,17 @@ void setupWifiManager() {
   g_cycle.create("cycle");
   g_theme.create("theme");
   g_motion.create("motion");
+  g_fr24pos.create("fr24pos");
   Settings& st = settings::get();
   g_fr24.create("fr24key", st.fr24_key, sizeof(st.fr24_key));
   g_apl.create("aplkey", st.apl_key, sizeof(st.apl_key));
   g_osky_id.create("oskyid", st.osky_id, sizeof(st.osky_id));
   g_osky_sec.create("oskysec", st.osky_secret, sizeof(st.osky_secret));
+  g_airlabs.create("alkey", st.airlabs_key, sizeof(st.airlabs_key));
+  g_fa.create("fakey", st.fa_key, sizeof(st.fa_key));
+  g_p_lim[0] = new WiFiManagerParameter("limal", g_lbl_lim[0], g_lim_buf[0], 5);
+  g_p_lim[1] = new WiFiManagerParameter("limfa", g_lbl_lim[1], g_lim_buf[1], 5);
+  g_p_lim[2] = new WiFiManagerParameter("limfr", g_lbl_lim[2], g_lim_buf[2], 5);
   fillPortal();
   g_p_lat = new WiFiManagerParameter("lat", g_lbl_lat, g_lat_buf, 15);
   g_p_lon = new WiFiManagerParameter("lon", g_lbl_lon, g_lon_buf, 15);
@@ -522,8 +576,15 @@ void setupWifiManager() {
   g_wm.addParameter(g_p_bright);
   g_wm.addParameter(g_p_floor);
   g_wm.addParameter(&g_keys_hdr);
-  for (Secret* k : {&g_fr24, &g_apl, &g_osky_id, &g_osky_sec}) g_wm.addParameter(k->param);
+  g_wm.addParameter(g_fr24.param);
+  g_wm.addParameter(g_fr24pos.select);
+  g_wm.addParameter(g_fr24pos.hidden);
+  for (Secret* k : {&g_apl, &g_osky_id, &g_osky_sec}) g_wm.addParameter(k->param);
   g_wm.addParameter(g_p_fr24poll);
+  g_wm.addParameter(&g_routes_hdr);
+  g_wm.addParameter(g_airlabs.param);
+  g_wm.addParameter(g_fa.param);
+  for (WiFiManagerParameter* p : g_p_lim) g_wm.addParameter(p);
 
   std::vector<const char*> menu = {"wifi", "param", "info", "sep", "restart", "exit"};
   g_wm.setMenu(menu);
@@ -687,7 +748,9 @@ void render(uint32_t now) {
   const Aircraft* sel = (g_selected >= 0 && g_selected < g_count) ? &g_list[g_selected] : nullptr;
   if (sel != nullptr && sel->callsign[0] != '\0') {
     if (now - g_last_route_req_ms > 1000) {
-      feed::requestRoute(sel->callsign);
+      // Chosen by hand (BOOT, touch) in the last 20 s: route services may be asked.
+      const bool by_hand = g_last_manual_ms != 0 && now - g_last_manual_ms < 20000;
+      feed::requestRoute(sel->callsign, by_hand);
       g_last_route_req_ms = now;
     }
     route = feed::route(sel->callsign);
@@ -700,16 +763,22 @@ void render(uint32_t now) {
       route.state = RouteInfo::State::Found;
       snprintf(route.callsign, sizeof(route.callsign), "%s", sel->callsign);
     }
-    if (strcmp(route.origin_code, sel->orig) != 0) {
-      snprintf(route.origin_code, sizeof(route.origin_code), "%s", sel->orig);
-      route.origin_city[0] = '\0';
-    }
-    if (strcmp(route.dest_code, sel->dest) != 0) {
-      snprintf(route.dest_code, sizeof(route.dest_code), "%s", sel->dest);
-      route.dest_city[0] = '\0';
+    char code[5], city[24];
+    for (int side = 0; side < 2; ++side) {
+      const char* raw = side == 0 ? sel->orig : sel->dest;
+      char* rc = side == 0 ? route.origin_code : route.dest_code;
+      char* rcity = side == 0 ? route.origin_city : route.dest_city;
+      snprintf(code, sizeof(code), "%s", raw);
+      city[0] = '\0';
+      lookup::airport(raw, code, sizeof(code), city, sizeof(city));  // IATA code and city
+      if (strcmp(rc, code) != 0) {
+        snprintf(rc, 5, "%s", code);
+        snprintf(rcity, 24, "%s", city);
+      }
     }
     if (route.airline[0] == '\0') {
-      snprintf(route.airline, sizeof(route.airline), "%s", sel->airline_icao);
+      const char* name = lookup::airlineByIcao(sel->airline_icao);
+      snprintf(route.airline, sizeof(route.airline), "%s", name ? name : sel->airline_icao);
     }
   }
 

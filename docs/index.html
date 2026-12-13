@@ -660,10 +660,14 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
       <tr><td>Mindesthöhe</td><td>Flugzeuge darunter ausblenden, in ft; <span class="mono">0</span> zeigt alles, auch am Boden</td><td class="mono">0</td></tr>
       <tr><td>Auto-Modus</td><td>An: alle 8 s nächstes Flugzeug · Aus: nur mit <kbd>BOOT</kbd> blättern</td><td>An</td></tr>
       <tr><td>Flightradar24: API-Token</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
+      <tr><td>Flightradar24 für Positionen</td><td>Nein: das Token dient nur für Routen (wenige Credits) · Ja: Flightradar24 liefert auch die Positionen (viele Credits)</td><td>Nein</td></tr>
       <tr><td>airplanes.live: API-Schlüssel</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
       <tr><td>OpenSky: Client-ID</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
       <tr><td>OpenSky: Client-Secret</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
       <tr><td>Abfrage dieser Dienste alle … Sekunden</td><td>Abstand der Abfragen bei Diensten mit Zugang, mindestens 5 (OpenSky mindestens 20)</td><td class="mono">30</td></tr>
+      <tr><td>AirLabs: API-Schlüssel</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
+      <tr><td>FlightAware AeroAPI: Schlüssel</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
+      <tr><td>Routen-Abfragen pro Monat</td><td>je ein Feld für AirLabs, FlightAware und Flightradar24; <span class="mono">0</span> = unbegrenzt. Das Feld zeigt auch, wie viele diesen Monat schon verbraucht sind.</td><td class="mono">1000 / 500 / 500</td></tr>
      </tbody></table></div>
     <h4>Standort bestimmen</h4>
     <p>Die Werte für <b>Breitengrad</b> und <b>Längengrad</b> lassen sich hier ermitteln: über einen Ortsnamen, per Ortung des Browsers oder durch Eingabe der Koordinaten, z. B. kopiert aus einem Kartendienst. Die Ortung bleibt im Browser; nur ein gesuchter Ortsname geht an den Suchdienst von Open-Meteo. Der Standort wird hier gemerkt (localStorage) und lässt sich jederzeit überschreiben.</p>
@@ -680,18 +684,21 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
      <p class="locout" aria-live="polite"></p>
     </div>
     <h4>Dienste mit eigenem Zugang</h4>
-    <p>Ohne Eintrag holt das Gerät die Daten kostenlos von adsb.fi, adsb.lol oder OpenSky. Wer bei einem dieser Dienste einen Zugang hat, trägt ihn im Portal ein; eingetragene Dienste werden <b>vor</b> den freien Quellen gefragt, in dieser Reihenfolge (Einzelheiten in <a href="#kap5-1">5.1</a>):</p>
+    <p>Ohne Eintrag holt das Gerät Positionen kostenlos von adsb.fi, adsb.lol oder OpenSky und Routen von adsbdb.com. Wer bei einem dieser Dienste einen Zugang hat, trägt ihn im Portal ein; eingetragene Dienste werden <b>vor</b> den freien Quellen gefragt (Einzelheiten in <a href="#kap5-1">5.1</a>):</p>
     <div class="tw"><table>
-     <thead><tr><th>Dienst</th><th>Was eintragen</th><th>Woher</th></tr></thead>
+     <thead><tr><th>Dienst</th><th>Was eintragen</th><th>Wofür und woher</th></tr></thead>
      <tbody>
-      <tr><td>Flightradar24</td><td>API-Token</td><td>Abo der <a href="https://fr24api.flightradar24.com/" target="_blank" rel="noopener">Flightradar24-API</a>; jede Abfrage kostet Credits. Liefert auch Abflug- und Zielflughafen.</td></tr>
-      <tr><td>airplanes.live</td><td>API-Schlüssel</td><td>bei <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a>; gleiche Daten wie adsb.fi, mit Typ und Kennung</td></tr>
-      <tr><td>OpenSky Network</td><td>Client-ID und Client-Secret</td><td>kostenloses Konto bei <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky</a>, dort im Konto einen API-Client anlegen; etwa 4000 Abfragen pro Tag statt 400</td></tr>
+      <tr><td>Flightradar24</td><td>API-Token</td><td>Routen, mit dem Schalter „Flightradar24 für Positionen“ auch Positionen. Abo der <a href="https://fr24api.flightradar24.com/" target="_blank" rel="noopener">Flightradar24-API</a>; jede Abfrage kostet Credits.</td></tr>
+      <tr><td>airplanes.live</td><td>API-Schlüssel</td><td>Positionen; bei <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a>; gleiche Daten wie adsb.fi, mit Typ und Kennung</td></tr>
+      <tr><td>OpenSky Network</td><td>Client-ID und Client-Secret</td><td>Positionen; kostenloses Konto bei <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky</a>, dort im Konto einen API-Client anlegen; etwa 4000 Abfragen pro Tag statt 400</td></tr>
+      <tr><td>AirLabs</td><td>API-Schlüssel</td><td>Routen; bei <a href="https://airlabs.co/" target="_blank" rel="noopener">AirLabs</a>, der kostenlose Tarif erlaubt 1000 Abfragen im Monat</td></tr>
+      <tr><td>FlightAware</td><td>AeroAPI-Schlüssel</td><td>Routen; <a href="https://www.flightaware.com/aeroapi/" target="_blank" rel="noopener">FlightAware AeroAPI</a>, wird pro Abfrage abgerechnet</td></tr>
      </tbody></table></div>
     <ul>
      <li>Zugangsdaten werden nur im Gerät gespeichert und im Portal nie wieder angezeigt; das Feld zeigt nur „gespeichert“ oder „keiner“. <span class="mono">-</span> löscht sie.</li>
      <li>Sie gehen nur verschlüsselt an den jeweiligen Dienst. Das Gerät prüft dabei das Zertifikat des Servers gegen die eingebauten Stammzertifikate (Mozilla-Liste), damit sie nicht an eine gefälschte Gegenstelle gelangen.</li>
-     <li>Diese Dienste fragt das Gerät standardmäßig nur alle 30 Sekunden (OpenSky höchstens alle 20 s) und zieht die Flugzeuge dazwischen entlang ihres Kurses weiter. Bei Tarifen mit Credits den Verbrauch im Kundenbereich prüfen und bei Bedarf das Intervall vergrößern.</li>
+     <li>Routen-Dienste fragt das Gerät nur für ein Flugzeug, das du mit <kbd>BOOT</kbd> oder per Touch ausgewählt hast, nicht beim automatischen Blättern; jede Route nur einmal, danach kommt sie aus dem Speicher. Die Monatslimits im Portal begrenzen den Verbrauch zusätzlich.</li>
+     <li>Positions-Dienste fragt das Gerät standardmäßig nur alle 30 Sekunden (OpenSky höchstens alle 20 s) und zieht die Flugzeuge dazwischen entlang ihres Kurses weiter. Bei Tarifen mit Credits den Verbrauch im Kundenbereich prüfen und bei Bedarf das Intervall vergrößern.</li>
      <li>Sind die Zugangsdaten falsch oder die Credits aufgebraucht, steht unten rechts im Radar rot z. B. <span class="mono">FR24 401</span>, <span class="mono">APL 403</span> oder <span class="mono">OSKY 401</span>; das Gerät nutzt 10 Minuten lang die nächsten Quellen und versucht es dann erneut. Solange ein Dienst liefert, steht dort grau sein Name.</li>
     </ul>
     <p>Die Reichweite wird nicht im Portal, sondern mit <kbd>KEY</kbd> am Gerät eingestellt und ebenfalls gespeichert.</p>
@@ -728,10 +735,14 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>Minimum altitude</td><td>hide aircraft below this, in ft; <span class="mono">0</span> shows everything, including on the ground</td><td class="mono">0</td></tr>
       <tr><td>Auto mode</td><td>on: next aircraft every 8 s · off: step with <kbd>BOOT</kbd> only</td><td>on</td></tr>
       <tr><td>Flightradar24: API token</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
+      <tr><td>Flightradar24 for positions</td><td>No: the token is used for routes only (few credits) · Yes: Flightradar24 also delivers the positions (many credits)</td><td>No</td></tr>
       <tr><td>airplanes.live: API key</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
       <tr><td>OpenSky: client ID</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
       <tr><td>OpenSky: client secret</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
       <tr><td>Query these services every … seconds</td><td>interval for services with access, at least 5 (OpenSky at least 20)</td><td class="mono">30</td></tr>
+      <tr><td>AirLabs: API key</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
+      <tr><td>FlightAware AeroAPI: key</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
+      <tr><td>Route requests per month</td><td>one field each for AirLabs, FlightAware and Flightradar24; <span class="mono">0</span> = no limit. The field also shows how many were used this month.</td><td class="mono">1000 / 500 / 500</td></tr>
      </tbody></table></div>
     <h4>Find your location</h4>
     <p>The values for <b>latitude</b> and <b>longitude</b> can be found here: from a place name, via the browser's location or by typing in the coordinates, e.g. copied from a map service. The location stays in your browser; only a place name you search for is sent to the Open-Meteo search service. The location is remembered here (localStorage) and can be overwritten at any time.</p>
@@ -748,18 +759,21 @@ pio device monitor       # serial log, 115200 baud</code></pre>
      <p class="locout" aria-live="polite"></p>
     </div>
     <h4>Services with your own access</h4>
-    <p>Without entries the device gets the data for free from adsb.fi, adsb.lol or OpenSky. If you have access to one of these services, enter it in the portal; services entered there are asked <b>before</b> the free sources, in this order (details in <a href="#kap5-1-en">5.1</a>):</p>
+    <p>Without entries the device gets positions for free from adsb.fi, adsb.lol or OpenSky and routes from adsbdb.com. If you have access to one of these services, enter it in the portal; services entered there are asked <b>before</b> the free sources (details in <a href="#kap5-1-en">5.1</a>):</p>
     <div class="tw"><table>
-     <thead><tr><th>Service</th><th>What to enter</th><th>Where from</th></tr></thead>
+     <thead><tr><th>Service</th><th>What to enter</th><th>What for and where from</th></tr></thead>
      <tbody>
-      <tr><td>Flightradar24</td><td>API token</td><td>subscription to the <a href="https://fr24api.flightradar24.com/" target="_blank" rel="noopener">Flightradar24 API</a>; every request costs credits. Also delivers departure and destination airport.</td></tr>
-      <tr><td>airplanes.live</td><td>API key</td><td>from <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a>; same data as adsb.fi, with type and registration</td></tr>
-      <tr><td>OpenSky Network</td><td>client ID and client secret</td><td>free account at <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky</a>, create an API client in your account; about 4000 requests per day instead of 400</td></tr>
+      <tr><td>Flightradar24</td><td>API token</td><td>routes, and positions too with the switch “Flightradar24 for positions”. Subscription to the <a href="https://fr24api.flightradar24.com/" target="_blank" rel="noopener">Flightradar24 API</a>; every request costs credits.</td></tr>
+      <tr><td>airplanes.live</td><td>API key</td><td>positions; from <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a>; same data as adsb.fi, with type and registration</td></tr>
+      <tr><td>OpenSky Network</td><td>client ID and client secret</td><td>positions; free account at <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky</a>, create an API client in your account; about 4000 requests per day instead of 400</td></tr>
+      <tr><td>AirLabs</td><td>API key</td><td>routes; from <a href="https://airlabs.co/" target="_blank" rel="noopener">AirLabs</a>, the free plan allows 1000 requests per month</td></tr>
+      <tr><td>FlightAware</td><td>AeroAPI key</td><td>routes; <a href="https://www.flightaware.com/aeroapi/" target="_blank" rel="noopener">FlightAware AeroAPI</a>, billed per request</td></tr>
      </tbody></table></div>
     <ul>
      <li>Access data is stored only on the device and never shown in the portal again; the field only says whether something is stored. <span class="mono">-</span> deletes it.</li>
      <li>It is only sent encrypted to the respective service. The device checks the server certificate against the built-in root certificates (Mozilla list), so it cannot end up at a fake server.</li>
-     <li>The device asks these services only every 30 seconds by default (OpenSky at most every 20 s) and moves the aircraft along their track in between. For plans with credits, check your usage and raise the interval if needed.</li>
+     <li>The device asks route services only for an aircraft you selected with <kbd>BOOT</kbd> or by touch, not while auto mode steps through the list; each route only once, after that it comes from memory. The monthly limits in the portal cap the usage as well.</li>
+     <li>The device asks position services only every 30 seconds by default (OpenSky at most every 20 s) and moves the aircraft along their track in between. For plans with credits, check your usage and raise the interval if needed.</li>
      <li>If the access data is wrong or the credits are used up, the radar shows e.g. a red <span class="mono">FR24 401</span>, <span class="mono">APL 403</span> or <span class="mono">OSKY 401</span> bottom right; the device uses the next sources for 10 minutes and then tries again. While a service delivers, its name is shown there in grey.</li>
     </ul>
     <p>The range is not set in the portal but with <kbd>KEY</kbd> on the device, and it is stored as well.</p>
@@ -868,14 +882,24 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <div class="tw"><table>
      <thead><tr><th>Reihenfolge</th><th>Quelle</th><th>Abfrage</th><th>Abstand und Besonderheiten</th></tr></thead>
      <tbody>
-      <tr><td>1</td><td>Flightradar24 (nur mit API-Token)</td><td class="mono">fr24api.flightradar24.com/api/live/flight-positions/full?bounds=…</td><td>standardmäßig alle 30 s (im Portal einstellbar), kostet Credits; liefert auch die Route. Anzeige <span class="mono">FR24</span></td></tr>
+      <tr><td>1</td><td>Flightradar24 (nur mit API-Token und „Flightradar24 für Positionen“ = Ja)</td><td class="mono">fr24api.flightradar24.com/api/live/flight-positions/full?bounds=…</td><td>standardmäßig alle 30 s (im Portal einstellbar), kostet Credits; liefert auch die Route. Anzeige <span class="mono">FR24</span></td></tr>
       <tr><td>2</td><td>airplanes.live (nur mit API-Schlüssel)</td><td class="mono">api.airplanes.live/v2/point/…/…/…</td><td>im selben Abstand wie Flightradar24, Schlüssel im Kopf <span class="mono">X-API-Key</span>. Anzeige <span class="mono">airplanes.live</span></td></tr>
       <tr><td>3</td><td>OpenSky (nur mit Konto)</td><td class="mono">opensky-network.org/api/states/all?lamin=…</td><td>im selben Abstand, mindestens 20 s; Client-ID und Secret werden gegen einen 30 Minuten gültigen Zugangsschlüssel getauscht. Anzeige <span class="mono">OpenSky</span></td></tr>
       <tr><td>4</td><td>adsb.fi</td><td class="mono">opendata.adsb.fi/api/v3/lat/…/lon/…/dist/…</td><td>alle 3 s, kostenlos, ohne Schlüssel (öffentlich etwa eine Anfrage pro Sekunde erlaubt). Standardquelle, keine Anzeige</td></tr>
       <tr><td>5</td><td>adsb.lol</td><td class="mono">api.adsb.lol/v2/point/…/…/…</td><td>alle 5 s, kostenlos, ohne Schlüssel, gleiches Datenformat wie adsb.fi (mit Typ und Kennung). Anzeige <span class="mono">adsb.lol</span></td></tr>
       <tr><td>6</td><td>OpenSky Network (anonym)</td><td class="mono">opensky-network.org/api/states/all?lamin=…</td><td>nur als letzter Ersatz und nur alle 90 s: anonym gibt es etwa 400 Abfragen pro Tag. Ohne Typ und Kennung; die Positionen werden auf den Abfragezeitpunkt weitergerechnet. Anzeige <span class="mono">OpenSky</span></td></tr>
-      <tr><td>–</td><td>adsbdb.com</td><td class="mono">api.adsbdb.com/v0/callsign/…</td><td>Route und Airline, nur für das ausgewählte Flugzeug; 48 Einträge im Zwischenspeicher, nach Netzfehlern neuer Versuch nach 60 s</td></tr>
      </tbody></table></div>
+    <div class="tw"><table>
+     <thead><tr><th>Reihenfolge</th><th>Quelle</th><th>Abfrage</th><th>Wann</th></tr></thead>
+     <tbody>
+      <tr><td>1</td><td>Routen-Speicher im Flash</td><td>–</td><td>immer; bis zu 1500 gefundene Routen, bleiben auch nach dem Ausschalten erhalten, nach 30 Tagen neu abgefragt</td></tr>
+      <tr><td>2</td><td>AirLabs (mit Schlüssel)</td><td class="mono">airlabs.co/api/v9/flight?flight_icao=…</td><td>nur bei Auswahl mit <kbd>BOOT</kbd> oder Touch und unter dem Monatslimit; sonst <span class="mono">/routes</span> als zweiter Versuch</td></tr>
+      <tr><td>3</td><td>FlightAware (mit Schlüssel)</td><td class="mono">aeroapi.flightaware.com/aeroapi/flights/search?query=-idents …</td><td>nur bei Auswahl mit <kbd>BOOT</kbd> oder Touch und unter dem Monatslimit; Flüge „En Route“ zuerst</td></tr>
+      <tr><td>4</td><td>Flightradar24 (mit Token)</td><td class="mono">fr24api.flightradar24.com/api/flight-summary/light?callsigns=…</td><td>nur bei Auswahl mit <kbd>BOOT</kbd> oder Touch und unter dem Monatslimit; Flüge der letzten 12 Stunden</td></tr>
+      <tr><td>5</td><td>adsbdb.com</td><td class="mono">api.adsbdb.com/v0/callsign/…</td><td>immer, kostenlos; nach Netzfehlern neuer Versuch nach 60 s</td></tr>
+      <tr><td>6</td><td>eingebaute Tabellen</td><td>–</td><td>Airline aus dem Rufzeichen (z. B. <span class="mono">DLH</span> → Lufthansa), Stadt zum Flughafen-Code, Typname wie „Cessna 172 Skyhawk“ für Flüge ohne Airline</td></tr>
+     </tbody></table></div>
+    <p>Flughafen-Codes zeigt das Gerät als dreistellige IATA-Codes (<span class="mono">EDDF</span> → <span class="mono">FRA</span>), wenn die eingebaute Tabelle den Flughafen kennt; sonst bleibt der ICAO-Code stehen. Die Tabellen erzeugt <span class="mono">tools/data/make_tables.py</span> aus offenen Datensätzen (siehe Herkunft und Lizenzen). Der Monatszähler beginnt jeden Monat neu, sobald das Gerät die Uhrzeit aus dem Internet kennt; in der seriellen Konsole steht zu jeder Route die Quelle, z. B. <span class="mono">[route] BCS6NL -&gt; found LEJ-EMA (AirLabs, HTTP 200)</span>.</p>
     <h4>Umschalten zwischen den Quellen</h4>
     <ul>
      <li>Antwortet eine Quelle zweimal hintereinander nicht oder mit einem Fehler (Zeitüberschreitung, HTTP 5xx, kaputtes JSON), oder sofort bei HTTP 4xx (z. B. 403, wenn der Dienst Anfragen sperrt), lässt das Gerät sie <b>2 Minuten</b> aus und fragt sofort die nächste in der Liste.</li>
@@ -885,6 +909,8 @@ pio device monitor       # serial log, 115200 baud</code></pre>
      <li>Jeder Wechsel steht in der seriellen Konsole, z. B. <span class="mono">[feed] adsb.fi: HTTP 403, skipped for 2 min</span> und <span class="mono">[feed] trying adsb.fi again</span>.</li>
     </ul>
     <p>Dienste mit Zugang stehen nur in der Liste, wenn im Portal etwas für sie eingetragen ist. adsb.fi und adsb.lol brauchen keine Anmeldung.</p>
+    <h4>Routen und Airline</h4>
+    <p>Start, Ziel und Airline holt das Gerät nur für das ausgewählte Flugzeug, in dieser Reihenfolge; die erste Quelle mit Start und Ziel gewinnt:</p>
     <h4>Live-Modus dieser Seite</h4>
     <p>Der Knopf „Live“ fragt alle 20 s nacheinander airplanes.live (nur mit eigenem Schlüssel, einzugeben unter „Eigener Zugang“ an der Demo), adsb.fi, adsb.lol und OpenSky; die erste Quelle, die antwortet, liefert. Route und Airline kommen von adsbdb.com. Ein Browser darf einen Dienst aber nur abfragen, wenn dieser das für fremde Seiten erlaubt (CORS). adsb.lol und OpenSky tun das derzeit nicht, bei adsb.fi hängt es vom Dienst ab; verlässlich klappt es mit einem airplanes.live-Schlüssel. Eine Quelle, die nicht antwortet, wird 5 bis 30 Minuten übersprungen. Antwortet keine, läuft die Simulation mit ausgedachten Flügen weiter. Das Gerät ist davon nicht betroffen: Es ist kein Browser und darf alle Quellen abfragen.</p>
     <h3 id="kap5-2"><span class="num">5.2</span>Software-Aufbau</h3>
@@ -913,14 +939,24 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
     <div class="tw"><table>
      <thead><tr><th>Order</th><th>Source</th><th>Request</th><th>Interval and notes</th></tr></thead>
      <tbody>
-      <tr><td>1</td><td>Flightradar24 (only with an API token)</td><td class="mono">fr24api.flightradar24.com/api/live/flight-positions/full?bounds=…</td><td>every 30 s by default (set in the portal), costs credits; also delivers the route. Shown as <span class="mono">FR24</span></td></tr>
+      <tr><td>1</td><td>Flightradar24 (only with an API token and “Flightradar24 for positions” = yes)</td><td class="mono">fr24api.flightradar24.com/api/live/flight-positions/full?bounds=…</td><td>every 30 s by default (set in the portal), costs credits; also delivers the route. Shown as <span class="mono">FR24</span></td></tr>
       <tr><td>2</td><td>airplanes.live (only with an API key)</td><td class="mono">api.airplanes.live/v2/point/…/…/…</td><td>same interval as Flightradar24, key in the <span class="mono">X-API-Key</span> header. Shown as <span class="mono">airplanes.live</span></td></tr>
       <tr><td>3</td><td>OpenSky (only with an account)</td><td class="mono">opensky-network.org/api/states/all?lamin=…</td><td>same interval, at least 20 s; client ID and secret are exchanged for an access token valid for 30 minutes. Shown as <span class="mono">OpenSky</span></td></tr>
       <tr><td>4</td><td>adsb.fi</td><td class="mono">opendata.adsb.fi/api/v3/lat/…/lon/…/dist/…</td><td>every 3 s, free, no key (roughly one public request per second allowed). Default source, not shown</td></tr>
       <tr><td>5</td><td>adsb.lol</td><td class="mono">api.adsb.lol/v2/point/…/…/…</td><td>every 5 s, free, no key, same data format as adsb.fi (with type and registration). Shown as <span class="mono">adsb.lol</span></td></tr>
       <tr><td>6</td><td>OpenSky Network (anonymous)</td><td class="mono">opensky-network.org/api/states/all?lamin=…</td><td>last resort only, every 90 s: anonymous clients get about 400 requests per day. No type or registration; positions are moved forward to the time of the answer. Shown as <span class="mono">OpenSky</span></td></tr>
-      <tr><td>–</td><td>adsbdb.com</td><td class="mono">api.adsbdb.com/v0/callsign/…</td><td>route and airline, only for the selected aircraft; 48 cached entries, retried 60 s after network errors</td></tr>
      </tbody></table></div>
+    <div class="tw"><table>
+     <thead><tr><th>Order</th><th>Source</th><th>Request</th><th>When</th></tr></thead>
+     <tbody>
+      <tr><td>1</td><td>route memory in flash</td><td>–</td><td>always; up to 1500 routes found, kept across power-off, looked up again after 30 days</td></tr>
+      <tr><td>2</td><td>AirLabs (with key)</td><td class="mono">airlabs.co/api/v9/flight?flight_icao=…</td><td>only when selected with <kbd>BOOT</kbd> or touch and below the monthly limit; <span class="mono">/routes</span> as a second try</td></tr>
+      <tr><td>3</td><td>FlightAware (with key)</td><td class="mono">aeroapi.flightaware.com/aeroapi/flights/search?query=-idents …</td><td>only when selected with <kbd>BOOT</kbd> or touch and below the monthly limit; flights “En Route” first</td></tr>
+      <tr><td>4</td><td>Flightradar24 (with token)</td><td class="mono">fr24api.flightradar24.com/api/flight-summary/light?callsigns=…</td><td>only when selected with <kbd>BOOT</kbd> or touch and below the monthly limit; flights of the last 12 hours</td></tr>
+      <tr><td>5</td><td>adsbdb.com</td><td class="mono">api.adsbdb.com/v0/callsign/…</td><td>always, free; retried 60 s after network errors</td></tr>
+      <tr><td>6</td><td>built-in tables</td><td>–</td><td>airline from the callsign (e.g. <span class="mono">DLH</span> → Lufthansa), city for the airport code, type name such as “Cessna 172 Skyhawk” for flights without an airline</td></tr>
+     </tbody></table></div>
+    <p>The device shows airport codes as three-letter IATA codes (<span class="mono">EDDF</span> → <span class="mono">FRA</span>) when the built-in table knows the airport; otherwise the ICAO code stays. The tables are generated by <span class="mono">tools/data/make_tables.py</span> from open data sets (see origin and licenses). The monthly counter starts again each month once the device knows the time from the internet; the serial console names the source of each route, e.g. <span class="mono">[route] BCS6NL -&gt; found LEJ-EMA (AirLabs, HTTP 200)</span>.</p>
     <h4>Switching between sources</h4>
     <ul>
      <li>If a source fails twice in a row (timeout, HTTP 5xx, broken JSON), or at once on HTTP 4xx (e.g. 403 when the service blocks requests), the device skips it for <b>2 minutes</b> and asks the next one in the list right away.</li>
@@ -930,6 +966,8 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
      <li>Every switch is logged on the serial console, e.g. <span class="mono">[feed] adsb.fi: HTTP 403, skipped for 2 min</span> and <span class="mono">[feed] trying adsb.fi again</span>.</li>
     </ul>
     <p>Services with access are only in the list if something is entered for them in the portal. adsb.fi and adsb.lol need no account.</p>
+    <h4>Routes and airline</h4>
+    <p>The device fetches origin, destination and airline only for the selected aircraft, in this order; the first source with both origin and destination wins:</p>
     <h4>Live mode of this page</h4>
     <p>The “Live” button asks, every 20 s and one after another, airplanes.live (only with your own key, entered under “Own access” at the demo), adsb.fi, adsb.lol and OpenSky; the first source that answers delivers. Route and airline come from adsbdb.com. A browser may only query a service if it allows this for other sites (CORS). adsb.lol and OpenSky currently do not; for adsb.fi it depends on the service; an airplanes.live key works reliably. A source that does not answer is skipped for 5 to 30 minutes. If none answers, the simulation keeps running with made-up flights. The device is not affected: it is not a browser and may query all sources.</p>
     <h3 id="kap5-2-en"><span class="num">5.2</span>Software structure</h3>
@@ -972,7 +1010,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
       <tr><td>Rot <span class="mono">FR24 401</span>, <span class="mono">APL 403</span>, <span class="mono">OSKY 401</span> …</td><td>Zugang zu Flightradar24, airplanes.live bzw. OpenSky falsch oder Credits aufgebraucht; das Gerät zeigt solange Daten der nächsten Quellen. Zugangsdaten im Portal prüfen oder mit <span class="mono">-</span> löschen.</td></tr>
       <tr><td>„Fehler HTTP -1“</td><td>keine Verbindung zum Server (DNS, Internet, Firewall).</td></tr>
       <tr><td>„Kein Verkehr“</td><td>Standort prüfen (Breiten- und Längengrad nicht vertauscht?), Reichweite mit <kbd>KEY</kbd> erhöhen, Mindesthöhe senken.</td></tr>
-      <tr><td>„Route unbekannt“</td><td>adsbdb.com kennt das Rufzeichen nicht, häufig bei Privat-, Fracht- und Militärflügen.</td></tr>
+      <tr><td>„Route unbekannt“</td><td>Keine Quelle kennt das Rufzeichen, häufig bei Privat-, Fracht- und Militärflügen. Mit einem AirLabs-, FlightAware- oder Flightradar24-Zugang das Flugzeug mit <kbd>BOOT</kbd> auswählen; die Dienste werden nur dann gefragt.</td></tr>
       <tr><td>„Kein PSRAM gefunden“</td><td>Board ohne 8 MB PSRAM oder falsche Board-Einstellung beim eigenen Bauen (OPI-PSRAM nötig).</td></tr>
      </tbody></table></div>
    </div>
@@ -989,7 +1027,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
       <tr><td>Red <span class="mono">FR24 401</span>, <span class="mono">APL 403</span>, <span class="mono">OSKY 401</span> …</td><td>access to Flightradar24, airplanes.live or OpenSky wrong, or credits used up; meanwhile the device shows data from the next sources. Check the access data in the portal or delete it with <span class="mono">-</span>.</td></tr>
       <tr><td>“Fehler HTTP -1”</td><td>no connection to the server (DNS, internet, firewall).</td></tr>
       <tr><td>“Kein Verkehr” (no traffic)</td><td>Check the location (latitude and longitude swapped?), increase the range with <kbd>KEY</kbd>, lower the minimum altitude.</td></tr>
-      <tr><td>“Route unbekannt” (route unknown)</td><td>adsbdb.com does not know the callsign, common for private, cargo and military flights.</td></tr>
+      <tr><td>“Route unbekannt” (route unknown)</td><td>No source knows the callsign, common for private, cargo and military flights. With AirLabs, FlightAware or Flightradar24 access, select the aircraft with <kbd>BOOT</kbd>; those services are only asked then.</td></tr>
       <tr><td>“Kein PSRAM gefunden”</td><td>Board without 8 MB PSRAM, or wrong board setting in your own build (OPI PSRAM required).</td></tr>
      </tbody></table></div>
    </div>
@@ -1024,6 +1062,10 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
      <tr><td>Open-Meteo Geocoding</td><td><span data-l="de">Ortssuche auf dieser Seite (Daten von GeoNames, CC BY 4.0)</span><span data-l="en">place search on this page (data from GeoNames, CC BY 4.0)</span></td><td><a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener"><span data-l="de">Bedingungen von Open-Meteo</span><span data-l="en">Open-Meteo terms</span></a><span data-l="de"> (frei für nicht kommerzielle Nutzung)</span><span data-l="en"> (free for non-commercial use)</span></td></tr>
      <tr><td>Flightradar24</td><td><span data-l="de">optionale Datenquelle mit eigenem API-Token</span><span data-l="en">optional data source with your own API token</span></td><td><span data-l="de">Nutzungsbedingungen und Tarif von Flightradar24</span><span data-l="en">Flightradar24 terms and plan</span></td></tr>
      <tr><td>adsbdb.com</td><td><span data-l="de">Routen und Airlines</span><span data-l="en">routes and airlines</span></td><td><span data-l="de">Anzeige erlaubt, keine Weiterverbreitung der Routendaten</span><span data-l="en">display allowed, no redistribution of route data</span></td></tr>
+     <tr><td>AirLabs, FlightAware AeroAPI</td><td><span data-l="de">optionale Routen-Quellen mit eigenem Schlüssel</span><span data-l="en">optional route sources with your own key</span></td><td><span data-l="de">Nutzungsbedingungen und Tarif des Dienstes</span><span data-l="en">terms and plan of the service</span></td></tr>
+     <tr><td><a href="https://github.com/mwgg/Airports" target="_blank" rel="noopener">mwgg/Airports</a></td><td><span data-l="de">eingebaute Flughafen-Tabelle (Codes und Städte, src/data/tables.h)</span><span data-l="en">built-in airport table (codes and cities, src/data/tables.h)</span></td><td>MIT</td></tr>
+     <tr><td><a href="https://openflights.org/data" target="_blank" rel="noopener">OpenFlights</a></td><td><span data-l="de">eingebaute Airline-Tabelle</span><span data-l="en">built-in airline table</span></td><td><a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL 1.0</a></td></tr>
+     <tr><td><a href="https://github.com/wiedehopf/tar1090-db" target="_blank" rel="noopener">tar1090-db</a> (Mictronics)</td><td><span data-l="de">eingebaute Tabelle der Flugzeugtypen</span><span data-l="en">built-in aircraft type table</span></td><td><span data-l="de">ohne Lizenzdatei; Datenbank von <a href="https://www.mictronics.de/aircraft-database/" target="_blank" rel="noopener">Mictronics</a>, nur nicht kommerziell verwendet</span><span data-l="en">no license file; database by <a href="https://www.mictronics.de/aircraft-database/" target="_blank" rel="noopener">Mictronics</a>, used non-commercially only</span></td></tr>
     </tbody></table></div>
    <div class="note" data-l="de"><b>Nicht für sicherheitskritische Zwecke.</b> Die Daten stammen aus freien Community-Feeds und können unvollständig, verzögert oder falsch sein.</div>
    <div class="note" data-l="en"><b>Not for safety-critical use.</b> The data comes from free community feeds and may be incomplete, delayed or wrong.</div>
@@ -1689,7 +1731,11 @@ onLang.push(thLang);
       var gl = xl + tw(p.o), gr = xr - tw(p.d), mid = (gl + gr) / 2;
       line(mid - 11, 58, mid - 3, 58, C.dim);
       icon(mid + 2, 58, 90, 5, C.text);
-      small(); txt(fit(p.oc, w / 2 - 6), xl, 78, C.dim); txtR(fit(p.dc, w / 2 - 6), xr, 78, C.dim);
+      // the shorter city name leaves its space to the longer one (as on the device)
+      small();
+      var av = xr - xl - 8, wo = tw(p.oc || ''), wd = tw(p.dc || ''), mo = av / 2, md = av / 2;
+      if (wo + wd <= av) { mo = wo; md = wd; } else if (wo < av / 2) { md = av - wo; } else if (wd < av / 2) { mo = av - wd; }
+      txt(fit(p.oc || "", mo), xl, 78, C.dim); txtR(fit(p.dc || "", md), xr, 78, C.dim);
     } else {
       small(); txt(p.cs ? (p.rt === 1 ? T('Route wird geladen …', 'Loading route …') : T('Route unbekannt', 'Route unknown')) : T('kein Rufzeichen', 'no callsign'), xl, 62, C.dim);
     }

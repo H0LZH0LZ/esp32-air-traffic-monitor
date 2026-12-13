@@ -34,6 +34,12 @@ void load() {
   p.getString("aplkey", s_settings.apl_key, sizeof(s_settings.apl_key));
   p.getString("oskyid", s_settings.osky_id, sizeof(s_settings.osky_id));
   p.getString("oskysec", s_settings.osky_secret, sizeof(s_settings.osky_secret));
+  p.getString("alkey", s_settings.airlabs_key, sizeof(s_settings.airlabs_key));
+  p.getString("fakey", s_settings.fa_key, sizeof(s_settings.fa_key));
+  s_settings.fr24_positions = p.getBool("fr24pos", false);
+  s_settings.lim_airlabs = p.getUShort("limal", cfg::kAirLabsDefaultLimit);
+  s_settings.lim_fa = p.getUShort("limfa", cfg::kFlightAwareDefaultLimit);
+  s_settings.lim_fr24 = p.getUShort("limfr", cfg::kFr24RouteDefaultLimit);
   s_settings.fr24_poll_s = p.getUShort("fr24poll", cfg::kFr24DefaultPollS);
   if (s_settings.fr24_poll_s < cfg::kFr24MinPollS) s_settings.fr24_poll_s = cfg::kFr24MinPollS;
   p.end();
@@ -59,6 +65,12 @@ void save() {
   p.putString("aplkey", s_settings.apl_key);
   p.putString("oskyid", s_settings.osky_id);
   p.putString("oskysec", s_settings.osky_secret);
+  p.putString("alkey", s_settings.airlabs_key);
+  p.putString("fakey", s_settings.fa_key);
+  p.putBool("fr24pos", s_settings.fr24_positions);
+  p.putUShort("limal", s_settings.lim_airlabs);
+  p.putUShort("limfa", s_settings.lim_fa);
+  p.putUShort("limfr", s_settings.lim_fr24);
   p.putUShort("fr24poll", s_settings.fr24_poll_s);
   p.end();
 }

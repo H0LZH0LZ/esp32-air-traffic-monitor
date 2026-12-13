@@ -9,6 +9,7 @@
 
 #include "aa.h"
 #include "fonts/b612_aa.h"
+#include "lookup.h"
 
 namespace ui {
 
@@ -461,6 +462,8 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
     operator_color = C.military;
   } else if (r != nullptr && r->state == RouteInfo::State::Pending) {
     operator_name = "...";
+  } else if (const char* tn = lookup::typeName(a.type)) {
+    operator_name = tn;  // e.g. "Cessna 172 Skyhawk" for private flights
   }
   if (operator_name != nullptr) {
     txt(kBody, xl, 42, fit(kBody, operator_name, w - 8, fitted, sizeof(fitted)), operator_color);
@@ -477,10 +480,23 @@ void drawInfo(Arduino_Canvas* g, const Frame& f) {
     const float mid = (gap_l + gap_r) / 2.0f;
     aa::line(mid - 11, route_y - 8, mid - 3, route_y - 8, 1.0f, C.textDim);
     drawAircraftIcon(mid + 2, route_y - 8, 90, 5.0f, C.text);
-    txt(kSmall, xl, route_y + 12, fit(kSmall, r->origin_city, w / 2 - 6, fitted, sizeof(fitted)),
-         C.textDim);
-    textRight(kSmall, xr, route_y + 12,
-              fit(kSmall, r->dest_city, w / 2 - 6, fitted, sizeof(fitted)), C.textDim);
+    // City names share the row: a short one leaves its space to a long one
+    // ("Leipzig" / "East Midlands"), only when both are long each gets half.
+    const int16_t avail = (xr - xl) - 8;
+    const int16_t wo = tw(kSmall, r->origin_city), wd = tw(kSmall, r->dest_city);
+    int16_t mo = avail / 2, md = avail / 2;
+    if (wo + wd <= avail) {
+      mo = wo;
+      md = wd;
+    } else if (wo < avail / 2) {
+      md = avail - wo;
+    } else if (wd < avail / 2) {
+      mo = avail - wd;
+    }
+    txt(kSmall, xl, route_y + 12, fit(kSmall, r->origin_city, mo, fitted, sizeof(fitted)),
+        C.textDim);
+    textRight(kSmall, xr, route_y + 12, fit(kSmall, r->dest_city, md, fitted, sizeof(fitted)),
+              C.textDim);
   } else {
     const char* msg = tr("Route unbekannt", "Route unknown");
     if (a.callsign[0] == '\0') {

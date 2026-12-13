@@ -2,3 +2,4 @@
 .vscode/
 tools/preview/out/
 *.ppm
+tools/data/.cache/

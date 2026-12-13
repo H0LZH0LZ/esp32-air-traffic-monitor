@@ -81,6 +81,13 @@ constexpr uint32_t kAutoCycleMs = 8000;    // auto-cycle dwell per aircraft
 constexpr uint16_t kFr24DefaultPollS = 30;
 constexpr uint16_t kFr24MinPollS = 5;
 constexpr uint32_t kFr24BlockMs = 10 * 60 * 1000;  // after 401/402/403: next sources for 10 min
+// Route lookups (AirLabs, FlightAware, FR24 flight summary): only for aircraft
+// selected by hand, at most this many per month and service (0 = no limit).
+constexpr uint16_t kAirLabsDefaultLimit = 1000;   // AirLabs free plan: 1000 requests/month
+constexpr uint16_t kFlightAwareDefaultLimit = 500;
+constexpr uint16_t kFr24RouteDefaultLimit = 500;
+constexpr int kRouteFlashCacheSize = 1500;       // routes kept in flash (LittleFS)
+constexpr uint32_t kRouteFlashMaxAgeS = 30UL * 24 * 3600;  // older entries are looked up again
 // OpenSky with an account: about 4000 credits per day, so not more often than this.
 constexpr uint32_t kOpenSkyAcctMinPollMs = 20000;
 constexpr uint32_t kMaxExtrapolateMs = 120000;      // dead reckoning limit

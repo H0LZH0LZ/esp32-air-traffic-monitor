@@ -26,11 +26,14 @@ mit zwei Tasten, wahlweise mit oder ohne Touch.
   Höhe mit Steig-/Sinkpfeil, Geschwindigkeit, Entfernung, Kurs, Typ, Kennzeichen.
 - **Daten:** [adsb.fi](https://adsb.fi) (offene API, etwa alle 3 s), bei Ausfall automatisch
   [adsb.lol](https://adsb.lol) und als letzter Ersatz das [OpenSky Network](https://opensky-network.org),
-  Route und Airline von [adsbdb.com](https://www.adsbdb.com) nur für den ausgewählten Flug (zwischengespeichert).
+  Route und Airline von [adsbdb.com](https://www.adsbdb.com) nur für den ausgewählten Flug, gefundene Routen
+  bleiben im Flash. Eingebaute Tabellen für Flughäfen (IATA-Code und Stadt), Airlines und Flugzeugtypen.
 - **Reichweite:** 5 / 10 / 20 / 40 / 80 km, in Luftfahrt-Einheiten 3 / 5 / 10 / 20 / 40 nm.
 - **Deutsch oder Englisch** für Display und Einstellungsseite.
 - **Auto-Modus** (ab Werk an): wechselt alle 8 s zum nächsten Flugzeug in Reichweite.
-- **Dienste mit Zugang (optional):** Flightradar24 (API-Token), airplanes.live (API-Schlüssel) oder OpenSky-Konto (Client-ID/Secret) im Setup-Portal eintragen; sie werden vor den freien Quellen gefragt.
+- **Dienste mit Zugang (optional):** für Positionen airplanes.live (API-Schlüssel), OpenSky-Konto (Client-ID/Secret)
+  und auf Wunsch Flightradar24; für Routen AirLabs, FlightAware AeroAPI und Flightradar24, mit Monatslimit.
+  Alles im Setup-Portal; eingetragene Dienste werden vor den freien Quellen gefragt.
 - **Einrichtung über das Handy:** WLAN und Einstellungen über ein Captive-Portal, ohne Code-Änderung.
 
 | Luftfahrt-Einheiten + Auto-Modus | Kein Verkehr | WLAN-Einrichtung |
@@ -79,19 +82,23 @@ rechte Hälfte antippen = nächstes Flugzeug, Reichweite oben links antippen = n
 | Auto-Modus | An: alle 8 s nächstes Flugzeug · Aus: nur mit BOOT | An |
 | Flightradar24: API-Token | optional; leer lassen = unverändert, `-` = löschen | leer |
 | airplanes.live: API-Schlüssel | optional, wie oben | leer |
+| Flightradar24 für Positionen | Nein: Token nur für Routen · Ja: auch Positionen (viele Credits) | Nein |
 | OpenSky: Client-ID / Client-Secret | optional, wie oben (API-Client im OpenSky-Konto anlegen) | leer |
 | Abfrage dieser Dienste alle … Sekunden | Abstand bei Diensten mit Zugang (min. 5, OpenSky min. 20) | 30 |
+| AirLabs: API-Schlüssel / FlightAware AeroAPI: Schlüssel | optional, wie oben; nur für Routen | leer |
+| Routen-Abfragen pro Monat (AirLabs / FlightAware / FR24) | Obergrenze je Dienst, `0` = unbegrenzt; zeigt den Verbrauch dieses Monats | 1000 / 500 / 500 |
 
 ### Flightradar24
 
 Mit einem Abo der offiziellen [Flightradar24-API](https://fr24api.flightradar24.com/) den API-Token
-im Portal eintragen; dann kommen die Flugzeuge von Flightradar24 (`/api/live/flight-positions/full`)
-zuerst von Flightradar24, inklusive Abflug- und Zielflughafen. Städte kommen weiter von adsbdb.com.
+im Portal eintragen. Ab Werk nutzt das Gerät ihn wie FlightScnr nur für Routen
+(`/api/flight-summary/light`, eine Abfrage pro ausgewähltem Flug). Mit „Flightradar24 für Positionen“ = Ja
+kommen auch die Flugzeuge zuerst von Flightradar24 (`/api/live/flight-positions/full`); das kostet deutlich mehr Credits.
 
 - Der Token wird nur im Gerät gespeichert und im Portal nicht wieder angezeigt.
 - Die Verbindung prüft das Server-Zertifikat gegen die eingebauten Mozilla-Stammzertifikate
   (`src/certs/ca_bundle.h`, neu erzeugen mit `python3 tools/certs/make_ca_bundle.py`).
-- Jede Abfrage kostet Credits. Standard ist eine Abfrage alle 30 s; dazwischen bewegt das Gerät
+- Jede Abfrage kostet Credits. Für Positionen ist Standard eine Abfrage alle 30 s; dazwischen bewegt das Gerät
   die Flugzeuge entlang ihres Kurses weiter. Verbrauch im FR24-Kundenbereich prüfen.
 - Bei ungültigem Token oder leeren Credits zeigt das Radar unten rechts `FR24 401`/`FR24 402`
   und nutzt 10 Minuten lang die freien Quellen. Solange FR24 liefert, steht dort grau `FR24`.
@@ -112,6 +119,21 @@ Das Gerät nimmt die erste Quelle, die antwortet:
 Zwei Fehler in Folge oder sofort ein HTTP-4xx: Quelle 2 Minuten aussetzen, sofort die nächste fragen.
 HTTP 429: 10 Minuten (OpenSky 30); Dienste mit Zugang bei 401/402/403 10 Minuten, Anzeige rot z. B. `FR24 401`, `APL 403`, `OSKY 401`. Danach wird die Quelle wieder versucht, das Gerät kehrt also von
 selbst zur bevorzugten Quelle zurück. Jeder Wechsel steht in der seriellen Konsole (`[feed] …`).
+
+### Routen
+
+Nur für das ausgewählte Flugzeug, die erste Quelle mit Start und Ziel gewinnt:
+
+1. Routen-Speicher im Flash (`/routes.txt` auf LittleFS, bis 1500 Routen, nach 30 Tagen neu abgefragt)
+2. AirLabs `/api/v9/flight`, dann `/api/v9/routes`
+3. FlightAware AeroAPI `/flights/search?query=-idents …`
+4. Flightradar24 `/api/flight-summary/light` (letzte 12 Stunden)
+5. adsbdb.com `/v0/callsign/…` (kostenlos)
+6. eingebaute Tabellen: Airline aus dem Rufzeichen-Präfix, Stadt zum Flughafen, Typname für Flüge ohne Airline
+
+2 bis 4 fragt das Gerät nur, wenn du das Flugzeug mit BOOT oder per Touch ausgewählt hast (nicht im Auto-Modus)
+und das Monatslimit des Dienstes nicht erreicht ist. Die Zähler liegen im NVS und beginnen jeden Monat neu.
+Flughafen-Codes werden als IATA-Code angezeigt, wenn die Tabelle den Flughafen kennt (`EDDF` → `FRA`).
 
 Die Einstellungen liegen im Flash (NVS) und bleiben nach einem Neustart erhalten.
 
@@ -154,18 +176,21 @@ Das Bild wird komplett in einem Puffer im PSRAM gezeichnet und in einem Stück �
 ```
 src/
   main.cpp       Setup, Hauptschleife, Tasten, Auswahl, WLAN-Portal
-  feed.cpp/.h    Hintergrund-Task (Core 0): Abfrage mit Umschaltung FR24 → airplanes.live → OpenSky-Konto → adsb.fi → adsb.lol → OpenSky, adsbdb-Routen, Cache
+  feed.cpp/.h    Hintergrund-Task (Core 0): Abfrage mit Umschaltung FR24 → airplanes.live → OpenSky-Konto → adsb.fi → adsb.lol → OpenSky, Routen (AirLabs, FlightAware, FR24, adsbdb), Flash-Speicher
   ui.cpp/.h      Zeichnen von Radar und Info-Panel (hardwareunabhängig)
   model.h        Datentypen, Einheiten, Geodäsie
   settings.*     Einstellungen im NVS
   button.h       Entprellte Tasten (kurz/lang)
   touch.cpp/.h   Touch-Controller CST816/CST328 (nur mit -D ATM_TOUCH=1)
   config.h       Pins, Layout, Zeiten
+  lookup.cpp/.h  Flughäfen, Airlines und Typnamen aus den eingebauten Tabellen
+  data/tables.h  diese Tabellen (erzeugt von tools/data/make_tables.py)
   certs/         Stammzertifikate für Verbindungen mit Zugangsdaten (erzeugt von tools/certs)
   aa.cpp/.h      Geglättete Linien, Kreise, Flächen und Texte im Bildpuffer
   fonts/         B612 als geglättete 4-Bit-Schrift (erzeugt von tools/fontgen)
 tools/preview/   Rendert die Oberfläche am PC als PNG (--bench misst die Zeichenzeit)
 tools/fontgen/   Wandelt B612 in die Gerätefonts um (pip install freetype-py)
+tools/data/      Erzeugt src/data/tables.h aus mwgg/Airports, OpenFlights und tar1090-db
 boards/          PlatformIO-Boarddefinition (16 MB Flash, OPI-PSRAM)
 ```
 
@@ -179,6 +204,9 @@ Layout anpassen geht am schnellsten mit der PC-Vorschau, ohne jedes Mal zu flash
   (adsb.fi erlaubt öffentlich etwa 1 Anfrage pro Sekunde).
 - Die Routendaten von adsbdb.com dürfen laut deren Bedingungen nur angezeigt,
   nicht weiterverbreitet werden.
+- Eingebaute Tabellen: Flughäfen aus [mwgg/Airports](https://github.com/mwgg/Airports) (MIT), Airlines aus
+  [OpenFlights](https://openflights.org/data) (ODbL), Flugzeugtypen aus der Mictronics-Datenbank über
+  [tar1090-db](https://github.com/wiedehopf/tar1090-db) (ohne Lizenzdatei, hier nur nicht kommerziell verwendet).
 
 ## Lizenz
 

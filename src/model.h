@@ -62,7 +62,7 @@ enum class Source : uint8_t {
 };
 constexpr int kSourceCount = 6;
 
-/** Route / airline info for a callsign (from adsbdb.com). */
+/** Route / airline info for a callsign (route services, adsbdb.com or flash cache). */
 struct RouteInfo {
   enum class State : uint8_t { None, Pending, Found, NotFound };
   State state = State::None;

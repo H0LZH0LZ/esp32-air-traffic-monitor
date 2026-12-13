@@ -7,7 +7,7 @@ gfx="${GFX_DIR:?set GFX_DIR to the Arduino_GFX library folder}/src"
 out="${OUT_DIR:-$here/out}"
 mkdir -p "$out"
 g++ -std=gnu++17 -O1 -w -I"$here/stub" -I"$gfx" \
-  "$here/preview.cpp" "$here/../../src/ui.cpp" "$here/../../src/aa.cpp" \
+  "$here/preview.cpp" "$here/../../src/ui.cpp" "$here/../../src/aa.cpp" "$here/../../src/lookup.cpp" \
   "$gfx/Arduino_GFX.cpp" "$gfx/Arduino_G.cpp" "$gfx/canvas/Arduino_Canvas.cpp" \
   -o "$out/preview"
 "$out/preview" "$out"
