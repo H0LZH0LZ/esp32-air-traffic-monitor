@@ -607,7 +607,7 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
       <tr><td>Breitengrad / Längengrad</td><td>Mittelpunkt des Radars in Dezimalgrad, z. B. aus einem Kartendienst</td><td class="mono">50.0379 / 8.5622</td></tr>
       <tr><td>Einheiten</td><td>Metrisch (km, m, km/h) oder Luftfahrt (nm, ft, kt)</td><td>Metrisch</td></tr>
       <tr><td>Design</td><td>Dunkel, Hell oder Automatisch (tagsüber hell, ab der Dämmerung dunkel; berechnet aus Standort und Uhrzeit aus dem Internet). <kbd>KEY</kbd> 3 s halten schaltet direkt um.</td><td>Dunkel</td></tr>
-      <tr><td>Bewegung</td><td>Radar: Ein Flugzeug springt auf seine neue Position, wenn der Sweep darüberläuft; neue Flugzeuge erscheinen erst dann. Fließend: Flugzeuge gleiten durchgehend, die Spur reicht bis zum Symbol.</td><td>Radar</td></tr>
+      <tr><td>Bewegung</td><td>Radar: Ein Flugzeug springt auf seine neue Position, wenn der Sweep darüberläuft; neue Flugzeuge erscheinen erst dann. Fließend: Flugzeuge gleiten durchgehend, die Spur reicht bis zum Symbol.</td><td>Fließend</td></tr>
       <tr><td>Display</td><td>Normal oder um 180° gedreht</td><td>Normal</td></tr>
       <tr><td>Helligkeit</td><td>10 bis 255</td><td class="mono">200</td></tr>
       <tr><td>Mindesthöhe</td><td>Flugzeuge darunter ausblenden, in ft; <span class="mono">0</span> zeigt alles, auch am Boden</td><td class="mono">0</td></tr>
@@ -651,7 +651,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>Latitude / longitude</td><td>centre of the radar in decimal degrees, e.g. from a map service</td><td class="mono">50.0379 / 8.5622</td></tr>
       <tr><td>Units</td><td>metric (km, m, km/h) or aviation (nm, ft, kt)</td><td>metric</td></tr>
       <tr><td>Colour scheme</td><td>dark, light or automatic (light by day, dark from dusk; worked out from the location and the time from the internet). Holding <kbd>KEY</kbd> for 3 s switches directly.</td><td>dark</td></tr>
-      <tr><td>Motion</td><td>radar: an aircraft jumps to its new position when the sweep passes over it; new aircraft only appear then. Smooth: aircraft glide continuously, the trail reaches up to the symbol.</td><td>radar</td></tr>
+      <tr><td>Motion</td><td>radar: an aircraft jumps to its new position when the sweep passes over it; new aircraft only appear then. Smooth: aircraft glide continuously, the trail reaches up to the symbol.</td><td>smooth</td></tr>
       <tr><td>Display</td><td>normal or rotated by 180°</td><td>normal</td></tr>
       <tr><td>Brightness</td><td>10 to 255</td><td class="mono">200</td></tr>
       <tr><td>Minimum altitude</td><td>hide aircraft below this, in ft; <span class="mono">0</span> shows everything, including on the ground</td><td class="mono">0</td></tr>
@@ -1267,7 +1267,7 @@ onLang.push(thLang);
   var planes = [], list = [], selKey = null, sel = -1, auto = true;   // Auto-Modus ab Werk an
   var lastPoll = 0, lastCycle = 0, lastManual = -1e9, msgUntil = 0, running = false, visible = true;
   var paused = reduced.matches, sweepDeg = 45, lastFrame = 0, simTime = 0;
-  var smooth = false;  /* Bewegung: false = Radar (Position beim Überstreichen), true = fließend */
+  var smooth = true;  /* Bewegung: true = fließend (Standard), false = Radar (Position beim Überstreichen) */
   var keyOf = function (p) { return p.cs || p.r; };
   var rangeKm = function () { return RANGES[ri]; };
 

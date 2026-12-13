@@ -15,7 +15,7 @@ struct Settings {
   bool auto_cycle = true;       // step through aircraft automatically
   Lang lang = Lang::De;         // display and portal language
   Theme theme = Theme::Dark;    // colour scheme
-  Motion motion = Motion::Radar;  // how aircraft move on the scope
+  Motion motion = Motion::Smooth;  // how aircraft move on the scope
   char fr24_key[512] = "";      // Flightradar24 API token; empty = use adsb.fi
   uint16_t fr24_poll_s = cfg::kFr24DefaultPollS;  // seconds between Flightradar24 queries
 };

@@ -69,7 +69,7 @@ rechte Hälfte antippen = nächstes Flugzeug, Reichweite oben links antippen = n
 | Breitengrad / Längengrad | Mittelpunkt des Radars in Dezimalgrad (z. B. aus Google Maps) | 50.0379 / 8.5622 (Frankfurt) |
 | Einheiten | Metrisch (km, m, km/h) oder Luftfahrt (nm, ft, kt) | Metrisch |
 | Design | Dunkel, Hell oder Automatisch (tags hell, nachts dunkel; Sonnenstand aus Standort und NTP-Zeit). KEY 3 s schaltet direkt um | Dunkel |
-| Bewegung | Radar: Position springt, wenn der Sweep darüberläuft (neue Flugzeuge erscheinen erst dann) · Fließend: Flugzeuge gleiten durchgehend, Spur bis zum Symbol | Radar |
+| Bewegung | Radar: Position springt, wenn der Sweep darüberläuft (neue Flugzeuge erscheinen erst dann) · Fließend: Flugzeuge gleiten durchgehend, Spur bis zum Symbol | Fließend |
 | Display | Normal oder um 180° gedreht (USB-Buchse auf der anderen Seite) | Normal |
 | Helligkeit | 10–255 | 200 |
 | Mindesthöhe | Flugzeuge darunter ausblenden, in ft (`0` = alles, auch am Boden) | 0 |
