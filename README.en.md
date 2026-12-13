@@ -1,0 +1,183 @@
+# Air Traffic Monitor – ADS-B radar for the LilyGO T-Display-S3
+
+🇩🇪 [Deutsch](README.md) · 🇬🇧 **English**
+
+Live air traffic around your location on the 1.9″ display of the **LilyGO T-Display-S3**:
+a radar with a rotating sweep on the left, the data of the selected flight on the right.
+
+![Radar with flight details](docs/img/radar-metric.png)
+
+The idea and the data sources come from **[FlightScnr](https://github.com/yashmulgaonkar/FlightScnr)**
+by yashmulgaonkar (for the round LilyGO T-Encoder Pro and Waveshare Knob).
+This firmware is a lean reimplementation for the rectangular 320×170 display
+with two buttons, with or without touch.
+
+## Features
+
+- **Radar (left, 174×170):** radius 82 pixels over the full display height; three range rings, north up, sweep with afterglow,
+  aircraft symbols pointing in the direction of flight (either refreshed when the sweep passes, like a real radar, or moving smoothly),
+  position trail, traffic just
+  outside the range as a marker at the edge.
+  Military in orange, emergency squawk (7500/7600/7700) in red.
+- **Anti-aliased drawing:** lines, rings, symbols and text with smooth edges and
+  sub-pixel positions; font **B612** (Airbus cockpit font) with umlauts
+  and special characters as in “Zürich” or “São Paulo”.
+- **Flight details (right):** callsign, airline, route (IATA codes and cities),
+  altitude with climb/descent arrow, speed, distance, heading, type, registration.
+- **Data:** [adsb.fi](https://adsb.fi) (open API, about every 3 s), on failure automatically
+  [adsb.lol](https://adsb.lol) and as a last fallback the [OpenSky Network](https://opensky-network.org),
+  route and airline from [adsbdb.com](https://www.adsbdb.com) only for the selected flight (cached).
+- **Range:** 5 / 10 / 20 / 40 / 80 km, in aviation units 3 / 5 / 10 / 20 / 40 nm.
+- **German or English** for the display and the settings page.
+- **Auto mode** (on by default): switches to the next aircraft in range every 8 s.
+- **Flightradar24 (optional):** with your own API token as the preferred data source, token entered in the setup portal.
+- **Setup from your phone:** Wi-Fi and settings via a captive portal, no code changes.
+
+| Aviation units + auto mode | No traffic | Wi-Fi setup |
+|---|---|---|
+| ![](docs/img/radar-aviation.png) | ![](docs/img/empty.png) | ![](docs/img/setup.png) |
+
+*(The images are rendered with `tools/preview` from exactly the drawing code of the firmware.)*
+
+## Operation
+
+The display is used in landscape; the two buttons sit next to the USB-C socket.
+
+| Button | short press | long hold |
+|---|---|---|
+| **BOOT** (GPIO 0) | next aircraft | 1 s: auto mode on/off |
+| **KEY** (GPIO 14) | next range | 3 s: switch light/dark · 8 s: open the settings portal |
+| **KEY** 2× short | switch light/dark (a single press waits 0.3 s for this) | |
+
+**Holding KEY while switching on** also opens the portal (e.g. for a new Wi-Fi).
+
+BOOT only steps through the aircraft **within** the range (sorted by distance).
+If the selected aircraft no longer appears in the data, the selection jumps to the nearest one.
+
+**Touch version** (T-Display-S3 Touch, separate firmware): tap an aircraft on the radar = select,
+tap the right half = next aircraft, tap the range at the top left = next range,
+hold 1 s = auto mode on/off, double tap = light/dark. The buttons keep working.
+
+## Setup
+
+1. Flash the firmware (see below).
+2. On first start the device opens the access point **`AirTraffic-Setup`**.
+   Connect your phone; the setup page usually opens by itself, otherwise open `http://192.168.4.1`.
+3. **Configure WiFi**: choose the Wi-Fi, enter the password, save.
+4. For location and settings hold KEY for 8 s, then open **Setup** in the portal:
+
+| Field | Meaning | Default |
+|---|---|---|
+| Sprache / Language | German or English for the display and the settings page | German |
+| Latitude / longitude | center of the radar in decimal degrees (e.g. from Google Maps) | 50.0379 / 8.5622 (Frankfurt) |
+| Units | metric (km, m, km/h) or aviation (nm, ft, kt) | metric |
+| Theme | dark, light or automatic (light by day, dark at night; sun position from location and NTP time). KEY 3 s switches directly | dark |
+| Motion | radar: the position jumps when the sweep passes over it (new aircraft only appear then) · smooth: aircraft glide continuously, trail up to the symbol | smooth |
+| Display | normal or rotated by 180° (USB socket on the other side) | normal |
+| Brightness | 10–255 | 200 |
+| Minimum altitude | hide aircraft below, in ft (`0` = everything, including on the ground) | 0 |
+| Auto mode | on: next aircraft every 8 s · off: only with BOOT | on |
+| API token (Flightradar24) | optional; leave empty = unchanged, `-` = delete | empty |
+| Query every … seconds | interval of the Flightradar24 queries (min. 5) | 30 |
+
+### Flightradar24
+
+With a subscription to the official [Flightradar24 API](https://fr24api.flightradar24.com/), enter the API token
+in the portal; the aircraft then come from Flightradar24 first (`/api/live/flight-positions/full`),
+including departure and destination airport. Cities still come from adsbdb.com.
+
+- The token is only stored in the device and is not shown again in the portal.
+- The connection checks the server certificate against the built-in Mozilla root certificates
+  (`src/certs/ca_bundle.h`, regenerate with `python3 tools/certs/make_ca_bundle.py`).
+- Every query costs credits. The default is one query every 30 s; in between the device moves
+  the aircraft along their course. Check the usage in the FR24 customer area.
+- With an invalid token or no credits left the radar shows `FR24 401`/`FR24 402` at the bottom right
+  and uses the free sources for 10 minutes. As long as FR24 delivers, a grey `FR24` is shown there.
+
+### Data sources and fallback
+
+The device uses the first source that answers:
+
+| # | Source | Interval | Note at the bottom right |
+|---|--------|---------|----------------------|
+| 1 | Flightradar24 (only with token) | 30 s (adjustable) | `FR24` |
+| 2 | adsb.fi `/api/v3/lat/…/lon/…/dist/…` | 3 s | – |
+| 3 | adsb.lol `/v2/point/…/…/…` | 5 s | `adsb.lol` |
+| 4 | OpenSky `/api/states/all` (anonymous, about 400 queries/day) | 90 s | `OpenSky` |
+
+Two errors in a row or an HTTP 4xx right away: pause the source for 2 minutes and ask the next one immediately.
+HTTP 429: 10 minutes (OpenSky 30). After that the source is tried again, so the device returns
+to the preferred source by itself. Every switch is logged on the serial console (`[feed] …`).
+
+The settings are stored in flash (NVS) and are kept after a restart.
+
+## Build and flash
+
+Requirement: [PlatformIO](https://platformio.org/) (VS Code extension or CLI).
+
+```bash
+pio run -t upload                          # build + flash (without touch)
+pio run -e t-display-s3-touch -t upload    # touch version
+pio device monitor       # serial log at 115200 baud
+```
+
+The browser installer on the project page offers both variants; `tools/build-webflash.sh` builds the
+images for it (`docs/firmware/air-traffic-monitor.bin` and `air-traffic-monitor-touch.bin`).
+
+If the board is not detected: hold **BOOT**, briefly press **RST**, release BOOT, then upload again.
+
+Libraries used (downloaded by PlatformIO automatically):
+[GFX Library for Arduino](https://github.com/moononournation/Arduino_GFX) 1.4.9,
+[ArduinoJson](https://arduinojson.org/) 7,
+[WiFiManager](https://github.com/tzapu/WiFiManager) 2.0.17.
+Platform: espressif32 6.9.0 (Arduino-ESP32 2.0.17).
+
+### Hardware
+
+| | |
+|---|---|
+| Board | LilyGO T-Display-S3, ESP32-S3R8 (16 MB flash, 8 MB OPI PSRAM), without or with touch |
+| Display | 1.9″ IPS, ST7789, 170×320, 8-bit parallel bus (i8080) |
+| Pins | D0–D7 = 39, 40, 41, 42, 45, 46, 47, 48 · WR 8 · RD 9 · DC 7 · CS 6 · RST 5 · backlight 38 · power on 15 |
+| Buttons | GPIO 0 (BOOT), GPIO 14 (KEY) |
+| Touch | CST816 (0x15) or CST328 (0x1A), detected automatically · SDA 18 · SCL 17 · INT 16 · RST 21 |
+
+GPIO 15 is set HIGH at start so the display also gets power on battery.
+The image is drawn completely in a buffer in PSRAM and transferred in one piece, so it does not flicker.
+
+## Project structure
+
+```
+src/
+  main.cpp       setup, main loop, buttons, selection, Wi-Fi portal
+  feed.cpp/.h    background task (core 0): queries with fallback FR24 → adsb.fi → adsb.lol → OpenSky, adsbdb routes, cache
+  ui.cpp/.h      drawing of radar and info panel (hardware independent)
+  model.h        data types, units, geodesy
+  settings.*     settings in NVS
+  button.h       debounced buttons (short/long)
+  touch.cpp/.h   touch controller CST816/CST328 (only with -D ATM_TOUCH=1)
+  config.h       pins, layout, timings
+  certs/         root certificates for the Flightradar24 connection (generated by tools/certs)
+  aa.cpp/.h      anti-aliased lines, circles, areas and text in the frame buffer
+  fonts/         B612 as anti-aliased 4-bit font (generated by tools/fontgen)
+tools/preview/   renders the interface on the PC as PNG (--bench measures the drawing time)
+tools/fontgen/   converts B612 into the device fonts (pip install freetype-py)
+boards/          PlatformIO board definition (16 MB flash, OPI PSRAM)
+```
+
+Adjusting the layout is quickest with the PC preview, without flashing every time: see [tools/preview/README.md](tools/preview/README.md) (German).
+
+## Notes
+
+- **Not for safety-critical purposes.** The data comes from free community feeds;
+  it can be incomplete, delayed or wrong.
+- adsb.fi, adsb.lol (data under ODbL), OpenSky and adsbdb.com are free services. Please do not shorten the query interval
+  (adsb.fi publicly allows about 1 request per second).
+- According to its terms, the route data from adsbdb.com may only be displayed,
+  not redistributed.
+
+## License
+
+[CC BY-NC-SA 4.0](LICENSE). The project builds on FlightScnr (same license).
+The font *B612* (Airbus/Polarsys) is under the SIL Open Font License 1.1
+(`tools/fontgen/ttf/OFL.txt`).
