@@ -115,10 +115,6 @@ main>h1{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:
  background:var(--card);border-bottom:1px solid var(--line);font-weight:600;font-size:clamp(13px,4.4vw,17px);letter-spacing:.01em}
 main>h1::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:calc(var(--sat) + 50vh);background:var(--card)}
 main>h1 .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#printBtn{position:absolute;right:calc(8px + env(safe-area-inset-right));top:calc(var(--sat) + 10px);width:44px;height:44px;border:0;
- border-radius:var(--rad);background:transparent;color:var(--fg);cursor:pointer;display:flex;align-items:center;justify-content:center}
-#printBtn:hover{background:var(--hov)}
-#printBtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
 
 /* Gruppen */
 .grp>h2{display:flex;align-items:center;gap:10px;min-height:52px;margin:0;padding:0 2px;font-size:18px;font-weight:700;
@@ -211,7 +207,9 @@ a.row::after{content:"›";margin-left:auto;color:var(--acc);font-size:22px;font
 kbd{font:12.5px var(--mono);background:var(--card2);border:1px solid var(--line);border-bottom-width:2px;border-radius:var(--rad);padding:1px 6px;white-space:nowrap}
 .mono{font-family:var(--mono);font-size:.9em}
 .hl{background:var(--hov)!important;transition:background .3s}
-.dot{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:6px}   /* Farbmuster der Geräteanzeige */
+.sym{display:inline-block;width:28px;height:28px;border-radius:6px;vertical-align:middle;margin-right:8px;background:#020e05}   /* Symbole wie auf der Geräteanzeige */
+.sym svg{display:block;width:100%;height:100%}
+.sym+.sym{margin-left:-4px}
 @media (max-width:600px){
  .tw{overflow:visible}
  .doc table,.doc tbody,.doc tr,.doc td{display:block;width:auto}
@@ -227,6 +225,10 @@ kbd{font:12.5px var(--mono);background:var(--card2);border:1px solid var(--line)
 /* Browser-Installation und serielle Konsole */
 .flash{margin:12px 0}
 esp-web-install-button{display:block}
+.fwsel{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.fwsel label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--rad);cursor:pointer;background:var(--card2)}
+.fwsel label:has(input:checked){border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.fwsel input{accent-color:var(--acc);width:18px;height:18px;margin:0}
 .flashbtn{min-height:44px;padding:0 20px;border:0;border-radius:var(--rad);background:var(--acc);color:var(--accfg);font-weight:700;font-size:15px;cursor:pointer}
 .flashbtn:hover{filter:brightness(1.1)}
 .msg{display:block;padding:10px 12px;border-radius:var(--rad);border-left:3px solid var(--acc);background:var(--card2);font-size:14px}
@@ -261,7 +263,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
  :root,:root[data-theme]{--bg:#fff;--card:#fff;--card2:#f2f2f5;--fg:#000;--mute:#38383d;--line:#d0d0d6;--hov:#e9e9ee;--acc:#5f6368;--accfg:#fff;--warn:#c2410c;--warnbg:#fbece4}
  html,body{background:#fff}
  body{padding:0}
- #prog,#menuBtn,#nav,#shade,#printBtn,#allBtn,.simbar,.simhint,.flash,.sercon .scbar,.navc{display:none!important}
+ #prog,#menuBtn,#nav,#shade,#allBtn,.simbar,.simhint,.flash,.sercon .scbar,.navc{display:none!important}
  main,html.navoff main{margin:0!important;padding:0!important;max-width:none}
  main>h1{position:static;height:auto;padding:0 0 12px;border:0;font-size:22px}
  main>h1::before{display:none}
@@ -340,7 +342,6 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 
 <main>
  <h1><span class="ttl">Air Traffic Monitor</span>
-  <button id="printBtn" type="button" aria-label="Drucken / Print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3"/><path d="M7 14h10v7H7z"/></svg></button>
  </h1>
 
  <!-- ===== Projekt ===== -->
@@ -467,7 +468,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
       <tr><td>Speicher</td><td>16 MB Flash, 8 MB OPI-PSRAM</td></tr>
       <tr><td>Display</td><td>1,9″ IPS, ST7789, 170 × 320, 8-Bit-Parallelbus</td></tr>
       <tr><td>Tasten</td><td>BOOT (GPIO 0), KEY (GPIO 14), dazu RST</td></tr>
-      <tr><td>Variante</td><td>Version ohne Touch; die Touch-Version funktioniert ebenfalls, Touch wird nicht genutzt</td></tr>
+      <tr><td>Varianten</td><td>ohne Touch und mit Touch (CST816 bzw. CST328); für beide gibt es eine eigene Firmware (<a href="#kap3-1">3.1</a>)</td></tr>
      </tbody></table></div>
     <div class="warn"><b>PSRAM ist Pflicht.</b> Bildpuffer und Datenlisten liegen im PSRAM. Ohne ihn zeigt das Gerät „Kein PSRAM gefunden“ und hält an.</div>
     <h3 id="kap2-2"><span class="num">2.2</span>Pinbelegung</h3>
@@ -481,6 +482,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
       <tr><td>Hintergrundlicht</td><td class="mono">38 (PWM)</td></tr>
       <tr><td>Display-Versorgung</td><td class="mono">15 (wird beim Start HIGH gesetzt, nötig im Akkubetrieb)</td></tr>
       <tr><td>Taste BOOT / KEY</td><td class="mono">0 / 14</td></tr>
+      <tr><td>Touch SDA / SCL / INT / RST</td><td class="mono">18 / 17 / 16 / 21 (nur Touch-Version)</td></tr>
       <tr><td>Akkuspannung</td><td class="mono">4 (derzeit nicht ausgewertet)</td></tr>
      </tbody></table></div>
    </div>
@@ -494,7 +496,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
       <tr><td>Memory</td><td>16 MB flash, 8 MB OPI PSRAM</td></tr>
       <tr><td>Display</td><td>1.9″ IPS, ST7789, 170 × 320, 8-bit parallel bus</td></tr>
       <tr><td>Buttons</td><td>BOOT (GPIO 0), KEY (GPIO 14), plus RST</td></tr>
-      <tr><td>Variant</td><td>non-touch version; the touch version works too, touch is not used</td></tr>
+      <tr><td>Variants</td><td>without and with touch (CST816 or CST328); each has its own firmware (<a href="#kap3-1-en">3.1</a>)</td></tr>
      </tbody></table></div>
     <div class="warn"><b>PSRAM is required.</b> Frame buffer and data lists live in PSRAM. Without it the device shows “Kein PSRAM gefunden” (no PSRAM found) and stops.</div>
     <h3 id="kap2-2-en"><span class="num">2.2</span>Pin map</h3>
@@ -508,6 +510,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
       <tr><td>Backlight</td><td class="mono">38 (PWM)</td></tr>
       <tr><td>Display power</td><td class="mono">15 (set HIGH at start, needed on battery)</td></tr>
       <tr><td>Button BOOT / KEY</td><td class="mono">0 / 14</td></tr>
+      <tr><td>Touch SDA / SCL / INT / RST</td><td class="mono">18 / 17 / 16 / 21 (touch version only)</td></tr>
       <tr><td>Battery voltage</td><td class="mono">4 (not used yet)</td></tr>
      </tbody></table></div>
    </div>
@@ -522,7 +525,12 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
     <h3 id="kap3-1"><span class="num">3.1</span>Im Browser installieren</h3>
     <p>Ohne Entwicklungsumgebung: Die Seite schreibt die fertige Firmware direkt per USB auf das Board. Das geht in Chrome oder Edge am Computer (Web Serial), nicht auf dem Handy und nicht in Safari oder Firefox.</p>
     <div class="step"><b class="n">1</b><div>Board mit einem USB-C-<b>Datenkabel</b> an den Computer anschließen.</div></div>
-    <div class="step"><b class="n">2</b><div>Auf <b>Firmware installieren</b> klicken und den Anschluss wählen (meist „USB JTAG/serial debug unit“ oder „ESP32-S3“).</div></div>
+    <div class="step"><b class="n">2</b><div>Board-Version wählen. Die Touch-Version erkennt man am Touch-Display; beide Boards haben die gleiche Größe und die gleichen Tasten.</div></div>
+    <div class="fwsel" role="radiogroup" aria-label="Board-Version">
+     <label><input type="radio" name="fw-de" value="" checked> T-Display-S3 (ohne Touch)</label>
+     <label><input type="radio" name="fw-de" value="-touch"> T-Display-S3 Touch</label>
+    </div>
+    <div class="step"><b class="n">3</b><div>Auf <b>Firmware installieren</b> klicken und den Anschluss wählen (meist „USB JTAG/serial debug unit“ oder „ESP32-S3“).</div></div>
     <div class="flash">
      <esp-web-install-button manifest="firmware/manifest.json">
       <button slot="activate" type="button" class="flashbtn">Firmware installieren</button>
@@ -530,8 +538,8 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
       <span slot="not-allowed" class="msg warn">Die Installation geht nur über HTTPS oder localhost.</span>
      </esp-web-install-button>
     </div>
-    <div class="step"><b class="n">3</b><div>Beim ersten Mal <b>Gerät löschen</b> bestätigen. Danach dauert das Schreiben etwa eine Minute.</div></div>
-    <div class="step"><b class="n">4</b><div>Zum Schluss <kbd>RST</kbd> drücken. Das Gerät startet und öffnet das WLAN-Portal (<a href="#kap3-4">3.4</a>).</div></div>
+    <div class="step"><b class="n">4</b><div>Beim ersten Mal <b>Gerät löschen</b> bestätigen. Danach dauert das Schreiben etwa eine Minute.</div></div>
+    <div class="step"><b class="n">5</b><div>Zum Schluss <kbd>RST</kbd> drücken. Das Gerät startet und öffnet das WLAN-Portal (<a href="#kap3-4">3.4</a>).</div></div>
     <div class="note">Wird kein Anschluss angeboten oder bricht die Verbindung ab: <kbd>BOOT</kbd> halten, <kbd>RST</kbd> kurz drücken, <kbd>BOOT</kbd> loslassen und es erneut versuchen.</div>
 
     <h3 id="kap3-2"><span class="num">3.2</span>Serielle Konsole</h3>
@@ -541,7 +549,12 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
     <h3 id="kap3-1-en"><span class="num">3.1</span>Install in the browser</h3>
     <p>No development tools needed: this page writes the ready-made firmware to the board over USB. It works in Chrome or Edge on a computer (Web Serial), not on phones and not in Safari or Firefox.</p>
     <div class="step"><b class="n">1</b><div>Connect the board to the computer with a USB-C <b>data cable</b>.</div></div>
-    <div class="step"><b class="n">2</b><div>Click <b>Install firmware</b> and choose the port (usually “USB JTAG/serial debug unit” or “ESP32-S3”).</div></div>
+    <div class="step"><b class="n">2</b><div>Choose the board version. The touch version has a touch screen; both boards have the same size and the same buttons.</div></div>
+    <div class="fwsel" role="radiogroup" aria-label="Board version">
+     <label><input type="radio" name="fw-en" value="" checked> T-Display-S3 (no touch)</label>
+     <label><input type="radio" name="fw-en" value="-touch"> T-Display-S3 Touch</label>
+    </div>
+    <div class="step"><b class="n">3</b><div>Click <b>Install firmware</b> and choose the port (usually “USB JTAG/serial debug unit” or “ESP32-S3”).</div></div>
     <div class="flash">
      <esp-web-install-button manifest="firmware/manifest.json">
       <button slot="activate" type="button" class="flashbtn">Install firmware</button>
@@ -549,8 +562,8 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
       <span slot="not-allowed" class="msg warn">Installing only works over HTTPS or on localhost.</span>
      </esp-web-install-button>
     </div>
-    <div class="step"><b class="n">3</b><div>On the first install, confirm <b>Erase device</b>. Writing then takes about a minute.</div></div>
-    <div class="step"><b class="n">4</b><div>Finally press <kbd>RST</kbd>. The device starts and opens the Wi-Fi portal (<a href="#kap3-4-en">3.4</a>).</div></div>
+    <div class="step"><b class="n">4</b><div>On the first install, confirm <b>Erase device</b>. Writing then takes about a minute.</div></div>
+    <div class="step"><b class="n">5</b><div>Finally press <kbd>RST</kbd>. The device starts and opens the Wi-Fi portal (<a href="#kap3-4-en">3.4</a>).</div></div>
     <div class="note">If no port is offered or the connection drops: hold <kbd>BOOT</kbd>, tap <kbd>RST</kbd>, release <kbd>BOOT</kbd> and try again.</div>
 
     <h3 id="kap3-2-en"><span class="num">3.2</span>Serial console</h3>
@@ -666,6 +679,15 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>KEY (GPIO 14)</td><td>nächste Reichweite</td><td>3 s: Einstellungs-Portal</td></tr>
       <tr><td>KEY beim Einschalten</td><td colspan="2">Portal sofort öffnen, z. B. für ein neues WLAN</td></tr>
      </tbody></table></div>
+    <p>Mit der Touch-Firmware geht es zusätzlich über den Bildschirm; die Tasten funktionieren weiter:</p>
+    <div class="tw"><table>
+     <thead><tr><th>Berührung</th><th>Wirkung</th></tr></thead>
+     <tbody>
+      <tr><td>Flugzeug im Radar antippen</td><td>auswählen</td></tr>
+      <tr><td>rechte Hälfte antippen</td><td>nächstes Flugzeug</td></tr>
+      <tr><td>Reichweite oben links antippen</td><td>nächste Reichweite</td></tr>
+      <tr><td>1 s irgendwo halten</td><td>Auto-Modus an/aus</td></tr>
+     </tbody></table></div>
     <ul>
      <li>Geblättert wird nach Entfernung, und zwar nur durch Flugzeuge <b>innerhalb</b> des äußeren Rings, sofern es welche gibt.</li>
      <li>Taucht das gewählte Flugzeug nicht mehr in den Daten auf, springt die Auswahl zum nächstgelegenen.</li>
@@ -675,17 +697,17 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <div class="tw"><table>
      <thead><tr><th>Zeichen</th><th>Bedeutung</th></tr></thead>
      <tbody>
-      <tr><td><span class="dot" style="background:#78ff96"></span>Grüner Pfeil</td><td>Flugzeug, Spitze in Flugrichtung; hell direkt nach dem Sweep, danach blasser</td></tr>
-      <tr><td><span class="dot" style="background:#ffd600"></span>Gelb mit Ecken</td><td>ausgewähltes Flugzeug mit Rufzeichen</td></tr>
-      <tr><td><span class="dot" style="background:#ff783c"></span>Orange</td><td>Militär (Kennzeichnung aus den adsb.fi-Daten)</td></tr>
-      <tr><td><span class="dot" style="background:#ff2828"></span>Rot</td><td>Notfall-Squawk: 7500 Entführung, 7600 Funkausfall, 7700 Notfall</td></tr>
-      <tr><td><span class="dot" style="background:#6e8273"></span>Grau</td><td>Flugzeug am Boden</td></tr>
-      <tr><td>Kleines Quadrat</td><td>Flugrichtung unbekannt</td></tr>
-      <tr><td>Punktspur</td><td>die letzten Positionen</td></tr>
-      <tr><td>Marke am Rand</td><td>Flugzeug außerhalb der Reichweite in dieser Richtung</td></tr>
-      <tr><td><span class="dot" style="background:#00dcff"></span>Pfeil hoch / <span class="dot" style="background:#ff50dc"></span>runter</td><td>steigt bzw. sinkt mit mehr als 250 ft/min (neben „HÖHE“)</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#78ff96"></span>Grüner Pfeil</td><td>Flugzeug, Spitze in Flugrichtung; hell direkt nach dem Sweep, danach blasser</td></tr>
+      <tr><td><span class="sym" data-s="sel" data-c="#ffd600"></span>Gelb mit Ecken</td><td>ausgewähltes Flugzeug mit Rufzeichen</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#ff783c"></span>Orange</td><td>Militär (Kennzeichnung aus den adsb.fi-Daten)</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#ff2828"></span>Rot</td><td>Notfall-Squawk: 7500 Entführung, 7600 Funkausfall, 7700 Notfall</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#6e8273"></span>Grau</td><td>Flugzeug am Boden</td></tr>
+      <tr><td><span class="sym" data-s="dot"></span>Kleiner Punkt</td><td>Flugrichtung unbekannt</td></tr>
+      <tr><td><span class="sym" data-s="trail"></span>Punktspur</td><td>die letzten Positionen</td></tr>
+      <tr><td><span class="sym" data-s="rim"></span>Marke am Rand</td><td>Flugzeug außerhalb der Reichweite in dieser Richtung</td></tr>
+      <tr><td><span class="sym" data-s="up"></span><span class="sym" data-s="down"></span>Grün hoch / rot runter</td><td>steigt bzw. sinkt mit mehr als 250 ft/min (neben „HÖHE“)</td></tr>
      </tbody></table></div>
-    <p>Die Farbmuster zeigen die Farben der Geräteanzeige.</p>
+    <p>Die Symbole zeigen Form und Farbe wie auf dem Display.</p>
    </div>
    <div data-l="en">
     <h3 id="kap4-1-en"><span class="num">4.1</span>Buttons</h3>
@@ -697,6 +719,15 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>KEY (GPIO 14)</td><td>next range</td><td>3 s: settings portal</td></tr>
       <tr><td>KEY at power-on</td><td colspan="2">open the portal right away, e.g. for a new Wi-Fi network</td></tr>
      </tbody></table></div>
+    <p>With the touch firmware you can also use the screen; the buttons keep working:</p>
+    <div class="tw"><table>
+     <thead><tr><th>Touch</th><th>Action</th></tr></thead>
+     <tbody>
+      <tr><td>tap an aircraft in the radar</td><td>select it</td></tr>
+      <tr><td>tap the right half</td><td>next aircraft</td></tr>
+      <tr><td>tap the range (top left)</td><td>next range</td></tr>
+      <tr><td>hold 1 s anywhere</td><td>auto mode on/off</td></tr>
+     </tbody></table></div>
     <ul>
      <li>Stepping goes by distance, and only through aircraft <b>inside</b> the outer ring if there are any.</li>
      <li>If the selected aircraft disappears from the data, the selection jumps to the nearest one.</li>
@@ -706,17 +737,17 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <div class="tw"><table>
      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
      <tbody>
-      <tr><td><span class="dot" style="background:#78ff96"></span>Green arrow</td><td>aircraft, tip in direction of flight; bright right after the sweep, then fading</td></tr>
-      <tr><td><span class="dot" style="background:#ffd600"></span>Yellow with corners</td><td>selected aircraft with callsign</td></tr>
-      <tr><td><span class="dot" style="background:#ff783c"></span>Orange</td><td>military (flag from the adsb.fi data)</td></tr>
-      <tr><td><span class="dot" style="background:#ff2828"></span>Red</td><td>emergency squawk: 7500 hijack, 7600 radio failure, 7700 emergency</td></tr>
-      <tr><td><span class="dot" style="background:#6e8273"></span>Grey</td><td>aircraft on the ground</td></tr>
-      <tr><td>Small square</td><td>direction unknown</td></tr>
-      <tr><td>Dotted trail</td><td>the most recent positions</td></tr>
-      <tr><td>Rim mark</td><td>aircraft outside the range in that direction</td></tr>
-      <tr><td><span class="dot" style="background:#00dcff"></span>Arrow up / <span class="dot" style="background:#ff50dc"></span>down</td><td>climbing or descending faster than 250 ft/min (next to “HÖHE”, altitude)</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#78ff96"></span>Green arrow</td><td>aircraft, tip in direction of flight; bright right after the sweep, then fading</td></tr>
+      <tr><td><span class="sym" data-s="sel" data-c="#ffd600"></span>Yellow with corners</td><td>selected aircraft with callsign</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#ff783c"></span>Orange</td><td>military (flag from the adsb.fi data)</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#ff2828"></span>Red</td><td>emergency squawk: 7500 hijack, 7600 radio failure, 7700 emergency</td></tr>
+      <tr><td><span class="sym" data-s="arrow" data-c="#6e8273"></span>Grey</td><td>aircraft on the ground</td></tr>
+      <tr><td><span class="sym" data-s="dot"></span>Small dot</td><td>direction unknown</td></tr>
+      <tr><td><span class="sym" data-s="trail"></span>Dotted trail</td><td>the most recent positions</td></tr>
+      <tr><td><span class="sym" data-s="rim"></span>Rim mark</td><td>aircraft outside the range in that direction</td></tr>
+      <tr><td><span class="sym" data-s="up"></span><span class="sym" data-s="down"></span>Green up / red down</td><td>climbing or descending faster than 250 ft/min (next to “HÖHE”, altitude)</td></tr>
      </tbody></table></div>
-    <p>The colour swatches show the colours of the device screen.</p>
+    <p>The symbols show shape and colour as on the display.</p>
    </div>
   </section>
  </div>
@@ -1032,8 +1063,6 @@ function applyLang() {
   sLang.value = lang();
   var o = sTheme.options;
   o[0].text = T('Automatisch', 'Automatic'); o[1].text = T('Hell', 'Light'); o[2].text = T('Dunkel', 'Dark');
-  $('#printBtn').title = T('Drucken / als PDF speichern', 'Print / save as PDF');
-  $('#printBtn').setAttribute('aria-label', $('#printBtn').title);
   $$('.navg').forEach(function (g) {
     var b = $('.navc', g);
     if (b) { b.setAttribute('aria-label', T('Unterkapitel ein-/ausblenden', 'Show/hide subsections')); }
@@ -1091,7 +1120,6 @@ window.addEventListener('beforeprint', function () {
 window.addEventListener('afterprint', function () {
   if (printClosed) { printClosed.forEach(function (g) { setGroup(g, false); }); printClosed = null; updateAllBtn(); }
 });
-$('#printBtn').addEventListener('click', function () { window.print(); });
 
 /* g) Serielle Konsole (Web Serial, 115200 Baud) */
 (function () {
@@ -1621,7 +1649,60 @@ onLang.push(thLang);
 applyLang();
 openHash();
 spy();
+/* ================= Legendensymbole (Formen und Farben wie ui.cpp) ================= */
+(function () {
+  function arrow(c, x, y, k) {  /* drawAircraftIcon, Spitze nach oben */
+    k = k || 7;
+    var p = [[x, y - k], [x - .8 * k, y + .8 * k], [x, y + .3 * k], [x + .8 * k, y + .8 * k]];
+    return '<path fill="' + c + '" d="M' + p.map(function (q) { return q[0] + ' ' + q[1]; }).join('L') + 'Z"/>';
+  }
+  var S = {
+    arrow: function (c) { return arrow(c, 14, 14); },
+    sel: function (c) {
+      var b = '', s = 10, l = 4;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (d) {
+        var x = 14 + d[0] * s, y = 14 + d[1] * s;
+        b += 'M' + (x - d[0] * l) + ' ' + y + 'H' + x + 'V' + (y - d[1] * l);
+      });
+      return arrow(c, 14, 14, 6.5) + '<path d="' + b + '" stroke="' + c + '" stroke-width="1.4" fill="none"/>';
+    },
+    dot: function () { return '<circle cx="14" cy="14" r="3.6" fill="#78ff96"/>'; },
+    trail: function () {
+      var o = '';
+      [[5, 23, .3], [8.5, 19.5, .5], [12, 16, .75]].forEach(function (d) {
+        o += '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="1.3" fill="#46be64" opacity="' + d[2] + '"/>';
+      });
+      return o + '<g transform="rotate(45 18 10)">' + arrow('#78ff96', 18, 10, 5.5) + '</g>';
+    },
+    rim: function () {
+      return '<path d="M3 23A21 21 0 0 1 25 5" stroke="#18602c" stroke-width="1.4" fill="none"/>' +
+        '<circle cx="11" cy="12.5" r="2" fill="#3c9650"/>';
+    },
+    up: function () { return '<path fill="#3ce65a" d="M14 7L21 18H7Z"/>'; },
+    down: function () { return '<path fill="#ff3c32" d="M14 21L21 10H7Z"/>'; }
+  };
+  $$('.sym').forEach(function (e) {
+    e.setAttribute('aria-hidden', 'true');
+    e.innerHTML = '<svg viewBox="0 0 28 28">' + S[e.getAttribute('data-s')](e.getAttribute('data-c')) + '</svg>';
+  });
 })();
+
+/* ================= Firmware-Variante (ohne / mit Touch) ================= */
+(function () {
+  var radios = $$('.fwsel input');
+  function setFw(v, save) {
+    radios.forEach(function (r) { r.checked = r.value === v; });
+    $$('esp-web-install-button').forEach(function (b) { b.setAttribute('manifest', 'firmware/manifest' + v + '.json'); });
+    if (save) { try { localStorage.setItem(KEY + 'fw', v); } catch (e) {} }
+  }
+  var v = '';
+  try { v = localStorage.getItem(KEY + 'fw') === '-touch' ? '-touch' : ''; } catch (e) {}
+  setFw(v, false);
+  radios.forEach(function (r) { r.addEventListener('change', function () { if (r.checked) { setFw(r.value, true); } }); });
+})();
+
+})();
+
 </script>
 </body>
 </html>

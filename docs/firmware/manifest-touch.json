@@ -1,0 +1,11 @@
+{
+  "name": "Air Traffic Monitor (Touch)",
+  "version": "1.0.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [{ "path": "air-traffic-monitor-touch.bin", "offset": 0 }]
+    }
+  ]
+}

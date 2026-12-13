@@ -38,6 +38,12 @@ constexpr int kPanelColOffset = 35;
 constexpr int kPinButtonA = 0;   // BOOT button
 constexpr int kPinButtonB = 14;  // KEY button
 
+// Touch controller (T-Display-S3 Touch only).
+constexpr int kPinTouchSda = 18;
+constexpr int kPinTouchScl = 17;
+constexpr int kPinTouchInt = 16;
+constexpr int kPinTouchRst = 21;
+
 // --- Screen layout (landscape) ---
 constexpr int kScreenW = 320;
 constexpr int kScreenH = 170;

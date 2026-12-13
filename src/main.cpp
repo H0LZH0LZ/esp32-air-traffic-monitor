@@ -8,6 +8,10 @@
  *   BOOT (GPIO0)  short: next aircraft          long (1 s): auto-cycle on/off
  *   KEY  (GPIO14) short: next range preset      long (3 s): setup portal (Wi-Fi + settings)
  *
+ * Touch build (T-Display-S3 Touch, -D ATM_TOUCH=1), buttons keep working:
+ *   tap an aircraft: select it    tap the info pane: next aircraft
+ *   tap the range (top left): next range preset    hold 1 s: auto-cycle on/off
+ *
  * Inspired by FlightScnr (https://github.com/yashmulgaonkar/FlightScnr).
  */
 #include <Arduino.h>
@@ -24,6 +28,9 @@
 #include "feed.h"
 #include "model.h"
 #include "settings.h"
+#if ATM_TOUCH
+#include "touch.h"
+#endif
 #include "ui.h"
 
 namespace {
@@ -50,7 +57,12 @@ PsramCanvas* g_canvas = nullptr;
 
 void applyBrightness() { analogWrite(cfg::kPinBacklight, settings::get().brightness); }
 
-void applyRotation() { g_panel->setRotation(settings::get().flip ? 3 : 1); }
+void applyRotation() {
+  g_panel->setRotation(settings::get().flip ? 3 : 1);
+#if ATM_TOUCH
+  touch::setFlipped(settings::get().flip);
+#endif
+}
 
 void displayInit() {
   g_bus = new Arduino_ESP32PAR8Q(cfg::kPinLcdDc, cfg::kPinLcdCs, cfg::kPinLcdWr, cfg::kPinLcdRd,
@@ -425,9 +437,25 @@ void openPortal() {
   applySettingsChange();
   g_btn_a.reset();
   g_btn_b.reset();
+#if ATM_TOUCH
+  touch::reset();
+#endif
 }
 
 // ---------------------------------------------------------------------------
+
+void toggleAutoCycle(uint32_t now) {
+  settings::get().auto_cycle = !settings::get().auto_cycle;
+  settings::save();
+  g_last_cycle_ms = now;
+}
+
+void nextRange() {
+  Settings& s = settings::get();
+  s.range_idx = (s.range_idx + 1) % kRangePresetCount;
+  settings::save();
+  pushQuery();
+}
 
 void handleButtons(uint32_t now) {
   switch (g_btn_a.poll(now)) {
@@ -436,22 +464,16 @@ void handleButtons(uint32_t now) {
       g_last_manual_ms = now;
       break;
     case Button::Event::Long:
-      settings::get().auto_cycle = !settings::get().auto_cycle;
-      settings::save();
-      g_last_cycle_ms = now;
+      toggleAutoCycle(now);
       break;
     default:
       break;
   }
 
   switch (g_btn_b.poll(now)) {
-    case Button::Event::Short: {
-      Settings& s = settings::get();
-      s.range_idx = (s.range_idx + 1) % kRangePresetCount;
-      settings::save();
-      pushQuery();
+    case Button::Event::Short:
+      nextRange();
       break;
-    }
     case Button::Event::Long:
       openPortal();
       break;
@@ -459,6 +481,54 @@ void handleButtons(uint32_t now) {
       break;
   }
 }
+
+#if ATM_TOUCH
+/** Aircraft closest to a screen point in the radar pane, or -1 if none is near. */
+int aircraftAt(int16_t x, int16_t y) {
+  const float range = currentRangeKm();
+  const float px_per_km = cfg::kRadarRadius / range;
+  int best = -1;
+  float best_d2 = 20.0f * 20.0f;  // fingers are wide: 20 px catch radius
+  for (int i = 0; i < g_count; ++i) {
+    const Aircraft& a = g_view[i];
+    const float r = a.dist_km > range ? cfg::kRadarRadius - 4 : a.dist_km * px_per_km;
+    const float b = a.bearing_deg * static_cast<float>(M_PI) / 180.0f;
+    const float dx = cfg::kRadarCx + sinf(b) * r - x;
+    const float dy = cfg::kRadarCy - cosf(b) * r - y;
+    const float d2 = dx * dx + dy * dy;
+    if (d2 < best_d2) {
+      best_d2 = d2;
+      best = i;
+    }
+  }
+  return best;
+}
+
+void handleTouch(uint32_t now) {
+  const touch::Gesture g = touch::poll(now);
+  switch (g.event) {
+    case touch::Event::Tap:
+      if (g.x >= cfg::kInfoPaneX) {
+        selectNext();
+        g_last_manual_ms = now;
+      } else if (g.x < 48 && g.y < 22) {
+        nextRange();
+      } else {
+        const int i = aircraftAt(g.x, g.y);
+        if (i >= 0) {
+          select(i);
+          g_last_manual_ms = now;
+        }
+      }
+      break;
+    case touch::Event::Long:
+      toggleAutoCycle(now);
+      break;
+    default:
+      break;
+  }
+}
+#endif
 
 void tickAutoCycle(uint32_t now) {
   if (!settings::get().auto_cycle) return;
@@ -575,6 +645,9 @@ void setup() {
   displayInit();
   g_btn_a.begin();
   g_btn_b.begin();
+#if ATM_TOUCH
+  touch::begin();
+#endif
 
   g_list = static_cast<Aircraft*>(
       heap_caps_malloc(sizeof(Aircraft) * cfg::kMaxAircraft, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
@@ -625,6 +698,9 @@ void loop() {
   const uint32_t now = millis();
 
   handleButtons(now);
+#if ATM_TOUCH
+  handleTouch(now);
+#endif
 
   if (feed::takeSnapshot(g_list, cfg::kMaxAircraft, &g_count, &g_seq)) {
     g_snapshot_ms = now;

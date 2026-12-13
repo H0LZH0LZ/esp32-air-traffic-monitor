@@ -8,7 +8,7 @@ links ein Radar mit umlaufendem Sweep, rechts die Daten des ausgewählten Flugs.
 Die Idee und die Datenquellen stammen aus **[FlightScnr](https://github.com/yashmulgaonkar/FlightScnr)**
 von yashmulgaonkar (für den runden LilyGO T-Encoder Pro bzw. Waveshare Knob).
 Diese Firmware ist eine schlanke Neuumsetzung für das rechteckige 320×170-Display
-mit zwei Tasten und ohne Touch.
+mit zwei Tasten, wahlweise mit oder ohne Touch.
 
 ## Funktionen
 
@@ -49,6 +49,10 @@ Das Display wird quer benutzt; die beiden Tasten sitzen neben der USB-C-Buchse.
 Mit BOOT wird nur durch die Flugzeuge **innerhalb** der Reichweite geblättert (nach Entfernung sortiert).
 Taucht das gewählte Flugzeug nicht mehr in den Daten auf, springt die Auswahl zum nächstgelegenen.
 
+**Touch-Version** (T-Display-S3 Touch, eigene Firmware): Flugzeug im Radar antippen = auswählen,
+rechte Hälfte antippen = nächstes Flugzeug, Reichweite oben links antippen = nächste Reichweite,
+1 s halten = Auto-Modus an/aus. Die Tasten funktionieren weiter.
+
 ## Einrichtung
 
 1. Firmware flashen (siehe unten).
@@ -88,9 +92,13 @@ Die Einstellungen liegen im Flash (NVS) und bleiben nach einem Neustart erhalten
 Voraussetzung: [PlatformIO](https://platformio.org/) (VS Code-Erweiterung oder CLI).
 
 ```bash
-pio run -t upload        # bauen + flashen
+pio run -t upload                          # bauen + flashen (ohne Touch)
+pio run -e t-display-s3-touch -t upload    # Touch-Version
 pio device monitor       # serielles Log mit 115200 Baud
 ```
+
+Der Browser-Installer auf der Projektseite bietet beide Varianten an; `tools/build-webflash.sh` baut die
+Images dafür (`docs/firmware/air-traffic-monitor.bin` und `air-traffic-monitor-touch.bin`).
 
 Wird das Board nicht erkannt: **BOOT** halten, **RST** kurz drücken, BOOT loslassen, dann erneut hochladen.
 
@@ -104,10 +112,11 @@ Plattform: espressif32 6.9.0 (Arduino-ESP32 2.0.17).
 
 | | |
 |---|---|
-| Board | LilyGO T-Display-S3, ESP32-S3R8 (16 MB Flash, 8 MB OPI-PSRAM), Version ohne Touch |
+| Board | LilyGO T-Display-S3, ESP32-S3R8 (16 MB Flash, 8 MB OPI-PSRAM), ohne Touch oder mit Touch |
 | Display | 1,9″ IPS, ST7789, 170×320, 8-Bit-Parallelbus (i8080) |
 | Pins | D0–D7 = 39, 40, 41, 42, 45, 46, 47, 48 · WR 8 · RD 9 · DC 7 · CS 6 · RST 5 · Hintergrundlicht 38 · Power-On 15 |
 | Tasten | GPIO 0 (BOOT), GPIO 14 (KEY) |
+| Touch | CST816 (0x15) oder CST328 (0x1A), automatisch erkannt · SDA 18 · SCL 17 · INT 16 · RST 21 |
 
 GPIO 15 wird beim Start auf HIGH gesetzt, damit das Display auch im Akkubetrieb Strom bekommt.
 Das Bild wird komplett in einem Puffer im PSRAM gezeichnet und in einem Stück übertragen, deshalb flackert es nicht.
@@ -122,6 +131,7 @@ src/
   model.h        Datentypen, Einheiten, Geodäsie
   settings.*     Einstellungen im NVS
   button.h       Entprellte Tasten (kurz/lang)
+  touch.cpp/.h   Touch-Controller CST816/CST328 (nur mit -D ATM_TOUCH=1)
   config.h       Pins, Layout, Zeiten
   aa.cpp/.h      Geglättete Linien, Kreise, Flächen und Texte im Bildpuffer
   fonts/         B612 als geglättete 4-Bit-Schrift (erzeugt von tools/fontgen)
