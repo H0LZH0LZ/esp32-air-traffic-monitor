@@ -2013,7 +2013,7 @@ onLang.push(thLang);
     if (!Array.isArray(ac)) { throw new Error(T('unerwartete Antwort', 'unexpected answer')); }
     return ac.filter(function (a) { return a && a.lat != null && a.lon != null && a.hex; }).map(function (a) {
       var gnd = a.alt_baro === 'ground', alt = typeof a.alt_baro === 'number' ? a.alt_baro : (a.alt_geom || 0);
-      return { hex: String(a.hex).replace('~', '').toLowerCase(), cs: String(a.flight || '').trim(), lat: a.lat, lon: a.lon,
+      return { hex: String(a.hex).replace('~', '').toLowerCase(), cs: callsign(a.flight), lat: a.lat, lon: a.lon,
         age: Math.min(30, a.seen_pos || 0), gnd: gnd, alt: gnd ? 0 : alt, gs: a.gs || 0, trk: a.track != null ? a.track : (a.true_heading || 0),
         vr: a.baro_rate != null ? a.baro_rate : (a.geom_rate || 0), sq: a.squawk, t: a.t || '', r: a.r || '', mil: !!(a.dbFlags & 1) };
     });
@@ -2022,11 +2022,13 @@ onLang.push(thLang);
     if (!d || typeof d.time !== 'number') { throw new Error(T('unerwartete Antwort', 'unexpected answer')); }
     return (d.states || []).filter(function (s) { return s && s[0] && s[5] != null && s[6] != null && !(s[4] && d.time - s[4] > 60); }).map(function (s) {
       var m = s[7] != null ? s[7] : s[13];
-      return { hex: String(s[0]).toLowerCase(), cs: String(s[1] || '').trim(), lat: s[6], lon: s[5],
+      return { hex: String(s[0]).toLowerCase(), cs: callsign(s[1]), lat: s[6], lon: s[5],
         age: Math.max(0, Math.min(30, Date.now() / 1000 - (s[3] || s[4] || Date.now() / 1000))), gnd: !!s[8],
         alt: s[8] ? 0 : Math.max(0, (m || 0) / 0.3048), gs: (s[9] || 0) * 1.943844, trk: s[10] || 0, vr: (s[11] || 0) * 196.85, sq: s[14] };
     });
   }
+  /* nur Buchstaben und Ziffern: ohne gesetzte Flugnummer kommt „@@@@@@@@“, das gilt als kein Rufzeichen */
+  function callsign(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function errText(e) {
     return e && e.status ? 'HTTP ' + e.status : (e && e.name === 'AbortError' ? 'Timeout' : (e && e.parse ? e.message : T('gesperrt oder keine Verbindung', 'blocked or no connection')));
   }
