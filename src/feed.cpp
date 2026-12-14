@@ -202,6 +202,23 @@ void copyStr(char* dst, size_t dst_len, const char* src) {
   dst[n] = '\0';
 }
 
+/**
+ * Callsign: letters and digits only. An aircraft that has no flight id set
+ * transmits eight zero characters, which feeds pass on as "@@@@@@@@"; those and
+ * any padding are dropped, so such an aircraft counts as "no callsign" and is
+ * shown by registration or hex instead.
+ */
+void copyCallsign(char* dst, size_t dst_len, const char* src) {
+  if (dst_len == 0) return;
+  size_t n = 0;
+  for (; src != nullptr && *src != '\0' && n + 1 < dst_len; ++src) {
+    char c = *src;
+    if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+    if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) dst[n++] = c;
+  }
+  dst[n] = '\0';
+}
+
 RouteSlot* findRouteLocked(const char* cs) {
   for (auto& slot : s_routes) {
     if (slot.info.state != RouteInfo::State::None && strcmp(slot.info.callsign, cs) == 0) {
@@ -367,7 +384,7 @@ int pollReadsb(Source src, const String& key = String()) {
     a.lat = ac["lat"].as<float>();
     a.lon = ac["lon"].as<float>();
     copyStr(a.hex, sizeof(a.hex), ac["hex"].as<const char*>());
-    copyStr(a.callsign, sizeof(a.callsign), ac["flight"].as<const char*>());
+    copyCallsign(a.callsign, sizeof(a.callsign), ac["flight"].as<const char*>());
     copyStr(a.type, sizeof(a.type), ac["t"].as<const char*>());
     copyStr(a.reg, sizeof(a.reg), ac["r"].as<const char*>());
     copyStr(a.squawk, sizeof(a.squawk), ac["squawk"].as<const char*>());
@@ -525,7 +542,7 @@ int pollOpenSky(const Keys* acct = nullptr) {
     a.lat = s[6].as<float>();
     a.lon = s[5].as<float>();
     copyStr(a.hex, sizeof(a.hex), s[0].as<const char*>());
-    copyStr(a.callsign, sizeof(a.callsign), s[1].as<const char*>());
+    copyCallsign(a.callsign, sizeof(a.callsign), s[1].as<const char*>());
     copyStr(a.squawk, sizeof(a.squawk), s[14].as<const char*>());
     a.on_ground = s[8].as<bool>();
     JsonVariantConst alt = s[7].is<float>() ? s[7] : s[13];
@@ -639,7 +656,7 @@ int pollFr24(const String& token) {
     a.lon = f["lon"].as<float>();
     copyStr(a.hex, sizeof(a.hex), f["hex"].as<const char*>());
     for (char* c = a.hex; *c; ++c) *c = static_cast<char>(tolower(*c));
-    copyStr(a.callsign, sizeof(a.callsign), f["callsign"].as<const char*>());
+    copyCallsign(a.callsign, sizeof(a.callsign), f["callsign"].as<const char*>());
     copyStr(a.type, sizeof(a.type), f["type"].as<const char*>());
     copyStr(a.reg, sizeof(a.reg), f["reg"].as<const char*>());
     copyStr(a.squawk, sizeof(a.squawk), f["squawk"].as<const char*>());
