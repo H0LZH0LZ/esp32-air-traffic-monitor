@@ -26,6 +26,7 @@ void load() {
   if (s_settings.brightness < 10) s_settings.brightness = 10;
   s_settings.alt_floor_ft = p.getInt("altfloor", 0);
   s_settings.auto_cycle = p.getBool("autocyc", true);
+  s_settings.lan_portal = p.getBool("lanweb", true);
   s_settings.lang = p.getUChar("lang", 0) == 1 ? Lang::En : Lang::De;
   const uint8_t theme = p.getUChar("theme", 0);
   s_settings.theme = theme <= 2 ? static_cast<Theme>(theme) : Theme::Dark;
@@ -58,6 +59,7 @@ void save() {
   p.putUChar("bright", s_settings.brightness);
   p.putInt("altfloor", s_settings.alt_floor_ft);
   p.putBool("autocyc", s_settings.auto_cycle);
+  p.putBool("lanweb", s_settings.lan_portal);
   p.putUChar("lang", static_cast<uint8_t>(s_settings.lang));
   p.putUChar("theme", static_cast<uint8_t>(s_settings.theme));
   p.putUChar("motion", static_cast<uint8_t>(s_settings.motion));

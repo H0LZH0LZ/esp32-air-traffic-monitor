@@ -623,7 +623,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
     <div class="note">Wird kein Anschluss angeboten oder bricht die Verbindung ab: <kbd>BOOT</kbd> halten, <kbd>RST</kbd> kurz drücken, <kbd>BOOT</kbd> loslassen und es erneut versuchen.</div>
 
     <h3 id="kap3-2"><span class="num">3.2</span>Serielle Konsole</h3>
-    <p>Zeigt die Ausgaben der Firmware mit 115 200 Baud, etwa den Start, die WLAN-Verbindung, Fehler beim Datenabruf (<span class="mono">[adsb]</span>) und gefundene Routen (<span class="mono">[route]</span>). Gleicher Browser-Hinweis wie oben; vorher den Installationsdialog schließen.</p>
+    <p>Zeigt die Ausgaben der Firmware mit 115 200 Baud, etwa den Start, die WLAN-Verbindung, Fehler beim Datenabruf (<span class="mono">[feed]</span>) und gefundene Routen (<span class="mono">[route]</span>). Gleicher Browser-Hinweis wie oben; vorher den Installationsdialog schließen. Ohne Kabel stehen dieselben Meldungen auf der Protokollseite im Heimnetz (<a href="#kap3-4">3.4</a>).</p>
    </div>
    <div data-l="en">
     <h3 id="kap3-1-en"><span class="num">3.1</span>Install in the browser</h3>
@@ -647,7 +647,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
     <div class="note">If no port is offered or the connection drops: hold <kbd>BOOT</kbd>, tap <kbd>RST</kbd>, release <kbd>BOOT</kbd> and try again.</div>
 
     <h3 id="kap3-2-en"><span class="num">3.2</span>Serial console</h3>
-    <p>Shows the firmware output at 115,200 baud, such as start-up, the Wi-Fi connection, data fetch errors (<span class="mono">[adsb]</span>) and routes found (<span class="mono">[route]</span>). Same browser note as above; close the install dialog first.</p>
+    <p>Shows the firmware output at 115,200 baud, such as start-up, the Wi-Fi connection, data fetch errors (<span class="mono">[feed]</span>) and routes found (<span class="mono">[route]</span>). Same browser note as above; close the install dialog first. Without a cable the same messages are on the log page in the home network (<a href="#kap3-4-en">3.4</a>).</p>
    </div>
    <!-- Konsole einmal für beide Sprachen (Texte per JS) -->
    <div class="sercon">
@@ -673,9 +673,17 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
     <div class="step"><b class="n">1</b><div>Beim ersten Start öffnet das Gerät den Access Point <b class="mono">AirTraffic-Setup</b> und zeigt das auf dem Display an.</div></div>
     <figure><img src="img/setup.png" alt="Geräteanzeige WLAN Setup mit Netzname AirTraffic-Setup und Adresse 192.168.4.1" width="960" height="510" loading="lazy"><figcaption>Setup-Bildschirm des Geräts</figcaption></figure>
     <div class="step"><b class="n">2</b><div>Mit dem Handy in dieses WLAN gehen. Die Setup-Seite öffnet sich meist von selbst, sonst <span class="mono">http://192.168.4.1</span> aufrufen.</div></div>
-    <div class="step"><b class="n">3</b><div><b>Configure WiFi</b> wählen, das eigene Netz aussuchen, Passwort eingeben und speichern. Das Gerät verbindet sich und zeigt danach Netzname und IP-Adresse.</div></div>
-    <div class="step"><b class="n">4</b><div>Für den Standort <kbd>KEY</kbd> 8 Sekunden halten und im Portal <b>Setup</b> öffnen (<a href="#kap3-5">3.5</a>).</div></div>
-    <div class="note">Ein anderes WLAN später: <kbd>KEY</kbd> beim Einschalten gedrückt halten oder im Betrieb 8 Sekunden halten. Ohne Eingabe schließt das Portal nach 5 Minuten.</div>
+    <div class="step"><b class="n">3</b><div><b>Configure WiFi</b> wählen, das eigene Netz aussuchen, Passwort eingeben und speichern. Das Gerät verbindet sich und zeigt danach Netzname, IP-Adresse und <span class="mono">air-traffic-monitor.local</span>.</div></div>
+    <div class="step"><b class="n">4</b><div>Zurück ins eigene WLAN und im Browser <span class="mono">http://air-traffic-monitor.local</span> oder die angezeigte IP-Adresse öffnen, dort <b>Setup</b> wählen und den Standort eintragen (<a href="#kap3-5">3.5</a>).</div></div>
+    <h4>Einstellungen und Protokoll im Heimnetz</h4>
+    <p>Solange das Gerät mit dem WLAN verbunden ist, sind Einstellungsseite und Protokoll von jedem Gerät im selben Netz erreichbar, ohne Setup-WLAN:</p>
+    <ul>
+     <li><span class="mono">http://air-traffic-monitor.local</span>: funktioniert an Windows, Mac, iPhone und den meisten Android-Handys; sonst die IP-Adresse nehmen, die das Gerät nach dem Verbinden zeigt (auch im Router unter „air-traffic-monitor“ zu finden).</li>
+     <li><b>Setup</b>: dieselben Einstellungen wie im Portal; nach dem Speichern übernimmt das Gerät sie sofort.</li>
+     <li><b>Protokoll und Status</b>: aktuelle Datenquelle, Anzahl der Flugzeuge, Fehler, restliche OpenSky-Credits, Routen-Abfragen des Monats, WLAN-Empfang, Speicher und die letzten 80 Meldungen (Zeit in UTC). Die Seite lädt sich alle 10 s neu.</li>
+     <li>Die Seite hat kein Passwort: Jeder im selben WLAN kann die Einstellungen ändern. Zugangsdaten zeigt sie aber nie an. Wer das nicht möchte, stellt <b>Einstellungen im Heimnetz</b> auf Aus; dann geht es nur noch über das Setup-WLAN.</li>
+    </ul>
+    <div class="note">Ein anderes WLAN später: <kbd>KEY</kbd> beim Einschalten gedrückt halten oder im Betrieb 8 Sekunden halten; das öffnet das Setup-WLAN. Ohne Eingabe schließt das Portal nach 5 Minuten.</div>
 
     <h3 id="kap3-5"><span class="num">3.5</span>Einstellungen</h3>
     <p>Im Portal unter <b>Setup</b>. Gespeichert wird im Flash des Geräts; die Werte bleiben nach einem Neustart erhalten. Sprache, Einheiten, Display und Auto-Modus werden aus Listen gewählt. Nach dem Speichern erscheinen Einstellungsseite und Display in der gewählten Sprache. Die Menüpunkte der WLAN-Bibliothek („Configure WiFi“, „Setup“, „Exit“) sind immer englisch.</p>
@@ -691,6 +699,7 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
       <tr><td>Helligkeit</td><td>10 bis 255</td><td class="mono">200</td></tr>
       <tr><td>Mindesthöhe</td><td>Flugzeuge darunter ausblenden, in ft; <span class="mono">0</span> zeigt alles, auch am Boden</td><td class="mono">0</td></tr>
       <tr><td>Auto-Modus</td><td>An: alle 8 s nächstes Flugzeug · Aus: nur mit <kbd>BOOT</kbd> blättern</td><td>An</td></tr>
+      <tr><td>Einstellungen im Heimnetz</td><td>An: Einstellungen und Protokoll unter <span class="mono">http://air-traffic-monitor.local</span> und der IP des Geräts (<a href="#kap3-4">3.4</a>) · Aus: nur über das Setup-WLAN</td><td>An</td></tr>
       <tr><td>Flightradar24: API-Token</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
       <tr><td>Flightradar24 für Positionen</td><td>Nein: das Token dient nur für Routen (wenige Credits) · Ja: Flightradar24 liefert auch die Positionen (viele Credits)</td><td>Nein</td></tr>
       <tr><td>airplanes.live: API-Schlüssel</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
@@ -748,9 +757,17 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <div class="step"><b class="n">1</b><div>On first start the device opens the access point <b class="mono">AirTraffic-Setup</b> and shows it on the display.</div></div>
     <figure><img src="img/setup.png" alt="Device screen Wi-Fi setup with network name AirTraffic-Setup and address 192.168.4.1" width="960" height="510" loading="lazy"><figcaption>Setup screen of the device</figcaption></figure>
     <div class="step"><b class="n">2</b><div>Join this network with your phone. The setup page usually opens by itself; otherwise open <span class="mono">http://192.168.4.1</span>.</div></div>
-    <div class="step"><b class="n">3</b><div>Choose <b>Configure WiFi</b>, pick your network, enter the password and save. The device connects and then shows the network name and IP address.</div></div>
-    <div class="step"><b class="n">4</b><div>For the location, hold <kbd>KEY</kbd> for 8 seconds and open <b>Setup</b> in the portal (<a href="#kap3-5-en">3.5</a>).</div></div>
-    <div class="note">To use another network later: hold <kbd>KEY</kbd> while powering on, or hold it for 8 seconds during operation. Without input the portal closes after 5 minutes.</div>
+    <div class="step"><b class="n">3</b><div>Choose <b>Configure WiFi</b>, pick your network, enter the password and save. The device connects and then shows the network name, IP address and <span class="mono">air-traffic-monitor.local</span>.</div></div>
+    <div class="step"><b class="n">4</b><div>Back on your own Wi-Fi, open <span class="mono">http://air-traffic-monitor.local</span> or the IP address shown in a browser, choose <b>Setup</b> and enter the location (<a href="#kap3-5-en">3.5</a>).</div></div>
+    <h4>Settings and log in the home network</h4>
+    <p>While the device is connected to Wi-Fi, the settings page and the log can be reached from any device on the same network, without the setup Wi-Fi:</p>
+    <ul>
+     <li><span class="mono">http://air-traffic-monitor.local</span>: works on Windows, Mac, iPhone and most Android phones; otherwise use the IP address the device shows after connecting (also listed in your router as “air-traffic-monitor”).</li>
+     <li><b>Setup</b>: the same settings as in the portal; the device applies them right after saving.</li>
+     <li><b>Log and status</b>: current data source, number of aircraft, errors, OpenSky credits left, route requests this month, Wi-Fi signal, memory and the last 80 messages (time in UTC). The page reloads every 10 s.</li>
+     <li>The page has no password: anyone on the same Wi-Fi can change the settings. It never shows access data, though. If you do not want this, set <b>Settings in the home network</b> to off; then only the setup Wi-Fi works.</li>
+    </ul>
+    <div class="note">To use another network later: hold <kbd>KEY</kbd> while powering on, or hold it for 8 seconds during operation; this opens the setup Wi-Fi. Without input the portal closes after 5 minutes.</div>
 
     <h3 id="kap3-5-en"><span class="num">3.5</span>Settings</h3>
     <p>In the portal under <b>Setup</b>. Values are stored in the device's flash and survive a restart. Language, units, display and auto mode are picked from lists. After saving, the settings page and the display appear in the chosen language. The menu items of the Wi-Fi library (“Configure WiFi”, “Setup”, “Exit”) are always English.</p>
@@ -766,6 +783,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>Brightness</td><td>10 to 255</td><td class="mono">200</td></tr>
       <tr><td>Minimum altitude</td><td>hide aircraft below this, in ft; <span class="mono">0</span> shows everything, including on the ground</td><td class="mono">0</td></tr>
       <tr><td>Auto mode</td><td>on: next aircraft every 8 s · off: step with <kbd>BOOT</kbd> only</td><td>on</td></tr>
+      <tr><td>Settings in the home network</td><td>on: settings and log at <span class="mono">http://air-traffic-monitor.local</span> and the device's IP (<a href="#kap3-4-en">3.4</a>) · off: only via the setup Wi-Fi</td><td>on</td></tr>
       <tr><td>Flightradar24: API token</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
       <tr><td>Flightradar24 for positions</td><td>No: the token is used for routes only (few credits) · Yes: Flightradar24 also delivers the positions (many credits)</td><td>No</td></tr>
       <tr><td>airplanes.live: API key</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
@@ -935,7 +953,8 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <h4>Umschalten zwischen den Quellen</h4>
     <ul>
      <li>Antwortet eine Quelle zweimal hintereinander nicht oder mit einem Fehler (Zeitüberschreitung, HTTP 5xx, kaputtes JSON), oder sofort bei HTTP 4xx (z. B. 403, wenn der Dienst Anfragen sperrt), lässt das Gerät sie <b>2 Minuten</b> aus und fragt sofort die nächste in der Liste.</li>
-     <li>Bei HTTP 429 (zu viele Anfragen) ruht die Quelle <b>10 Minuten</b>, OpenSky <b>30 Minuten</b>; bei Diensten mit Zugang auch nach 401/402/403 (Zugang falsch, Credits leer) 10 Minuten.</li>
+     <li>Bei HTTP 429 (zu viele Anfragen) ruht die Quelle genau so lange, wie der Dienst im Header <span class="mono">Retry-After</span> bzw. <span class="mono">X-Rate-Limit-Retry-After-Seconds</span> (OpenSky) verlangt, mindestens 10 Sekunden und höchstens 24 Stunden. Fehlt die Angabe, ruht sie <b>10 Minuten</b>, OpenSky <b>30 Minuten</b>. Das gilt auch für die Routen-Dienste. Bei Diensten mit Zugang nach 401/402/403 (Zugang falsch, Credits leer) 10 Minuten.</li>
+     <li>Meldet ein Dienst seine restlichen Credits (<span class="mono">X-Rate-Limit-Remaining</span>, etwa OpenSky), steht die Zahl auf der Protokollseite.</li>
      <li>Ist die Pause vorbei, versucht das Gerät die Quelle wieder. Damit kehrt es von selbst zur bevorzugten Quelle zurück, sobald sie wieder liefert.</li>
      <li>Fallen alle Quellen aus, bleibt die letzte Liste stehen; die Flugzeuge werden bis zu 2 Minuten entlang ihres Kurses weitergerechnet, unten rechts zählen die Sekunden seit dem letzten Abruf hoch.</li>
      <li>Jeder Wechsel steht in der seriellen Konsole, z. B. <span class="mono">[feed] adsb.fi: HTTP 403, skipped for 2 min</span> und <span class="mono">[feed] trying adsb.fi again</span>.</li>
@@ -992,7 +1011,8 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
     <h4>Switching between sources</h4>
     <ul>
      <li>If a source fails twice in a row (timeout, HTTP 5xx, broken JSON), or at once on HTTP 4xx (e.g. 403 when the service blocks requests), the device skips it for <b>2 minutes</b> and asks the next one in the list right away.</li>
-     <li>On HTTP 429 (too many requests) the source rests for <b>10 minutes</b>, OpenSky for <b>30 minutes</b>; services with access also for 10 minutes after 401/402/403 (wrong access data, no credits).</li>
+     <li>On HTTP 429 (too many requests) the source rests exactly as long as the service asks in the <span class="mono">Retry-After</span> or <span class="mono">X-Rate-Limit-Retry-After-Seconds</span> header (OpenSky), at least 10 seconds and at most 24 hours. Without it, the source rests for <b>10 minutes</b>, OpenSky for <b>30 minutes</b>. This also applies to the route services. Services with access rest 10 minutes after 401/402/403 (wrong access data, no credits).</li>
+     <li>If a service reports its remaining credits (<span class="mono">X-Rate-Limit-Remaining</span>, e.g. OpenSky), the number is shown on the log page.</li>
      <li>When the pause is over the device tries the source again, so it returns to the preferred source by itself as soon as it delivers again.</li>
      <li>If all sources fail, the last list stays; aircraft are moved along their track for up to 2 minutes and the seconds since the last update count up bottom right.</li>
      <li>Every switch is logged on the serial console, e.g. <span class="mono">[feed] adsb.fi: HTTP 403, skipped for 2 min</span> and <span class="mono">[feed] trying adsb.fi again</span>.</li>
@@ -1037,7 +1057,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
       <tr><td>Display bleibt schwarz</td><td>Nach dem Flashen <kbd>RST</kbd> drücken. Im Akkubetrieb muss GPIO 15 HIGH sein (macht die Firmware). Serielle Konsole auf Fehlermeldungen prüfen.</td></tr>
       <tr><td>Bild steht auf dem Kopf</td><td>Im Portal „Display drehen“ auf <span class="mono">1</span> setzen.</td></tr>
       <tr><td>Rot <span class="mono">WLAN</span> / „Kein WLAN“</td><td>Netz außer Reichweite oder Passwort geändert; <kbd>KEY</kbd> 8 s halten und das WLAN neu eintragen. Nur 2,4 GHz wird unterstützt.</td></tr>
-      <tr><td>„Fehler HTTP 429“</td><td>Eine Quelle bremst zu viele Anfragen; das Gerät lässt sie 10 Minuten aus (OpenSky 30 Minuten) und nimmt die nächste. Mehrere Geräte im selben Netz teilen sich das Limit.</td></tr>
+      <tr><td>„Fehler HTTP 429“</td><td>Eine Quelle bremst zu viele Anfragen; das Gerät lässt sie so lange aus, wie der Dienst verlangt (ohne Angabe 10 Minuten, OpenSky 30), und nimmt die nächste. Mehrere Geräte im selben Netz teilen sich das Limit. Die Pause steht auf der Protokollseite.</td></tr>
       <tr><td>Grau <span class="mono">adsb.lol</span> oder <span class="mono">OpenSky</span></td><td>adsb.fi antwortet gerade nicht; das Gerät nutzt die nächste Quelle und versucht adsb.fi alle 2 Minuten erneut. Steht das dauerhaft da, zeigt die serielle Konsole den Grund (<span class="mono">[adsb.fi] fetch failed (HTTP …)</span>).</td></tr>
       <tr><td>Rot <span class="mono">FR24 401</span>, <span class="mono">APL 403</span>, <span class="mono">OSKY 401</span> …</td><td>Zugang zu Flightradar24, airplanes.live bzw. OpenSky falsch oder Credits aufgebraucht; das Gerät zeigt solange Daten der nächsten Quellen. Zugangsdaten im Portal prüfen oder mit <span class="mono">-</span> löschen.</td></tr>
       <tr><td>„Fehler HTTP -1“</td><td>keine Verbindung zum Server (DNS, Internet, Firewall).</td></tr>
@@ -1054,7 +1074,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
       <tr><td>Display stays black</td><td>Press <kbd>RST</kbd> after flashing. On battery, GPIO 15 must be HIGH (the firmware does this). Check the serial console for errors.</td></tr>
       <tr><td>Picture upside down</td><td>Set “Display drehen” (rotate) to <span class="mono">1</span> in the portal.</td></tr>
       <tr><td>Red <span class="mono">WLAN</span> / “Kein WLAN”</td><td>Network out of range or password changed; hold <kbd>KEY</kbd> for 8 s and enter the Wi-Fi again. Only 2.4 GHz is supported.</td></tr>
-      <tr><td>“Fehler HTTP 429”</td><td>A source throttles too many requests; the device skips it for 10 minutes (OpenSky 30 minutes) and takes the next one. Several devices on one network share the limit.</td></tr>
+      <tr><td>“Fehler HTTP 429”</td><td>A source throttles too many requests; the device skips it as long as the service asks (10 minutes without that, OpenSky 30) and takes the next one. Several devices on one network share the limit. The pause is shown on the log page.</td></tr>
       <tr><td>Grey <span class="mono">adsb.lol</span> or <span class="mono">OpenSky</span></td><td>adsb.fi is not answering right now; the device uses the next source and retries adsb.fi every 2 minutes. If it stays like that, the serial console shows the reason (<span class="mono">[adsb.fi] fetch failed (HTTP …)</span>).</td></tr>
       <tr><td>Red <span class="mono">FR24 401</span>, <span class="mono">APL 403</span>, <span class="mono">OSKY 401</span> …</td><td>access to Flightradar24, airplanes.live or OpenSky wrong, or credits used up; meanwhile the device shows data from the next sources. Check the access data in the portal or delete it with <span class="mono">-</span>.</td></tr>
       <tr><td>“Fehler HTTP -1”</td><td>no connection to the server (DNS, internet, firewall).</td></tr>

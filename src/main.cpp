@@ -20,6 +20,7 @@
 #include <Arduino.h>
 #include <Arduino_GFX_Library.h>
 #include <WiFi.h>
+#include <ESPmDNS.h>
 #include <WiFiManager.h>
 #include <esp_heap_caps.h>
 
@@ -32,6 +33,7 @@
 #include "button.h"
 #include "config.h"
 #include "feed.h"
+#include "logbuf.h"
 #include "model.h"
 #include "settings.h"
 #if ATM_TOUCH
@@ -75,6 +77,7 @@ void applyRotation() {
 
 bool g_light = false;          // scheme currently drawn
 uint32_t g_last_theme_ms = 0;  // last automatic check
+uint32_t g_last_lan_try_ms = 0;  // last attempt to start the settings in the home network
 
 /** Sun elevation in degrees at a UTC time and position (NOAA low-precision formulas). */
 float sunElevationDeg(time_t t, double lat, double lon) {
@@ -321,7 +324,7 @@ const String kPortalApLine = String("*") + cfg::kPortalApName;
 char g_lat_buf[16], g_lon_buf[16], g_bright_buf[6], g_floor_buf[8], g_fr24poll_buf[6];
 char g_lbl_lat[40], g_lbl_lon[40], g_lbl_bright[48], g_lbl_floor[80], g_lbl_fr24poll[120];
 char g_lim_buf[3][6], g_lbl_lim[3][140];
-char g_html_hdr[200], g_html_keys[700], g_html_routes[900];
+char g_html_hdr[200], g_html_keys[700], g_html_routes[900], g_html_menu[120];
 WiFiManagerParameter g_hdr(g_html_hdr);
 WiFiManagerParameter g_keys_hdr(g_html_keys);
 WiFiManagerParameter g_routes_hdr(g_html_routes);
@@ -403,7 +406,8 @@ struct Choice {
   }
   int get() const { return atoi(hidden->getValue()); }
 };
-Choice g_lang, g_units, g_flip, g_cycle, g_theme, g_motion, g_fr24pos;
+Choice g_lang, g_units, g_flip, g_cycle, g_theme, g_motion, g_fr24pos, g_lanweb;
+bool g_apply_pending = false;  // settings saved from the home network: apply in loop()
 
 /** Fill all portal texts and values in the current language. */
 void fillPortal() {
@@ -438,6 +442,9 @@ void fillPortal() {
                   "aircraft with BOOT or touch, the device first asks the services with a "
                   "key, in this order: AirLabs, FlightAware, Flightradar24 (token from "
                   "above). Routes found stay in flash; the limits cap the requests per month."));
+  snprintf(g_html_menu, sizeof(g_html_menu),
+           "<form action='/log' method='get'><button>%s</button></form><br/>",
+           ui::tr("Protokoll und Status", "Log and status"));
   snprintf(g_lbl_lat, sizeof(g_lbl_lat), "%s", ui::tr("Breitengrad", "Latitude"));
   snprintf(g_lbl_lon, sizeof(g_lbl_lon), "%s", ui::tr("L&auml;ngengrad", "Longitude"));
   snprintf(g_lbl_bright, sizeof(g_lbl_bright), "%s",
@@ -487,6 +494,11 @@ void fillPortal() {
                        "Radar: position jumps when the sweep passes"),
                 ui::tr("Flie&szlig;end: Flugzeuge gleiten durchgehend",
                        "Smooth: aircraft glide continuously")});
+  g_lanweb.set(ui::tr("Einstellungen im Heimnetz", "Settings in the home network"),
+               s.lan_portal ? 1 : 0,
+               {ui::tr("Aus: nur &uuml;ber das Setup-WLAN", "Off: only via the setup Wi-Fi"),
+                ui::tr("An: unter http://air-traffic-monitor.local und der IP des Ger&auml;ts",
+                       "On: at http://air-traffic-monitor.local and the device's IP")});
   g_cycle.set(ui::tr("Auto-Modus", "Auto mode"), s.auto_cycle ? 1 : 0,
               {ui::tr("Aus: nur mit BOOT bl&auml;ttern", "Off: step with BOOT only"),
                ui::tr("An: alle 8 s n&auml;chstes Flugzeug", "On: next aircraft every 8 s")});
@@ -515,6 +527,7 @@ void saveParams() {
   s.theme = static_cast<Theme>(constrain(g_theme.get(), 0, 2));
   s.motion = g_motion.get() == 1 ? Motion::Smooth : Motion::Radar;
   s.auto_cycle = g_cycle.get() == 1;
+  s.lan_portal = g_lanweb.get() == 1;
   s.brightness = static_cast<uint8_t>(constrain(atoi(g_p_bright->getValue()), 10, 255));
   s.alt_floor_ft = constrain(atol(g_p_floor->getValue()), 0L, 60000L);
   for (Secret* k : {&g_fr24, &g_apl, &g_osky_id, &g_osky_sec, &g_airlabs, &g_fa}) k->save();
@@ -528,7 +541,8 @@ void saveParams() {
   settings::save();
   ui::setLanguage(s.lang);
   fillPortal();  // portal page and display now in the chosen language
-  Serial.printf("Settings saved: %.5f %.5f units=%d flip=%d lang=%d\n", s.lat, s.lon,
+  g_apply_pending = true;
+  logbuf::printf("Settings saved: %.5f %.5f units=%d flip=%d lang=%d", s.lat, s.lon,
                 static_cast<int>(s.units), s.flip, static_cast<int>(s.lang));
 }
 
@@ -537,6 +551,102 @@ void showPortalMessage(const char* title) {
               ui::tr("Dann im Browser:", "Then open in browser:"), "*192.168.4.1");
 }
 
+// --- log page (/log): status, route usage and the last log lines -----------
+
+void htmlEscape(String& out, const char* in) {
+  for (; *in; ++in) {
+    switch (*in) {
+      case '<': out += "&lt;"; break;
+      case '>': out += "&gt;"; break;
+      case '&': out += "&amp;"; break;
+      case '"': out += "&quot;"; break;
+      default: out += *in;
+    }
+  }
+}
+
+void statusRow(String& page, const char* name, const String& value) {
+  page += "<tr><td>";
+  page += name;
+  page += "</td><td>";
+  htmlEscape(page, value.c_str());
+  page += "</td></tr>";
+}
+
+void handleLog() {
+  const Settings& s = settings::get();
+  const feed::Status st = feed::status();
+  const uint32_t now = millis();
+  String page;
+  page.reserve(14000);
+  page += "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+          "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+          "<meta http-equiv='refresh' content='10'><title>Air Traffic Monitor</title><style>"
+          "body{font-family:system-ui,sans-serif;margin:12px;background:#060b13;color:#e6edf3}"
+          "a{color:#7cc4ff}table{border-collapse:collapse;margin:8px 0 16px}"
+          "td{padding:3px 12px 3px 0;vertical-align:top}td:first-child{color:#9aa7b4}"
+          "pre{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.45;"
+          "background:#0d1520;padding:8px;border-radius:6px}</style></head><body>";
+  page += "<h2>Air Traffic Monitor</h2><p><a href='/'>";
+  page += ui::tr("&larr; Men&uuml;", "&larr; Menu");
+  page += "</a> &middot; <a href='/param'>";
+  page += ui::tr("Einstellungen", "Settings");
+  page += "</a> &middot; ";
+  page += ui::tr("aktualisiert sich alle 10 s", "refreshes every 10 s");
+  page += "</p><h3>Status</h3><table>";
+
+  statusRow(page, ui::tr("Datenquelle", "Data source"),
+            st.last_ok_ms ? String(feed::sourceName(st.source)) + ", " +
+                                String(ui::tr("vor ", "")) + String((now - st.last_ok_ms) / 1000) +
+                                ui::tr(" s", " s ago")
+                          : String(ui::tr("noch keine Daten", "no data yet")));
+  statusRow(page, ui::tr("Flugzeuge", "Aircraft"),
+            String(g_count) + ui::tr(" angezeigt, ", " shown, ") + String(st.feed_total) +
+                ui::tr(" in der Antwort", " in the answer"));
+  statusRow(page, ui::tr("Abfrage alle", "Polled every"), String(st.poll_interval_ms / 1000) + " s");
+  if (st.fail_streak) {
+    statusRow(page, ui::tr("Fehler in Folge", "Errors in a row"),
+              String(st.fail_streak) + " (HTTP " + String(st.last_http_code) + ")");
+  }
+  if (st.key_error) {
+    statusRow(page, ui::tr("Zugang", "Access"),
+              String(feed::sourceName(st.key_error_source)) + ": HTTP " + String(st.key_error));
+  }
+  if (st.credits_left >= 0) {
+    statusRow(page, ui::tr("Rest-Credits", "Credits left"),
+              String(feed::sourceName(st.credits_source)) + ": " + String(st.credits_left));
+  }
+  uint16_t used[3];
+  feed::routeUsage(&used[0], &used[1], &used[2]);
+  const char* svc[3] = {"AirLabs", "FlightAware", "Flightradar24"};
+  const bool have[3] = {s.airlabs_key[0] != 0, s.fa_key[0] != 0, s.fr24_key[0] != 0};
+  const uint16_t lim[3] = {s.lim_airlabs, s.lim_fa, s.lim_fr24};
+  for (int i = 0; i < 3; ++i) {
+    if (!have[i]) continue;
+    String v = String(used[i]) + " / ";
+    v += lim[i] ? String(lim[i]) : String(ui::tr("unbegrenzt", "no limit"));
+    statusRow(page, (String(ui::tr("Routen diesen Monat: ", "Routes this month: ")) + svc[i]).c_str(), v);
+  }
+  statusRow(page, "WLAN", WiFi.SSID() + " (" + String(WiFi.RSSI()) + " dBm)");
+  statusRow(page, "IP", WiFi.localIP().toString() + ", " + cfg::kHostname + ".local");
+  statusRow(page, ui::tr("Laufzeit", "Uptime"), String(now / 3600000) + " h " + String(now / 60000 % 60) + " min");
+  statusRow(page, ui::tr("Freier Speicher", "Free memory"),
+            String(ESP.getFreeHeap() / 1024) + " KB RAM, " + String(ESP.getFreePsram() / 1024) + " KB PSRAM");
+  page += "</table><h3>";
+  page += ui::tr("Protokoll (neueste oben, Zeit in UTC)", "Log (newest first, time in UTC)");
+  page += "</h3><pre>";
+  logbuf::forEach([](const char* line, void* ctx) {
+    String& p = *static_cast<String*>(ctx);
+    htmlEscape(p, line);
+    p += '\n';
+  }, &page);
+  page += "</pre></body></html>";
+  g_wm.server->sendHeader("Cache-Control", "no-store");
+  g_wm.server->send(200, "text/html; charset=utf-8", page);
+}
+
+void addWebRoutes() { g_wm.server->on("/log", HTTP_GET, handleLog); }
+
 void setupWifiManager() {
   g_lang.create("lang");
   g_units.create("units");
@@ -544,6 +654,7 @@ void setupWifiManager() {
   g_cycle.create("cycle");
   g_theme.create("theme");
   g_motion.create("motion");
+  g_lanweb.create("lanweb");
   g_fr24pos.create("fr24pos");
   Settings& st = settings::get();
   g_fr24.create("fr24key", st.fr24_key, sizeof(st.fr24_key));
@@ -569,7 +680,7 @@ void setupWifiManager() {
   }
   g_wm.addParameter(g_p_lat);
   g_wm.addParameter(g_p_lon);
-  for (Choice* c : {&g_units, &g_theme, &g_motion, &g_flip, &g_cycle}) {
+  for (Choice* c : {&g_units, &g_theme, &g_motion, &g_flip, &g_cycle, &g_lanweb}) {
     g_wm.addParameter(c->select);
     g_wm.addParameter(c->hidden);
   }
@@ -586,7 +697,7 @@ void setupWifiManager() {
   g_wm.addParameter(g_fa.param);
   for (WiFiManagerParameter* p : g_p_lim) g_wm.addParameter(p);
 
-  std::vector<const char*> menu = {"wifi", "param", "info", "sep", "restart", "exit"};
+  std::vector<const char*> menu = {"wifi", "param", "custom", "info", "sep", "restart", "exit"};
   g_wm.setMenu(menu);
   g_wm.setParamsPage(true);
   g_wm.setTitle("Air Traffic Monitor");
@@ -595,6 +706,35 @@ void setupWifiManager() {
   g_wm.setConnectTimeout(20);
   g_wm.setSaveParamsCallback(saveParams);
   g_wm.setAPCallback([](WiFiManager*) { showPortalMessage(ui::tr("WLAN Setup", "Wi-Fi setup")); });
+  g_wm.setHostname(cfg::kHostname);
+  g_wm.setCustomMenuHTML(g_html_menu);
+  g_wm.setWebServerCallback(addWebRoutes);
+}
+
+// ---------------------------------------------------------------------------
+// Settings and log in the home network: the same pages as the setup portal,
+// served at http://air-traffic-monitor.local and the device's IP while it is
+// connected (no setup Wi-Fi needed). Access data is never shown, as in the portal.
+
+std::vector<const char*> kMenuSetup = {"wifi", "param", "custom", "info", "sep", "restart", "exit"};
+std::vector<const char*> kMenuLan = {"param", "custom", "info", "sep", "restart"};
+bool g_lan_web = false;
+
+void lanWebStart() {
+  if (g_lan_web || !settings::get().lan_portal || WiFi.status() != WL_CONNECTED) return;
+  if (MDNS.begin(cfg::kHostname)) MDNS.addService("http", "tcp", 80);
+  g_wm.setMenu(kMenuLan);
+  g_wm.startWebPortal();
+  g_lan_web = true;
+  logbuf::printf("Settings in the home network: http://%s.local or http://%s", cfg::kHostname,
+                 WiFi.localIP().toString().c_str());
+}
+
+void lanWebStop() {
+  if (!g_lan_web) return;
+  g_wm.stopWebPortal();
+  MDNS.end();
+  g_lan_web = false;
 }
 
 void applySettingsChange() {
@@ -607,9 +747,13 @@ void applySettingsChange() {
 
 void openPortal() {
   showPortalMessage(ui::tr("Einstellungen", "Settings"));
+  lanWebStop();
+  g_wm.setMenu(kMenuSetup);
   fillPortal();
   g_wm.startConfigPortal(cfg::kPortalApName);
+  g_apply_pending = false;
   applySettingsChange();
+  lanWebStart();
   g_btn_a.reset();
   g_btn_b.reset();
 #if ATM_TOUCH
@@ -943,10 +1087,18 @@ void setup() {
   configTime(0, 0, "pool.ntp.org", "time.google.com");
 
   if (connected) {
-    String ip = WiFi.localIP().toString();
     const String ssid = "*" + WiFi.SSID();
-    showMessage(ui::tr("Verbunden", "Connected"), ssid.c_str(), ip.c_str(),
-                ui::tr("Lade Flugdaten ...", "Loading flight data ..."));
+    if (settings::get().lan_portal) {
+      // where the settings are reachable from now on
+      const String ip = "*http://" + WiFi.localIP().toString();
+      const String host = String("*") + cfg::kHostname + ".local";
+      showMessage(ui::tr("Verbunden", "Connected"), ssid.c_str(), ip.c_str(), host.c_str());
+      delay(2500);
+    } else {
+      String ip = WiFi.localIP().toString();
+      showMessage(ui::tr("Verbunden", "Connected"), ssid.c_str(), ip.c_str(),
+                  ui::tr("Lade Flugdaten ...", "Loading flight data ..."));
+    }
   } else {
     showMessage("Offline", ui::tr("Kein WLAN verbunden.", "No Wi-Fi connection."),
                 ui::tr("KEY 8 s halten:", "Hold KEY for 8 s:"), ui::tr("*Setup-Portal", "*Setup portal"));
@@ -955,6 +1107,7 @@ void setup() {
 
   feed::begin();
   pushQuery();
+  lanWebStart();
   g_btn_a.reset();
   g_btn_b.reset();
 }
@@ -974,6 +1127,18 @@ void loop() {
   }
 
   tickAutoCycle(now);
+
+  // settings and log page in the home network
+  if (g_lan_web) g_wm.process();
+  if (g_apply_pending) {
+    g_apply_pending = false;
+    applySettingsChange();
+    if (!settings::get().lan_portal) lanWebStop();
+  }
+  if (!g_lan_web && settings::get().lan_portal && now - g_last_lan_try_ms > 10000) {
+    g_last_lan_try_ms = now;  // started late when Wi-Fi came up after boot
+    lanWebStart();
+  }
 
   if (settings::get().theme == Theme::Auto && now - g_last_theme_ms >= 30000) {
     g_last_theme_ms = now;

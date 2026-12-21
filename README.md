@@ -67,7 +67,14 @@ rechte Hälfte antippen = nächstes Flugzeug, Reichweite oben links antippen = n
 2. Beim ersten Start öffnet das Gerät den Access Point **`AirTraffic-Setup`**.
    Mit dem Handy verbinden; die Setup-Seite öffnet sich meist von selbst, sonst `http://192.168.4.1` aufrufen.
 3. **Configure WiFi**: WLAN auswählen, Passwort eingeben, speichern.
-4. Für Standort und Einstellungen KEY 8 s halten, dann im Portal **Setup** öffnen:
+4. Zurück im eigenen WLAN `http://air-traffic-monitor.local` oder die angezeigte IP-Adresse öffnen und unter
+   **Setup** Standort und Einstellungen eintragen. Alternativ KEY 8 s halten (öffnet das Setup-WLAN).
+
+**Im Heimnetz** sind Einstellungen und die Seite **Protokoll und Status** (Datenquelle, Fehler, Rest-Credits,
+Routen-Verbrauch, WLAN, Speicher, letzte 80 Meldungen) jederzeit erreichbar, solange das Gerät verbunden ist.
+Die Seite hat kein Passwort; Zugangsdaten zeigt sie nie an. Abschaltbar mit „Einstellungen im Heimnetz“ = Aus.
+
+Felder unter **Setup**:
 
 | Feld | Bedeutung | Standard |
 |---|---|---|
@@ -80,6 +87,7 @@ rechte Hälfte antippen = nächstes Flugzeug, Reichweite oben links antippen = n
 | Helligkeit | 10–255 | 200 |
 | Mindesthöhe | Flugzeuge darunter ausblenden, in ft (`0` = alles, auch am Boden) | 0 |
 | Auto-Modus | An: alle 8 s nächstes Flugzeug · Aus: nur mit BOOT | An |
+| Einstellungen im Heimnetz | An: Einstellungen und Protokoll unter `http://air-traffic-monitor.local` · Aus: nur über das Setup-WLAN | An |
 | Flightradar24: API-Token | optional; leer lassen = unverändert, `-` = löschen | leer |
 | airplanes.live: API-Schlüssel | optional, wie oben | leer |
 | Flightradar24 für Positionen | Nein: Token nur für Routen · Ja: auch Positionen (viele Credits) | Nein |
@@ -117,7 +125,7 @@ Das Gerät nimmt die erste Quelle, die antwortet:
 | 6 | OpenSky `/api/states/all` (anonym, ca. 400 Abfragen/Tag) | 90 s | `OpenSky` |
 
 Zwei Fehler in Folge oder sofort ein HTTP-4xx: Quelle 2 Minuten aussetzen, sofort die nächste fragen.
-HTTP 429: 10 Minuten (OpenSky 30); Dienste mit Zugang bei 401/402/403 10 Minuten, Anzeige rot z. B. `FR24 401`, `APL 403`, `OSKY 401`. Danach wird die Quelle wieder versucht, das Gerät kehrt also von
+HTTP 429: so lange, wie der Dienst per `Retry-After` bzw. `X-Rate-Limit-Retry-After-Seconds` verlangt (10 s bis 24 h), ohne Angabe 10 Minuten (OpenSky 30), auch für die Routen-Dienste; Dienste mit Zugang bei 401/402/403 10 Minuten, Anzeige rot z. B. `FR24 401`, `APL 403`, `OSKY 401`. Danach wird die Quelle wieder versucht, das Gerät kehrt also von
 selbst zur bevorzugten Quelle zurück. Jeder Wechsel steht in der seriellen Konsole (`[feed] …`).
 
 ### Routen
@@ -180,6 +188,7 @@ src/
   ui.cpp/.h      Zeichnen von Radar und Info-Panel (hardwareunabhängig)
   model.h        Datentypen, Einheiten, Geodäsie
   settings.*     Einstellungen im NVS
+  logbuf.cpp/.h  Meldungen für serielle Konsole und Protokollseite (letzte 80)
   button.h       Entprellte Tasten (kurz/lang)
   touch.cpp/.h   Touch-Controller CST816/CST328 (nur mit -D ATM_TOUCH=1)
   config.h       Pins, Layout, Zeiten

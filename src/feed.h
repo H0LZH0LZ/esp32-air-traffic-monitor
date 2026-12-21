@@ -23,6 +23,8 @@ struct Status {
   Source key_error_source = Source::Fr24;  // service with access data that failed last
   int key_error = 0;  // its HTTP error (0 = ok); the next sources are used meanwhile
   uint32_t poll_interval_ms = 3000;  // poll interval of the current source
+  Source credits_source = Source::OpenSky;  // service that reported its remaining credits
+  int32_t credits_left = -1;                // X-Rate-Limit-Remaining, -1 = not reported
 };
 
 void begin();

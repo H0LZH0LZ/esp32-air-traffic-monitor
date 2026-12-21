@@ -187,5 +187,10 @@ int main(int argc, char** argv) {
                   "Dann im Browser:", "*192.168.4.1");
   snprintf(path, sizeof(path), "%s/preview_setup.ppm", out_dir);
   writePpm(&canvas, path);
+
+  ui::drawMessage(&canvas, "Verbunden", "*FRITZ!Box 7590 XY", "*http://192.168.178.123",
+                  "*air-traffic-monitor.local");
+  snprintf(path, sizeof(path), "%s/preview_connected.ppm", out_dir);
+  writePpm(&canvas, path);
   return 0;
 }

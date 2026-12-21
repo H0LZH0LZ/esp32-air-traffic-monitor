@@ -99,6 +99,8 @@ constexpr int kRouteCacheSize = 48;
 
 // --- Wi-Fi portal ---
 constexpr char kPortalApName[] = "AirTraffic-Setup";
+// Name in the home network: http://air-traffic-monitor.local (mDNS)
+constexpr char kHostname[] = "air-traffic-monitor";
 constexpr uint32_t kPortalTimeoutSec = 300;
 
 /** Factory default center: Frankfurt (EDDF). Changed in the setup portal. */

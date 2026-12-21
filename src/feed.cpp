@@ -16,6 +16,7 @@
 
 #include <algorithm>
 
+#include "logbuf.h"
 #include "lookup.h"
 
 // Root certificates for the Flightradar24 API (tools/certs). Without them the
@@ -253,7 +254,7 @@ void secure(WiFiClientSecure& client, bool verify) {
   client.setInsecure();
   static bool warned = false;
   if (!warned) {
-    Serial.println("[feed] WARNING: built without src/certs/ca_bundle.h, certificate not checked");
+    logbuf::printf("%s", "[feed] WARNING: built without src/certs/ca_bundle.h, certificate not checked");
     warned = true;
   }
 #endif
@@ -269,6 +270,10 @@ struct Header {
  * GET url into sink. With headers (access data) the server certificate is
  * checked against the built-in root certificates.
  */
+// Rate-limit headers of the last response; only the worker task makes requests.
+uint32_t s_retry_after_s = 0;  // Retry-After / X-Rate-Limit-Retry-After-Seconds, 0 = none
+int32_t s_rate_remaining = -1;  // X-Rate-Limit-Remaining (OpenSky credits), -1 = none
+
 bool httpGet(const String& url, PsramSink* sink, int* code_out, const Header& h1 = Header(),
              const Header& h2 = Header(), bool verify = false) {
   WiFiClientSecure client;
@@ -284,8 +289,17 @@ bool httpGet(const String& url, PsramSink* sink, int* code_out, const Header& h1
   http.addHeader("Accept", "application/json");
   if (h1.name != nullptr) http.addHeader(h1.name, h1.value);
   if (h2.name != nullptr) http.addHeader(h2.name, h2.value);
+  static const char* kRateHeaders[] = {"Retry-After", "X-Rate-Limit-Retry-After-Seconds",
+                                       "X-Rate-Limit-Remaining"};
+  http.collectHeaders(kRateHeaders, 3);
   const int code = http.GET();
   *code_out = code;
+  // Seconds only; an HTTP date in Retry-After reads as 0 and the fixed pause applies.
+  long retry = http.header("X-Rate-Limit-Retry-After-Seconds").toInt();
+  if (retry <= 0) retry = http.header("Retry-After").toInt();
+  s_retry_after_s = retry > 0 ? static_cast<uint32_t>(retry) : 0;
+  const String rem = http.header("X-Rate-Limit-Remaining");
+  s_rate_remaining = rem.length() ? static_cast<int32_t>(rem.toInt()) : -1;
   bool ok = false;
   if (code == HTTP_CODE_OK) {
     ok = http.writeToStream(sink) > 0 && sink->length() > 0;
@@ -308,6 +322,13 @@ void publish(Aircraft* staging, int n, uint16_t total, int code, Source src) {
             [](const Aircraft& x, const Aircraft& y) { return x.dist_km < y.dist_km; });
   if (n > cfg::kMaxAircraft) n = cfg::kMaxAircraft;
 
+  bool switched;
+  {
+    Lock l;
+    switched = s_status.last_ok_ms == 0 || s_status.source != src;
+  }
+  if (switched) logbuf::printf("[feed] data from %s: %u aircraft", sourceName(src), total);
+
   Lock l;
   memcpy(s_list, staging, sizeof(Aircraft) * n);
   s_count = n;
@@ -317,6 +338,10 @@ void publish(Aircraft* staging, int n, uint16_t total, int code, Source src) {
   s_status.last_http_code = code;
   s_status.feed_total = total;
   s_status.source = src;
+  if (s_rate_remaining >= 0) {
+    s_status.credits_source = src;
+    s_status.credits_left = s_rate_remaining;
+  }
 }
 
 /**
@@ -356,7 +381,7 @@ int pollReadsb(Source src, const String& key = String()) {
   PsramSink body;
   int code = 0;
   if (!httpGet(url, &body, &code, auth)) {
-    Serial.printf("[%s] fetch failed (HTTP %d)\n", sourceName(src), code);
+    logbuf::printf("[%s] fetch failed (HTTP %d)\n", sourceName(src), code);
     return (code == 0 || code == 200) ? -1 : code;
   }
 
@@ -366,7 +391,7 @@ int pollReadsb(Source src, const String& key = String()) {
   const DeserializationError err = deserializeJson(doc, body.data(), body.length(),
                                                    DeserializationOption::Filter(filter));
   if (err || !doc["ac"].is<JsonArrayConst>()) {
-    Serial.printf("[%s] JSON error: %s\n", sourceName(src), err ? err.c_str() : "no \"ac\"");
+    logbuf::printf("[%s] JSON error: %s\n", sourceName(src), err ? err.c_str() : "no \"ac\"");
     return -2;
   }
 
@@ -478,7 +503,7 @@ int openSkyToken(const String& id, const String& secret) {
   }
   http.end();
   if (code != HTTP_CODE_OK) {
-    Serial.printf("[OpenSky] token request failed (HTTP %d)\n", code);
+    logbuf::printf("[OpenSky] token request failed (HTTP %d)\n", code);
     return code > 0 ? code : -1;
   }
   return s_osky_token.length() > 0 ? 200 : -2;
@@ -513,14 +538,14 @@ int pollOpenSky(const Keys* acct = nullptr) {
   PsramSink body;
   int code = 0;
   if (!httpGet(url, &body, &code, auth)) {
-    Serial.printf("[OpenSky] fetch failed (HTTP %d)\n", code);
+    logbuf::printf("[OpenSky] fetch failed (HTTP %d)\n", code);
     if (code == 401) s_osky_token = "";  // token expired early: fetch a new one next time
     return (code == 0 || code == 200) ? -1 : code;
   }
   JsonDocument doc(&s_json_alloc);
   const DeserializationError err = deserializeJson(doc, body.data(), body.length());
   if (err || !doc["time"].is<long>()) {
-    Serial.printf("[OpenSky] JSON error: %s\n", err ? err.c_str() : "no \"time\"");
+    logbuf::printf("[OpenSky] JSON error: %s\n", err ? err.c_str() : "no \"time\"");
     return -2;
   }
   const long t_now = doc["time"].as<long>();
@@ -623,7 +648,7 @@ int pollFr24(const String& token) {
   PsramSink body;
   int code = 0;
   if (!httpGet(url, &body, &code, auth, ver)) {
-    Serial.printf("[fr24] fetch failed (HTTP %d)\n", code);
+    logbuf::printf("[fr24] fetch failed (HTTP %d)\n", code);
     return (code == 0 || code == 200) ? -1 : code;
   }
 
@@ -638,7 +663,7 @@ int pollFr24(const String& token) {
   const DeserializationError err = deserializeJson(doc, body.data(), body.length(),
                                                    DeserializationOption::Filter(filter));
   if (err) {
-    Serial.printf("[fr24] JSON error: %s\n", err.c_str());
+    logbuf::printf("[fr24] JSON error: %s\n", err.c_str());
     return -2;
   }
 
@@ -729,8 +754,26 @@ void loadUsage() {
   p.end();
 }
 
-/** Counts one request of svc; false when this month's limit is reached. */
+uint32_t s_route_block_until[3] = {0, 0, 0};  // millis(), 0 = free; only the worker task
+
+/** After HTTP 429: pause the route service as long as it asks (default 10 min). */
+void blockRoute(RouteSvc svc, int code) {
+  if (code != 429) return;
+  const uint32_t s = s_retry_after_s != 0 ? std::min<uint32_t>(s_retry_after_s + 1, 86400) : 600;
+  s_route_block_until[svc] = millis() + s * 1000UL;
+  if (s_route_block_until[svc] == 0) s_route_block_until[svc] = 1;
+  logbuf::printf("[route] %s: HTTP 429, paused for %lu s", kSvcName[svc], static_cast<unsigned long>(s));
+}
+
+bool routeBlocked(RouteSvc svc) {
+  uint32_t& until = s_route_block_until[svc];
+  if (until != 0 && static_cast<int32_t>(millis() - until) >= 0) until = 0;
+  return until != 0;
+}
+
+/** Counts one request of svc; false when this month's limit is reached or the service pauses. */
 bool takeQuota(RouteSvc svc) {
+  if (routeBlocked(svc)) return false;
   uint16_t used;
   {
     Lock l;
@@ -781,7 +824,8 @@ bool routeAirLabs(const char* cs, const String& key, RouteInfo* info) {
     PsramSink body;
     int code = 0;
     if (!httpGet(String(base) + cs + "&api_key=" + key, &body, &code, Header(), Header(), true)) {
-      Serial.printf("[route] AirLabs HTTP %d\n", code);
+      logbuf::printf("[route] AirLabs HTTP %d\n", code);
+      blockRoute(kSvcAirLabs, code);
       continue;
     }
     JsonDocument doc(&s_json_alloc);
@@ -813,7 +857,8 @@ bool routeFlightAware(const char* cs, const String& key, RouteInfo* info) {
     PsramSink body;
     int code = 0;
     if (!httpGet(url, &body, &code, h)) {
-      Serial.printf("[route] FlightAware HTTP %d\n", code);
+      logbuf::printf("[route] FlightAware HTTP %d\n", code);
+      blockRoute(kSvcFa, code);
       continue;
     }
     JsonDocument filter;
@@ -880,7 +925,8 @@ bool routeFr24(const char* cs, const String& token, RouteInfo* info) {
   if (!httpGet(String(kFr24Summary) + cs + "&flight_datetime_from=" + from +
                    "&flight_datetime_to=" + to,
                &body, &code, auth, ver)) {
-    Serial.printf("[route] FR24 HTTP %d\n", code);
+    logbuf::printf("[route] FR24 HTTP %d\n", code);
+    blockRoute(kSvcFr24, code);
     return false;
   }
   JsonDocument doc(&s_json_alloc);
@@ -924,7 +970,7 @@ void cacheLoad() {
   s_cache = static_cast<CachedRoute*>(psramAlloc(sizeof(CachedRoute) * cfg::kRouteFlashCacheSize));
   s_fs_ok = LittleFS.begin(true);  // formats the partition on first use
   if (!s_fs_ok || s_cache == nullptr) {
-    Serial.println("[route] flash cache not available");
+    logbuf::printf("%s", "[route] flash cache not available");
     return;
   }
   File f = LittleFS.open(kCacheFile, "r");
@@ -958,7 +1004,7 @@ void cacheLoad() {
     if (c.info.callsign[0] && complete(c.info)) ++s_cache_n;
   }
   f.close();
-  Serial.printf("[route] %d routes in the flash cache\n", s_cache_n);
+  logbuf::printf("[route] %d routes in the flash cache\n", s_cache_n);
 }
 
 bool cacheFind(const char* cs, RouteInfo* out) {
@@ -1095,7 +1141,7 @@ void lookupRoute(const char* callsign, bool by_hand) {
   slot->info = info;
   slot->paid_tried = slot->paid_tried || by_hand;
   slot->retry_after_ms = retry ? millis() + kRouteRetryMs : 0;
-  Serial.printf("[route] %s -> %s %s-%s (%s, HTTP %d)\n", callsign,
+  logbuf::printf("[route] %s -> %s %s-%s (%s, HTTP %d)\n", callsign,
                 complete(info) ? "found" : "none", info.origin_code, info.dest_code,
                 src ? src : "-", code);
 }
@@ -1132,7 +1178,7 @@ void pollSources(const Keys& keys) {
       if (st.blocked_until != 0 && static_cast<int32_t>(now - st.blocked_until) >= 0) {
         st.blocked_until = 0;
         st.fails = 0;
-        Serial.printf("[feed] trying %s again\n", sourceName(s));
+        logbuf::printf("[feed] trying %s again\n", sourceName(s));
       }
       if (st.blocked_until == 0) {
         src = s;
@@ -1173,7 +1219,10 @@ void pollSources(const Keys& keys) {
   }
   st.fails++;
   uint32_t block_ms = 0;
-  if (code == 429) {
+  if (code == 429 && s_retry_after_s != 0) {
+    // The service says how long to wait: that long plus a second, 10 s to 24 h.
+    block_ms = std::min<uint32_t>(std::max<uint32_t>(s_retry_after_s + 1, 10), 86400) * 1000UL;
+  } else if (code == 429) {
     block_ms = src == Source::OpenSky ? cfg::kOpenSkyLimitMs : cfg::kSourceLimitMs;
   } else if (isKeyed(src) && (code == 401 || code == 402 || code == 403)) {
     block_ms = cfg::kFr24BlockMs;  // invalid access data or no credits left
@@ -1183,8 +1232,14 @@ void pollSources(const Keys& keys) {
   if (block_ms != 0) {
     st.blocked_until = millis() + block_ms;
     if (st.blocked_until == 0) st.blocked_until = 1;
-    Serial.printf("[feed] %s: HTTP %d, skipped for %lu min\n", sourceName(src), code,
-                  static_cast<unsigned long>(block_ms / 60000));
+    if (block_ms < 120000) {
+      logbuf::printf("[feed] %s: HTTP %d, skipped for %lu s", sourceName(src), code,
+                     static_cast<unsigned long>(block_ms / 1000));
+    } else {
+      logbuf::printf("[feed] %s: HTTP %d, skipped for %lu min%s", sourceName(src), code,
+                     static_cast<unsigned long>(block_ms / 60000),
+                     code == 429 && s_retry_after_s ? " (Retry-After)" : "");
+    }
   }
 }
 

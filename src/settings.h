@@ -13,6 +13,7 @@ struct Settings {
   uint8_t brightness = 200;     // 10..255
   int32_t alt_floor_ft = 0;     // hide traffic below this altitude (0 = show all incl. ground)
   bool auto_cycle = true;       // step through aircraft automatically
+  bool lan_portal = true;       // settings and log page in the home network
   Lang lang = Lang::De;         // display and portal language
   Theme theme = Theme::Dark;    // colour scheme
   Motion motion = Motion::Smooth;  // how aircraft move on the scope
