@@ -3,3 +3,4 @@
 tools/preview/out/
 *.ppm
 tools/data/.cache/
+__pycache__/

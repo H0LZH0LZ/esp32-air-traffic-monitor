@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<!--
+  Weboberfläche des Air Traffic Monitor (wird vom Gerät ausgeliefert).
+  Quelle für src/webpage.h (tools/gen_webpage.py: Kommentare raus, gzip) und für die Demo
+  docs/demo/index.html (tools/gen_demo.py: dieselbe Seite plus web/demo/mock-api.js).
+  Gestaltung wie Projektseite und die anderen Projekte (Siemens-iX-Stil): Farben nur über
+  Variablen, 4 px Radius, flache Karten, Raleway (font.woff2, SIL Open Font License).
+
+  Schnittstellen des Geräts:
+    GET  /api/config   Einstellungen (Zugangsdaten nur als "eingetragen ja/nein")
+    POST /api/config   geänderte Felder; Zugangsdaten: leer = behalten, "-" = löschen
+    GET  /api/status   Datenquelle, Flugzeuge, WLAN, Speicher …
+    GET  /api/log      Protokoll als Text, neueste Zeile oben
+    GET  /api/screen   Bild des Displays: Breite, Höhe (je 2 Byte), dann Paare Anzahl/Farbe (RGB565)
+    POST /api/restart  Neustart
+  Im Setup-WLAN zusätzlich die Seiten der WLAN-Bibliothek: /wifi (Netz wählen), /exit (beenden).
+-->
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>Air Traffic Monitor</title>
+<script>/* Hell/Dunkel wie die Projektseite (gleicher Schlüssel), sonst nach Systemeinstellung */
+function thm(t){var d=document.documentElement;t==="light"||t==="dark"?d.setAttribute("data-theme",t):d.removeAttribute("data-theme")}
+try{thm(localStorage.getItem("airtraffic.theme"));if(localStorage.getItem("airtraffic.navoff")==="1")document.documentElement.classList.add("navoff")}catch(e){}</script>
+<style>
+@font-face{font-family:'Raleway';src:url(font.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--rad:4px;--bg:#f2f2f5;--card:#fff;--card2:#f2f2f5;--fg:#000;--mute:#38383d;--line:#e3e3e8;--hov:#e9e9ee;
+ --acc:#5f6368;--accfg:#fff;--ok:#1e7e34;--warn:#c2410c;--err:#c62828;
+ --sans:'Raleway',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;--acc:#a1a1aa;--accfg:#0b0b0d;--ok:#30d158;--warn:#ff9f0a;--err:#ff6b6b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;--acc:#a1a1aa;--accfg:#0b0b0d;--ok:#30d158;--warn:#ff9f0a;--err:#ff6b6b}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--card)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:300 16px/1.45 var(--sans);letter-spacing:.01em;
+ font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
+ padding:0 env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+input,button,select{font-family:inherit;letter-spacing:inherit;color:inherit}
+b,strong{font-weight:600}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:64px;margin:0;padding:env(safe-area-inset-top,0) 16px 0 10px;
+ background:var(--card);border-bottom:1px solid var(--line);font-size:17px;font-weight:600}
+h1 .tag{font-size:12px;font-weight:600;padding:2px 7px;border-radius:var(--rad);background:var(--acc);color:var(--accfg)}
+h1 .tag:empty{display:none}
+main{max-width:680px;margin:0 auto;padding:8px 16px 16px}
+h2{font-size:18px;font-weight:700;margin:24px 0 8px;scroll-margin-top:72px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:2px 16px 16px}
+label,.lbl{display:block;margin:14px 0 6px;font-size:14px;color:var(--mute)}
+input[type=text],input[type=password],input[type=number]{width:100%;min-height:44px;padding:10px 12px;font-size:17px;font-weight:400;
+ border:1px solid var(--line);border-bottom-color:var(--mute);border-radius:var(--rad);background:var(--card2)}
+input:focus{outline:2px solid var(--acc);outline-offset:-1px}
+input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--acc)}
+input[type=checkbox]{accent-color:var(--acc);width:20px;height:20px;margin:0;flex:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}.row>div{flex:1;min-width:130px}
+button{display:block;width:100%;min-height:44px;margin-top:16px;padding:10px 16px;font-size:16px;font-weight:600;
+ border:1px solid transparent;border-radius:var(--rad);background:var(--acc);color:var(--accfg);cursor:pointer}
+button:hover{filter:brightness(1.08)}
+button.sec{background:var(--card2);color:var(--fg);border-color:var(--line)}button.sec:hover{background:var(--hov);filter:none}
+.btns{display:flex;gap:8px;flex-wrap:wrap}.btns button{flex:1;min-width:120px;width:auto}
+.seg{display:flex;border:1px solid var(--line);border-radius:var(--rad);overflow:hidden;background:var(--card2)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin:0;padding:4px 6px;font-size:15px;color:var(--fg);cursor:pointer}
+.seg label+input+label{border-left:1px solid var(--line)}.seg input:checked+label{background:var(--acc);color:var(--accfg);font-weight:600}
+.seg input:focus-visible+label{outline:2px solid var(--acc);outline-offset:-2px}
+.rng{display:flex;align-items:center;gap:12px}.rng input{flex:1;min-width:0}
+.val{flex:none;min-width:2.6em;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px}.chk label{margin:0;font-size:16px;color:var(--fg)}
+small,.hint{display:block;margin-top:8px;font-size:14px;line-height:1.4;color:var(--mute)}
+.inl{display:flex;gap:8px}.inl input{flex:1;min-width:0}.inl button{width:auto;margin:0;flex:none}
+/* Zugangsdaten: gespeicherte nie anzeigen, nur den Zustand */
+.key .st{font-weight:600}.key .st.on{color:var(--ok)}
+.key .inl button{min-width:96px}
+/* Status: Zeile mit Beschreibung links, Wert rechts */
+.srow{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.srow .k{flex:1;min-width:0}.srow .k small{margin-top:2px;font-size:13px}
+.srow .v{flex:none;max-width:55%;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;word-break:break-word}
+.v.ok{color:var(--ok)}.v.warn{color:var(--warn)}.v.err{color:var(--err)}
+#places{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:var(--rad);background:var(--card2)}
+#places:empty{display:none}
+#places li{padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--line)}#places li:last-child{border-bottom:0}
+#places li:hover,#places li:focus{background:var(--hov);outline:none}
+#places li.msg{cursor:default;color:var(--mute)}
+pre#log{height:300px;margin:12px 0 0;padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:12px/1.5 var(--mono);
+ background:var(--card2);border:1px solid var(--line);border-radius:var(--rad)}
+#msg{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;max-width:calc(100% - 32px);margin:0;padding:8px 14px;
+ transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:var(--rad);box-shadow:0 2px 10px rgba(0,0,0,.18);
+ font-size:15px;color:var(--ok);pointer-events:none;transition:opacity .3s}
+#msg.err{color:var(--err)}#msg.gone{opacity:0}#msg:empty{display:none}
+footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px 24px}
+#prog{position:fixed;top:0;left:0;right:0;z-index:50;height:3px;background:var(--acc);transform:scaleX(0);transform-origin:left;pointer-events:none}
+/* Menü: schmal als Schublade, ab 1100 px fest links */
+#menuBtn{width:44px;min-height:44px;height:44px;margin:0;padding:0;border:0;background:transparent;color:var(--fg);font-size:22px;font-weight:400;flex:none}
+#menuBtn:hover{background:var(--hov);filter:none}#menuBtn .x{display:none}
+#nav{position:fixed;top:0;bottom:0;left:0;z-index:34;width:min(78vw,280px);padding:76px 12px 24px;background:var(--card);
+ border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility .25s}
+html.navopen #nav{transform:none;visibility:visible}html.navopen #menuBtn .m{display:none}html.navopen #menuBtn .x{display:inline}
+#shade{position:fixed;inset:0;z-index:33;background:rgba(0,0,0,.35);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+html.navopen #shade{opacity:1;visibility:visible}
+#nav label{margin:0 0 12px;font-size:13px}
+#nav select{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 10px;font:inherit;font-size:16px;color:var(--fg);
+ background:var(--card2);border:1px solid var(--line);border-radius:var(--rad)}
+#nav h3{margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+#nav a{display:flex;align-items:center;min-height:44px;padding:6px 10px;border-radius:var(--rad);color:var(--fg);text-decoration:none}
+#nav a:hover{background:var(--hov)}#nav a.cur{background:var(--hov);font-weight:600}
+@media(min-width:1100px){#nav{top:64px;width:280px;padding-top:16px;z-index:20;transform:none;visibility:visible}
+ .navoff #nav{transform:translateX(-105%);visibility:hidden}#shade{display:none}
+ main{margin-left:calc(280px + max(0px,(100vw - 960px) / 2))}footer{margin-left:280px}main,footer{transition:margin-left .25s}
+ .navoff main{margin-left:auto}.navoff footer{margin-left:0}}
+/* Abschnitte auf- und zuklappen */
+h2.coll{position:relative;display:flex;align-items:center;min-height:52px;margin:12px 0 4px;padding-right:44px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+h2.coll::before{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);width:32px;height:32px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card)}
+h2.coll:hover::before{background:var(--hov)}
+h2.coll::after{content:'';position:absolute;top:calc(50% - 10px);right:6px;width:20px;height:20px;background:var(--acc);transition:transform .2s;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") center/contain no-repeat}
+h2.coll[aria-expanded=true]::after{transform:rotate(180deg)}
+h2.coll[aria-expanded=false]+*{display:none}
+/* Bild des Displays, wie am Gerät (320 × 170) */
+.pcb{display:flex;justify-content:center;margin:8px 0 0;padding:10px;background:#15161a;border-radius:8px;box-shadow:inset 0 0 0 1px #2a2c33}
+.bezel{width:100%;max-width:480px;aspect-ratio:320/170;padding:4px;background:#050505;border-radius:var(--rad);box-shadow:inset 0 0 0 1px #222}
+#lcd{display:block;width:100%;height:100%;border-radius:2px;transition:filter .2s}
+#lcdcap{text-align:center}
+</style></head><body>
+<div id="prog"></div>
+<h1><button type="button" id="menuBtn" aria-controls="nav" aria-expanded="false" aria-label="Menü / Menu"><span class="m">☰</span><span class="x">✕</span></button><span>Air Traffic Monitor</span><span class="tag" id="mode"></span></h1>
+<nav id="nav" aria-hidden="true" aria-label="Menü / Menu">
+<label>Sprache / Language<select id="langSel"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+<label><span data-i="appear">Darstellung</span><select id="themeSel"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
+<h3 data-i="secs">Abschnitte</h3>
+<a href="#s_status">Status</a><a href="#s_loc" data-i="loc">Standort</a><a href="#s_disp" data-i="disp">Anzeige</a><a href="#s_pos" data-i="pos">Positionsdaten</a><a href="#s_route" data-i="route">Routen</a><a href="#s_wifi" data-i="wifi">WLAN und Heimnetz</a><a href="#s_log" data-i="log">Protokoll</a>
+<h3 data-i="help">Hilfe</h3>
+<a id="proj" href="https://h0lzh0lz.github.io/esp32-air-traffic-monitor/" target="_blank" rel="noopener" data-i="proj">Projektseite ↗</a>
+</nav>
+<div id="shade"></div>
+<main>
+<div class="pcb"><div class="bezel"><canvas id="lcd" width="320" height="170" role="img" aria-label="Display"></canvas></div></div>
+<small id="lcdcap" data-i="lcdcap">Live-Bild des Displays</small>
+<!--DEMO-->
+
+<h2 id="s_status">Status</h2>
+<section class="card" id="status"><div class="srow"><div class="k" data-i="loading">Wird geladen …</div></div></section>
+
+<h2 id="s_loc" data-i="loc">Standort</h2>
+<form class="card" id="f_loc">
+<div class="row">
+ <div><label for="lat" data-i="lat">Breitengrad</label><input type="text" id="lat" name="lat" inputmode="decimal" autocomplete="off"></div>
+ <div><label for="lon" data-i="lon">Längengrad</label><input type="text" id="lon" name="lon" inputmode="decimal" autocomplete="off"></div>
+</div>
+<small data-i="h_latlon">Mitte des Radars in Dezimalgrad, z. B. 50.0379 / 8.5622 (Flughafen Frankfurt).</small>
+<label for="q" data-i="search">Ort suchen</label>
+<div class="inl"><input type="text" id="q" autocomplete="off" placeholder="z. B. Leipzig" data-p="ex"><button type="submit" class="sec" data-i="find">Suchen</button></div>
+<ul id="places"></ul>
+<small data-i="h_search">Die Suche fragt den Ortsnamen bei Open-Meteo ab und braucht Internet (im Setup-WLAN nicht verfügbar). Der Standort selbst geht an den Dienst, der die Flugdaten liefert.</small>
+<label for="floor" data-i="floor">Mindesthöhe in ft (0 = alles, auch am Boden)</label>
+<input type="number" id="floor" name="floor" min="0" max="60000" step="100">
+</form>
+
+<h2 id="s_disp" data-i="disp">Anzeige</h2>
+<section class="card" id="f_disp">
+<span class="lbl" data-i="units">Einheiten</span>
+<div class="seg"><input type="radio" name="units" id="u0" value="0"><label for="u0" data-i="u0">Metrisch: km, m, km/h</label><input type="radio" name="units" id="u1" value="1"><label for="u1" data-i="u1">Luftfahrt: nm, ft, kt</label></div>
+<span class="lbl" data-i="theme">Design des Displays</span>
+<div class="seg"><input type="radio" name="theme" id="t0" value="0"><label for="t0" data-i="t0">Dunkel</label><input type="radio" name="theme" id="t1" value="1"><label for="t1" data-i="t1">Hell</label><input type="radio" name="theme" id="t2" value="2"><label for="t2" data-i="t2">Automatisch</label></div>
+<small data-i="h_theme">Automatisch: tags hell, nachts dunkel (nach dem Sonnenstand am Standort).</small>
+<span class="lbl" data-i="motion">Bewegung</span>
+<div class="seg"><input type="radio" name="motion" id="m0" value="0"><label for="m0" data-i="m0">Radar</label><input type="radio" name="motion" id="m1" value="1"><label for="m1" data-i="m1">Fließend</label></div>
+<small data-i="h_motion">Radar: die Position springt, wenn der Sweep darüberläuft. Fließend: die Flugzeuge gleiten durchgehend.</small>
+<label for="bright" data-i="bright">Helligkeit</label>
+<div class="rng"><input type="range" id="bright" name="bright" min="10" max="255"><span class="val" id="v_bright"></span></div>
+<div class="chk"><input type="checkbox" id="cycle" name="cycle"><label for="cycle" data-i="cycle">Auto-Modus: alle 8 s das nächste Flugzeug</label></div>
+<div class="chk"><input type="checkbox" id="flip" name="flip"><label for="flip" data-i="flip">Display um 180° drehen</label></div>
+</section>
+
+<h2 id="s_pos" data-i="pos">Positionsdaten</h2>
+<section class="card" id="f_pos">
+<small data-i="h_pos">Ohne Eintrag kommen die Positionen kostenlos von adsb.fi, adsb.lol oder OpenSky. Eingetragene Dienste werden zuerst gefragt: Flightradar24 (nur wenn unten eingeschaltet), airplanes.live, OpenSky-Konto. Zugangsdaten bleiben im Gerät und werden hier nie angezeigt.</small>
+<div class="key" data-k="fr24"><label for="k_fr24">Flightradar24: <span data-i="token">API-Token</span> – <span class="st"></span></label><div class="inl"><input type="password" id="k_fr24" autocomplete="off"><button type="button" class="sec del" data-i="del">Löschen</button></div></div>
+<div class="chk"><input type="checkbox" id="fr24pos" name="fr24pos"><label for="fr24pos" data-i="fr24pos">Flightradar24 auch für Positionen (viele Credits)</label></div>
+<small data-i="h_fr24pos">Aus: Flightradar24 liefert nur Routen und spart Credits.</small>
+<div class="key" data-k="apl"><label for="k_apl">airplanes.live: <span data-i="key">API-Schlüssel</span> – <span class="st"></span></label><div class="inl"><input type="password" id="k_apl" autocomplete="off"><button type="button" class="sec del" data-i="del">Löschen</button></div></div>
+<div class="key" data-k="oskyid"><label for="k_oskyid">OpenSky: Client-ID – <span class="st"></span></label><div class="inl"><input type="password" id="k_oskyid" autocomplete="off"><button type="button" class="sec del" data-i="del">Löschen</button></div></div>
+<div class="key" data-k="oskysec"><label for="k_oskysec">OpenSky: Client-Secret – <span class="st"></span></label><div class="inl"><input type="password" id="k_oskysec" autocomplete="off"><button type="button" class="sec del" data-i="del">Löschen</button></div></div>
+<label for="poll" data-i="poll">Abfrage dieser Dienste alle … Sekunden</label>
+<input type="number" id="poll" name="poll" min="5" max="3600">
+<small data-i="h_poll">Mindestens 5 s, OpenSky mindestens 20 s. Die kostenlosen Quellen fragt das Gerät alle 3 s.</small>
+</section>
+
+<h2 id="s_route" data-i="route">Routen</h2>
+<section class="card" id="f_route">
+<small data-i="h_route">Start und Ziel kommen kostenlos von adsbdb. Wählst du ein Flugzeug mit BOOT oder Touch aus, fragt das Gerät vorher die Dienste mit Schlüssel: AirLabs, FlightAware, Flightradar24 (Token oben). Gefundene Routen bleiben im Flash, die Limits begrenzen die Abfragen pro Monat.</small>
+<div class="key" data-k="al"><label for="k_al">AirLabs: <span data-i="key">API-Schlüssel</span> – <span class="st"></span></label><div class="inl"><input type="password" id="k_al" autocomplete="off"><button type="button" class="sec del" data-i="del">Löschen</button></div></div>
+<div class="key" data-k="fa"><label for="k_fa">FlightAware AeroAPI: <span data-i="key">API-Schlüssel</span> – <span class="st"></span></label><div class="inl"><input type="password" id="k_fa" autocomplete="off"><button type="button" class="sec del" data-i="del">Löschen</button></div></div>
+<span class="lbl" data-i="lims">Routen-Abfragen pro Monat (0 = unbegrenzt)</span>
+<div class="row">
+ <div><label for="limal">AirLabs</label><input type="number" id="limal" name="limal" min="0" max="60000"><small class="used" data-n="0"></small></div>
+ <div><label for="limfa">FlightAware</label><input type="number" id="limfa" name="limfa" min="0" max="60000"><small class="used" data-n="1"></small></div>
+ <div><label for="limfr">Flightradar24</label><input type="number" id="limfr" name="limfr" min="0" max="60000"><small class="used" data-n="2"></small></div>
+</div>
+</section>
+
+<h2 id="s_wifi" data-i="wifi">WLAN und Heimnetz</h2>
+<section class="card">
+<div class="chk"><input type="checkbox" id="lanweb" name="lanweb"><label for="lanweb" data-i="lanweb">Diese Seite im Heimnetz anbieten</label></div>
+<small data-i="h_lanweb">Unter http://air-traffic-monitor.local und der IP des Geräts. Aus: nur noch über das Setup-WLAN (KEY 8 s halten).</small>
+<div id="apbox" hidden>
+<small data-i="h_ap">Du bist mit dem Setup-WLAN des Geräts verbunden. Wähle hier dein WLAN; danach verbindet sich das Gerät und startet die Anzeige.</small>
+<div class="btns"><button type="button" id="wifiBtn" data-i="wifisel">WLAN auswählen</button><button type="button" class="sec" id="exitBtn" data-i="exit">Einrichtung beenden</button></div>
+</div>
+<small id="lanbox" data-i="h_lan">Anderes WLAN einrichten: KEY 8 s halten (oder beim Einschalten gedrückt halten), dann mit „AirTraffic-Setup“ verbinden.</small>
+<button type="button" class="sec" id="restartBtn" data-i="restart">Neu starten</button>
+</section>
+
+<h2 id="s_log" data-i="log">Protokoll</h2>
+<section class="card">
+<small data-i="h_log">Meldungen des Geräts zu Datenquellen, Routen und Einstellungen, neueste oben (Zeit in UTC). Zugangsdaten erscheinen hier nie.</small>
+<pre id="log" tabindex="0"></pre>
+<div class="chk"><input type="checkbox" id="logAuto" checked><label for="logAuto" data-i="logauto">Automatisch aktualisieren (alle 5 s)</label></div>
+<div class="btns"><button type="button" class="sec" id="logRef" data-i="refresh">Aktualisieren</button><button type="button" class="sec" id="logCopy" data-i="copy">Kopieren</button><button type="button" class="sec" id="logDl" data-i="dl">Herunterladen</button></div>
+</section>
+<div id="msg"></div>
+</main>
+<footer>© Christian Holz</footer>
+<script>
+// Texte: Deutsch steht im HTML, Englisch kommt aus EN (Schlüssel = data-i / data-p).
+const EN={appear:'Appearance',secs:'Sections',help:'Help',proj:'Project page ↗',loc:'Location',disp:'Display',pos:'Position data',route:'Routes',
+wifi:'Wi-Fi and home network',log:'Log',lcdcap:'Live picture of the display',loading:'Loading …',lat:'Latitude',lon:'Longitude',
+h_latlon:'Centre of the radar in decimal degrees, e.g. 50.0379 / 8.5622 (Frankfurt airport).',search:'Find a place',ex:'e.g. Leipzig',find:'Search',
+h_search:'The search sends the place name to Open-Meteo and needs internet (not available in the setup Wi-Fi). The location itself goes to the service that supplies the flight data.',
+floor:'Minimum altitude in ft (0 = everything, incl. on the ground)',units:'Units',u0:'Metric: km, m, km/h',u1:'Aviation: nm, ft, kt',
+theme:'Display colour scheme',t0:'Dark',t1:'Light',t2:'Automatic',h_theme:'Automatic: light by day, dark at night (by the sun at your location).',
+motion:'Motion',m0:'Radar',m1:'Smooth',h_motion:'Radar: the position jumps when the sweep passes. Smooth: aircraft glide continuously.',
+bright:'Brightness',cycle:'Auto mode: next aircraft every 8 s',flip:'Rotate the display by 180°',
+h_pos:'Without entries the positions come for free from adsb.fi, adsb.lol or OpenSky. Services entered here are asked first: Flightradar24 (only when switched on below), airplanes.live, OpenSky account. Access data stays on the device and is never shown here.',
+token:'API token',key:'API key',del:'Delete',fr24pos:'Flightradar24 for positions too (many credits)',h_fr24pos:'Off: Flightradar24 only supplies routes and saves credits.',
+poll:'Query these services every … seconds',h_poll:'At least 5 s, OpenSky at least 20 s. The free sources are polled every 3 s.',
+h_route:'Origin and destination come for free from adsbdb. When you select an aircraft with BOOT or touch, the device first asks the services with a key: AirLabs, FlightAware, Flightradar24 (token above). Routes found stay in flash; the limits cap the requests per month.',
+lims:'Route requests per month (0 = no limit)',lanweb:'Offer this page in the home network',
+h_lanweb:'At http://air-traffic-monitor.local and the device\'s IP. Off: only via the setup Wi-Fi (hold KEY for 8 s).',
+h_ap:'You are connected to the device\'s setup Wi-Fi. Choose your Wi-Fi here; the device then connects and starts the display.',
+wifisel:'Choose Wi-Fi',exit:'Finish setup',h_lan:'Set up another Wi-Fi: hold KEY for 8 s (or hold it while powering on), then join “AirTraffic-Setup”.',
+restart:'Restart',h_log:'Messages from the device about data sources, routes and settings, newest first (time in UTC). Access data never appears here.',
+logauto:'Refresh automatically (every 5 s)',refresh:'Refresh',copy:'Copy',dl:'Download'};
+const $=id=>document.getElementById(id),doc=document.documentElement;
+let lang='de';
+const T=(de,en)=>lang==='en'?en:de;
+const langSel=$('langSel'),themeSel=$('themeSel'),nav=$('nav'),menuBtn=$('menuBtn');
+// ---- Menü ----
+const wide=matchMedia('(min-width:1100px)'),isWide=()=>wide.matches;
+function navState(){const o=isWide()?!doc.classList.contains('navoff'):doc.classList.contains('navopen');menuBtn.setAttribute('aria-expanded',o);nav.setAttribute('aria-hidden',!o)}
+function closeNav(back){doc.classList.remove('navopen');navState();if(back)menuBtn.focus()}
+menuBtn.addEventListener('click',()=>{if(isWide()){const off=doc.classList.toggle('navoff');try{localStorage.setItem('airtraffic.navoff',off?'1':'0')}catch(e){}navState()}
+ else if(doc.classList.contains('navopen'))closeNav(false);else{doc.classList.add('navopen');navState();setTimeout(()=>langSel.focus(),50)}});
+$('shade').addEventListener('click',()=>closeNav(true));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&doc.classList.contains('navopen'))closeNav(true)});
+wide.addEventListener('change',()=>{doc.classList.remove('navopen');navState()});
+// ---- Abschnitte auf-/zuklappen ----
+const hs=[...document.querySelectorAll('main h2')];
+function tog(h,o){h.setAttribute('aria-expanded',o===undefined?h.getAttribute('aria-expanded')!=='true':o);if(h.id==='s_log'&&h.getAttribute('aria-expanded')==='true')loadLog()}
+hs.forEach(h=>{if(h.dataset.i){const t=document.createElement('span');t.dataset.i=h.dataset.i;t.innerHTML=h.innerHTML;h.textContent='';h.appendChild(t);h.removeAttribute('data-i')}
+ h.classList.add('coll');h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded','true');
+ h.addEventListener('click',()=>tog(h));h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog(h)}})});
+let hold=null;
+nav.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();const t=$(a.getAttribute('href').slice(1));
+ tog(t,true);t.scrollIntoView({behavior:'smooth',block:'start'});if(!isWide())closeNav(false);hold=a;mark(a);setTimeout(()=>{hold=null;spy()},800)});
+function mark(a){nav.querySelectorAll('a[href^="#"]').forEach(x=>x.classList.toggle('cur',x===a))}
+function spy(){const se=document.scrollingElement,m=se.scrollHeight-se.clientHeight;$('prog').style.transform='scaleX('+(m>0?Math.min(1,se.scrollTop/m):0)+')';
+ if(hold)return;const as=[...nav.querySelectorAll('a[href^="#"]')];let cur=as[0];as.forEach(a=>{if($(a.getAttribute('href').slice(1)).getBoundingClientRect().top<=140)cur=a});
+ if(se.scrollTop>=m-2)cur=as[as.length-1];mark(cur)}
+addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);navState();
+// ---- Meldung unten ----
+let msgT=null;
+function note(ok,t){const m=$('msg');m.classList.toggle('err',!ok);m.textContent=t;m.classList.remove('gone');clearTimeout(msgT);
+ msgT=setTimeout(()=>{m.classList.add('gone');msgT=setTimeout(()=>{m.textContent=''},300)},ok?2000:5000)}
+// ---- Sprache: gilt für Seite und Gerät (Display, Protokoll) ----
+let chosen=false;
+try{const l=localStorage.getItem('airtraffic.lang');if(l==='de'||l==='en'){lang=l;chosen=true}}catch(e){}
+function setLang(l,keep){lang=l==='en'?'en':'de';doc.lang=lang;if(!keep)try{localStorage.setItem('airtraffic.lang',lang)}catch(e){}
+ document.querySelectorAll('[data-i]').forEach(e=>{if(e._de===undefined)e._de=e.innerHTML;e.innerHTML=lang==='en'&&EN[e.dataset.i]!==undefined?EN[e.dataset.i]:e._de});
+ document.querySelectorAll('[data-p]').forEach(e=>{if(e._de===undefined)e._de=e.placeholder;e.placeholder=lang==='en'?EN[e.dataset.p]:e._de});
+ $('proj').href='https://h0lzh0lz.github.io/esp32-air-traffic-monitor/'+(lang==='en'?'?lang=en':'');
+ langSel.value=lang;const o=themeSel.options;o[0].text=T('Automatisch','Automatic');o[1].text=T('Hell','Light');o[2].text=T('Dunkel','Dark');
+ if(cfg){show(cfg)}if(st)status(st)}
+langSel.addEventListener('change',()=>{chosen=true;setLang(langSel.value);send({lang},true)});
+function thmSel(){let t='auto';try{t=localStorage.getItem('airtraffic.theme')||'auto'}catch(e){}themeSel.value=t==='light'||t==='dark'?t:'auto'}
+themeSel.addEventListener('change',()=>{thm(themeSel.value);try{localStorage.setItem('airtraffic.theme',themeSel.value)}catch(e){}});
+thmSel();
+addEventListener('storage',e=>{if(e.key==='airtraffic.theme'){thm(e.newValue);thmSel()}});
+// ---- Einstellungen laden und speichern ----
+let cfg=null,st=null;
+const num=['floor','bright','poll','limal','limfa','limfr'],radio=['units','theme','motion'],chk=['cycle','flip','fr24pos','lanweb'];
+function show(c){cfg=c;
+ if(document.activeElement!==$('lat'))$('lat').value=(+c.lat).toFixed(5);if(document.activeElement!==$('lon'))$('lon').value=(+c.lon).toFixed(5);
+ num.forEach(k=>{if(document.activeElement!==$(k))$(k).value=c[k]});
+ radio.forEach(k=>{const r=document.querySelector('input[name='+k+'][value="'+c[k]+'"]');if(r)r.checked=true});
+ chk.forEach(k=>$(k).checked=!!c[k]);
+ $('v_bright').textContent=Math.round(c.bright/2.55)+' %';
+ document.querySelectorAll('.key').forEach(d=>{const on=!!c.keys[d.dataset.k],s=d.querySelector('.st');
+  s.textContent=on?T('eingetragen','stored'):T('keiner','none');s.classList.toggle('on',on);
+  d.querySelector('.del').hidden=!on;d.querySelector('input').placeholder=on?T('leer lassen = behalten','leave empty = keep'):''});
+ document.querySelectorAll('.used').forEach(s=>s.textContent=T('diesen Monat: ','this month: ')+c.used[+s.dataset.n]);
+ $('apbox').hidden=!c.ap;$('lanbox').hidden=!!c.ap;$('mode').textContent=c.ap?T('Setup-WLAN','Setup Wi-Fi'):'';
+ lcd.style.filter='brightness('+(0.45+0.55*c.bright/255)+')'}
+async function send(d,quiet){
+ const r=await fetch('/api/config',{method:'POST',body:new URLSearchParams(d)}).catch(()=>({ok:false}));
+ if(r.ok){show(await r.json());if(!quiet)note(true,T('Gespeichert ✓','Saved ✓'))}
+ else note(false,T('Keine Antwort vom Gerät','No answer from the device'));return r.ok}
+function load(){fetch('/api/config').then(r=>r.json()).then(c=>{show(c);if(!chosen&&c.lang!==lang)setLang(c.lang,true);else if(c.lang!==lang)send({lang},true)})
+ .catch(()=>setTimeout(load,3000))}
+// Felder: jede Änderung wird sofort gespeichert
+function latlon(){const a=parseFloat($('lat').value.replace(',','.')),b=parseFloat($('lon').value.replace(',','.'));
+ if(!(Math.abs(a)<=90&&Math.abs(b)<=180)||(a===0&&b===0)){note(false,T('Bitte gültige Koordinaten eingeben','Please enter valid coordinates'));return}
+ send({lat:a.toFixed(5),lon:b.toFixed(5)})}
+['lat','lon'].forEach(k=>$(k).addEventListener('change',latlon));
+num.forEach(k=>$(k).addEventListener('change',()=>send({[k]:$(k).value})));
+$('bright').addEventListener('input',()=>{$('v_bright').textContent=Math.round($('bright').value/2.55)+' %'});
+radio.forEach(k=>document.querySelectorAll('input[name='+k+']').forEach(r=>r.addEventListener('change',()=>send({[k]:r.value}))));
+chk.forEach(k=>$(k).addEventListener('change',()=>{
+ if(k==='lanweb'&&!$(k).checked&&cfg&&!cfg.ap&&!confirm(T('Danach ist diese Seite nur noch über das Setup-WLAN erreichbar. Ausschalten?','This page will then only be reachable via the setup Wi-Fi. Switch off?'))){$(k).checked=true;return}
+ send({[k]:$(k).checked?1:0})}));
+document.querySelectorAll('.key').forEach(d=>{const i=d.querySelector('input'),n=d.dataset.k+'key';
+ i.addEventListener('change',()=>{const v=i.value.trim();if(!v)return;send({[n]:v}).then(ok=>{if(ok)i.value=''})});
+ d.querySelector('.del').addEventListener('click',()=>{if(confirm(T('Zugangsdaten löschen?','Delete the access data?')))send({[n]:'-'})})});
+// Ort suchen (Open-Meteo, braucht Internet)
+$('f_loc').addEventListener('submit',e=>{e.preventDefault();const q=$('q').value.trim(),ul=$('places');if(!q)return;
+ ul.innerHTML='<li class="msg">'+T('Suche läuft …','Searching …')+'</li>';
+ fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language='+lang+'&name='+encodeURIComponent(q)).then(r=>r.json()).then(j=>{
+  ul.textContent='';const rs=j.results||[];
+  if(!rs.length){ul.innerHTML='<li class="msg">'+T('Nichts gefunden','Nothing found')+'</li>';return}
+  rs.forEach(p=>{const li=document.createElement('li');li.tabIndex=0;li.textContent=[p.name,p.admin1,p.country].filter(Boolean).join(', ');
+   const pick=()=>{$('lat').value=p.latitude.toFixed(5);$('lon').value=p.longitude.toFixed(5);ul.textContent='';latlon()};
+   li.addEventListener('click',pick);li.addEventListener('keydown',e=>{if(e.key==='Enter')pick()});ul.appendChild(li)})})
+ .catch(()=>{ul.innerHTML='<li class="msg">'+T('Keine Verbindung zur Ortssuche (Internet?)','No connection to the place search (internet?)')+'</li>'})});
+// ---- WLAN, Neustart ----
+$('wifiBtn').addEventListener('click',()=>{location.href='/wifi'});
+$('exitBtn').addEventListener('click',()=>{location.href='/exit'});
+$('restartBtn').addEventListener('click',()=>{if(!confirm(T('Gerät neu starten?','Restart the device?')))return;
+ fetch('/api/restart',{method:'POST'}).then(r=>note(r.ok,r.ok?T('Startet neu …','Restarting …'):T('Fehler','Error'))).catch(()=>note(false,T('Keine Antwort vom Gerät','No answer from the device')))});
+// ---- Status ----
+function dur(s){const d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return(d?d+T(' T. ',' d '):'')+h+T(' Std. ',' h ')+m+T(' Min.',' min')}
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function status(s){st=s;const R=[];const row=(k,d,v,c)=>R.push('<div class="srow"><div class="k">'+k+(d?'<small>'+d+'</small>':'')+'</div><div class="v'+(c?' '+c:'')+'">'+v+'</div></div>');
+ row(T('Datenquelle','Data source'),T('Liefert gerade die Positionen','Currently supplies the positions'),
+  s.age<0?T('noch keine Daten','no data yet'):esc(s.src)+', '+T('vor '+s.age+' s',s.age+' s ago'),s.age<0||s.age>60?'warn':'ok');
+ row(T('Flugzeuge','Aircraft'),T('Im Radar / in der Antwort der Quelle','On the radar / in the source\'s answer'),s.shown+' / '+s.total);
+ row(T('Abfrage alle','Polled every'),'',s.poll+' s');
+ if(s.fail)row(T('Fehler in Folge','Errors in a row'),T('Das Gerät wechselt dann zur nächsten Quelle','The device then switches to the next source'),s.fail+' (HTTP '+s.http+')','warn');
+ if(s.kerr)row(T('Zugang abgelehnt','Access refused'),T('Schlüssel prüfen','Check the key'),esc(s.kerr_src)+': HTTP '+s.kerr,'err');
+ if(s.cr>=0)row(T('Rest-Credits','Credits left'),T('Laut Antwort des Dienstes','As reported by the service'),esc(s.cr_src)+': '+s.cr);
+ ['AirLabs','FlightAware','Flightradar24'].forEach((n,i)=>{if(s.have[i])row(T('Routen diesen Monat: ','Routes this month: ')+n,'',s.used[i]+' / '+(s.lim[i]?s.lim[i]:T('unbegrenzt','no limit')),s.lim[i]&&s.used[i]>=s.lim[i]?'warn':'')});
+ if(s.ap)row(T('WLAN','Wi-Fi'),T('Mit dem Handy verbinden, um das Gerät einzurichten','Connect with your phone to set up the device'),'Setup-WLAN AirTraffic-Setup');
+ else row(T('WLAN','Wi-Fi'),T('Über −67 dBm gut, unter −80 dBm schwach','Above −67 dBm good, below −80 dBm weak'),esc(s.ssid)+' ('+s.rssi+' dBm)',s.rssi<-80?'warn':'');
+ row(T('Netzwerkadresse','Network address'),T('Unter dieser Adresse ist das Gerät im Browser erreichbar','The device can be reached in the browser at this address'),esc(s.ip)+(s.ap?'':'<br>'+esc(s.host)));
+ row(T('Laufzeit','Uptime'),T('Seit dem letzten Neustart','Since the last restart'),dur(s.up));
+ row(T('Arbeitsspeicher','Memory'),T('Frei, RAM und PSRAM','Free, RAM and PSRAM'),s.heap+' KB · '+s.psram+' KB');
+ $('status').innerHTML=R.join('')}
+function loadStatus(){if(document.hidden){setTimeout(loadStatus,1000);return}
+ fetch('/api/status').then(r=>r.json()).then(s=>{status(s);setTimeout(loadStatus,3000)}).catch(()=>{
+  $('status').innerHTML='<div class="srow"><div class="k">'+T('Verbindung','Connection')+'</div><div class="v err">'+T('Keine Antwort vom Gerät','No answer from the device')+'</div></div>';setTimeout(loadStatus,5000)})}
+// ---- Protokoll ----
+let logTxt='',logT=null;
+function loadLog(){clearTimeout(logT);if(!logTxt)$('log').textContent=T('Wird geladen …','Loading …');
+ fetch('/api/log').then(r=>r.text()).then(t=>{logTxt=t;$('log').textContent=t||T('(leer)','(empty)')}).catch(()=>{})
+ .finally(()=>{if($('logAuto').checked)logT=setTimeout(()=>{if(!document.hidden&&$('s_log').getAttribute('aria-expanded')==='true')loadLog();else logT=setTimeout(loadLog,5000)},5000)})}
+$('logAuto').addEventListener('change',()=>{if($('logAuto').checked)loadLog();else clearTimeout(logT)});
+$('logRef').addEventListener('click',loadLog);
+$('logCopy').addEventListener('click',()=>{navigator.clipboard&&navigator.clipboard.writeText(logTxt).then(()=>note(true,T('Kopiert ✓','Copied ✓')),()=>note(false,T('Kopieren nicht möglich','Copying not possible')))});
+$('logDl').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([logTxt],{type:'text/plain'}));
+ a.download='air-traffic-monitor-log.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+// ---- Live-Bild des Displays (/api/screen) ----
+const lcd=$('lcd'),lx=lcd.getContext('2d');
+function scr(){if(document.hidden){setTimeout(scr,1000);return}
+ fetch('/api/screen').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>{
+  const v=new DataView(b),W=v.getUint16(0,true),H=v.getUint16(2,true);if(lcd.width!==W||lcd.height!==H){lcd.width=W;lcd.height=H}
+  const im=lx.createImageData(W,H),d=im.data;let p=0;
+  for(let o=4;o+3<b.byteLength;o+=4){let n=v.getUint16(o,true);const c=v.getUint16(o+2,true),r=(c>>8&248)|(c>>13),g=(c>>3&252)|(c>>9&3),bl=(c<<3&248)|(c>>2&7);
+   for(;n>0&&p<W*H;n--,p++){d[p*4]=r;d[p*4+1]=g;d[p*4+2]=bl;d[p*4+3]=255}}
+  lx.putImageData(im,0,0);setTimeout(scr,400)}).catch(()=>setTimeout(scr,3000))}
+setLang(lang,true);load();loadStatus();loadLog();scr();spy();
+</script></body></html>

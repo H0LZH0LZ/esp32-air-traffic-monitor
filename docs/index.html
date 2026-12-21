@@ -673,21 +673,21 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
     <h3 id="kap3-4"><span class="num">3.4</span>WLAN einrichten</h3>
     <div class="step"><b class="n">1</b><div>Beim ersten Start öffnet das Gerät den Access Point <b class="mono">AirTraffic-Setup</b> und zeigt das auf dem Display an.</div></div>
     <figure><img src="img/setup.png" alt="Geräteanzeige WLAN Setup mit Netzname AirTraffic-Setup und Adresse 192.168.4.1" width="960" height="510" loading="lazy"><figcaption>Setup-Bildschirm des Geräts</figcaption></figure>
-    <div class="step"><b class="n">2</b><div>Mit dem Handy in dieses WLAN gehen. Die Setup-Seite öffnet sich meist von selbst, sonst <span class="mono">http://192.168.4.1</span> aufrufen.</div></div>
-    <div class="step"><b class="n">3</b><div><b>Configure WiFi</b> wählen, das eigene Netz aussuchen, Passwort eingeben und speichern. Das Gerät verbindet sich und zeigt danach Netzname, IP-Adresse und <span class="mono">air-traffic-monitor.local</span>.</div></div>
-    <div class="step"><b class="n">4</b><div>Zurück ins eigene WLAN und im Browser <span class="mono">http://air-traffic-monitor.local</span> oder die angezeigte IP-Adresse öffnen, dort <b>Setup</b> wählen und den Standort eintragen (<a href="#kap3-5">3.5</a>).</div></div>
+    <div class="step"><b class="n">2</b><div>Mit dem Handy in dieses WLAN gehen. Die Einstellungsseite öffnet sich meist von selbst, sonst <span class="mono">http://192.168.4.1</span> aufrufen.</div></div>
+    <div class="step"><b class="n">3</b><div>Unter <b>WLAN und Heimnetz</b> auf <b>WLAN auswählen</b> tippen, das eigene Netz aussuchen, Passwort eingeben und speichern. Das Gerät verbindet sich und zeigt danach Netzname, IP-Adresse und <span class="mono">air-traffic-monitor.local</span>.</div></div>
+    <div class="step"><b class="n">4</b><div>Zurück ins eigene WLAN und im Browser <span class="mono">http://air-traffic-monitor.local</span> oder die angezeigte IP-Adresse öffnen, dort den Standort eintragen (<a href="#kap3-5">3.5</a>).</div></div>
     <h4>Einstellungen und Protokoll im Heimnetz</h4>
-    <p>Solange das Gerät mit dem WLAN verbunden ist, sind Einstellungsseite und Protokoll von jedem Gerät im selben Netz erreichbar, ohne Setup-WLAN. Zum Ausprobieren ohne Gerät: <a href="demo/" target="_blank" rel="noopener">Demo</a>.</p>
+    <p>Solange das Gerät mit dem WLAN verbunden ist, ist seine Seite von jedem Gerät im selben Netz erreichbar, ohne Setup-WLAN. Sie ist aufgebaut wie diese Projektseite: oben das Live-Bild des Displays, darunter Status, die Einstellungen in Gruppen und das Protokoll; jede Änderung wird sofort gespeichert und übernommen. Zum Ausprobieren ohne Gerät: <a href="demo/" target="_blank" rel="noopener">Demo</a>.</p>
     <ul>
      <li><span class="mono">http://air-traffic-monitor.local</span>: funktioniert an Windows, Mac, iPhone und den meisten Android-Handys; sonst die IP-Adresse nehmen, die das Gerät nach dem Verbinden zeigt (auch im Router unter „air-traffic-monitor“ zu finden).</li>
-     <li><b>Setup</b>: dieselben Einstellungen wie im Portal; nach dem Speichern übernimmt das Gerät sie sofort.</li>
-     <li><b>Protokoll und Status</b>: aktuelle Datenquelle, Anzahl der Flugzeuge, Fehler, restliche OpenSky-Credits, Routen-Abfragen des Monats, WLAN-Empfang, Speicher und die letzten 80 Meldungen (Zeit in UTC). Die Seite lädt sich alle 10 s neu.</li>
-     <li>Die Seite hat kein Passwort: Jeder im selben WLAN kann die Einstellungen ändern. Zugangsdaten zeigt sie aber nie an. Wer das nicht möchte, stellt <b>Einstellungen im Heimnetz</b> auf Aus; dann geht es nur noch über das Setup-WLAN.</li>
+     <li><b>Status</b>: aktuelle Datenquelle, Anzahl der Flugzeuge, Fehler, restliche OpenSky-Credits, Routen-Abfragen des Monats, WLAN-Empfang und Speicher; alle 3 s neu.</li>
+     <li><b>Protokoll</b>: die letzten 80 Meldungen (Zeit in UTC), alle 5 s neu, zum Kopieren oder Herunterladen.</li>
+     <li>Die Seite hat kein Passwort: Jeder im selben WLAN kann die Einstellungen ändern. Zugangsdaten zeigt sie aber nie an. Wer das nicht möchte, schaltet <b>Diese Seite im Heimnetz anbieten</b> aus; dann geht es nur noch über das Setup-WLAN.</li>
     </ul>
     <div class="note">Ein anderes WLAN später: <kbd>KEY</kbd> beim Einschalten gedrückt halten oder im Betrieb 8 Sekunden halten; das öffnet das Setup-WLAN. Ohne Eingabe schließt das Portal nach 5 Minuten.</div>
 
     <h3 id="kap3-5"><span class="num">3.5</span>Einstellungen</h3>
-    <p>Im Portal unter <b>Setup</b>. Gespeichert wird im Flash des Geräts; die Werte bleiben nach einem Neustart erhalten. Sprache, Einheiten, Display und Auto-Modus werden aus Listen gewählt. Nach dem Speichern erscheinen Einstellungsseite und Display in der gewählten Sprache. Die Menüpunkte der WLAN-Bibliothek („Configure WiFi“, „Setup“, „Exit“) sind immer englisch.</p>
+    <p>Auf der Seite des Geräts (im Setup-WLAN oder im Heimnetz), gegliedert in Standort, Anzeige, Positionsdaten, Routen sowie WLAN und Heimnetz. Jede Änderung wird sofort im Flash gespeichert und bleibt nach einem Neustart erhalten. Die Sprache wählt man im Menü (☰); sie gilt für Seite und Display. Nur die WLAN-Auswahl im Setup-WLAN kommt aus der WLAN-Bibliothek und ist englisch.</p>
     <div class="tw"><table>
      <thead><tr><th>Feld</th><th>Bedeutung</th><th>Standard</th></tr></thead>
      <tbody>
@@ -700,7 +700,7 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
       <tr><td>Helligkeit</td><td>10 bis 255</td><td class="mono">200</td></tr>
       <tr><td>Mindesthöhe</td><td>Flugzeuge darunter ausblenden, in ft; <span class="mono">0</span> zeigt alles, auch am Boden</td><td class="mono">0</td></tr>
       <tr><td>Auto-Modus</td><td>An: alle 8 s nächstes Flugzeug · Aus: nur mit <kbd>BOOT</kbd> blättern</td><td>An</td></tr>
-      <tr><td>Einstellungen im Heimnetz</td><td>An: Einstellungen und Protokoll unter <span class="mono">http://air-traffic-monitor.local</span> und der IP des Geräts (<a href="#kap3-4">3.4</a>) · Aus: nur über das Setup-WLAN</td><td>An</td></tr>
+      <tr><td>Diese Seite im Heimnetz anbieten</td><td>An: Einstellungen und Protokoll unter <span class="mono">http://air-traffic-monitor.local</span> und der IP des Geräts (<a href="#kap3-4">3.4</a>) · Aus: nur über das Setup-WLAN</td><td>An</td></tr>
       <tr><td>Flightradar24: API-Token</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
       <tr><td>Flightradar24 für Positionen</td><td>Nein: das Token dient nur für Routen (wenige Credits) · Ja: Flightradar24 liefert auch die Positionen (viele Credits)</td><td>Nein</td></tr>
       <tr><td>airplanes.live: API-Schlüssel</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
@@ -757,21 +757,21 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <h3 id="kap3-4-en"><span class="num">3.4</span>Wi-Fi setup</h3>
     <div class="step"><b class="n">1</b><div>On first start the device opens the access point <b class="mono">AirTraffic-Setup</b> and shows it on the display.</div></div>
     <figure><img src="img/setup.png" alt="Device screen Wi-Fi setup with network name AirTraffic-Setup and address 192.168.4.1" width="960" height="510" loading="lazy"><figcaption>Setup screen of the device</figcaption></figure>
-    <div class="step"><b class="n">2</b><div>Join this network with your phone. The setup page usually opens by itself; otherwise open <span class="mono">http://192.168.4.1</span>.</div></div>
-    <div class="step"><b class="n">3</b><div>Choose <b>Configure WiFi</b>, pick your network, enter the password and save. The device connects and then shows the network name, IP address and <span class="mono">air-traffic-monitor.local</span>.</div></div>
-    <div class="step"><b class="n">4</b><div>Back on your own Wi-Fi, open <span class="mono">http://air-traffic-monitor.local</span> or the IP address shown in a browser, choose <b>Setup</b> and enter the location (<a href="#kap3-5-en">3.5</a>).</div></div>
+    <div class="step"><b class="n">2</b><div>Join this network with your phone. The settings page usually opens by itself; otherwise open <span class="mono">http://192.168.4.1</span>.</div></div>
+    <div class="step"><b class="n">3</b><div>Under <b>Wi-Fi and home network</b> tap <b>Choose Wi-Fi</b>, pick your network, enter the password and save. The device connects and then shows the network name, IP address and <span class="mono">air-traffic-monitor.local</span>.</div></div>
+    <div class="step"><b class="n">4</b><div>Back on your own Wi-Fi, open <span class="mono">http://air-traffic-monitor.local</span> or the IP address shown in a browser and enter the location (<a href="#kap3-5-en">3.5</a>).</div></div>
     <h4>Settings and log in the home network</h4>
-    <p>While the device is connected to Wi-Fi, the settings page and the log can be reached from any device on the same network, without the setup Wi-Fi. To try it without a device: <a href="demo/?lang=en" target="_blank" rel="noopener">Demo</a>.</p>
+    <p>While the device is connected to Wi-Fi, its page can be reached from any device on the same network, without the setup Wi-Fi. It is laid out like this project page: the live picture of the display at the top, then status, the settings in groups and the log; every change is saved and applied right away. To try it without a device: <a href="demo/?lang=en" target="_blank" rel="noopener">Demo</a>.</p>
     <ul>
      <li><span class="mono">http://air-traffic-monitor.local</span>: works on Windows, Mac, iPhone and most Android phones; otherwise use the IP address the device shows after connecting (also listed in your router as “air-traffic-monitor”).</li>
-     <li><b>Setup</b>: the same settings as in the portal; the device applies them right after saving.</li>
-     <li><b>Log and status</b>: current data source, number of aircraft, errors, OpenSky credits left, route requests this month, Wi-Fi signal, memory and the last 80 messages (time in UTC). The page reloads every 10 s.</li>
-     <li>The page has no password: anyone on the same Wi-Fi can change the settings. It never shows access data, though. If you do not want this, set <b>Settings in the home network</b> to off; then only the setup Wi-Fi works.</li>
+     <li><b>Status</b>: current data source, number of aircraft, errors, OpenSky credits left, route requests this month, Wi-Fi signal and memory; refreshed every 3 s.</li>
+     <li><b>Log</b>: the last 80 messages (time in UTC), refreshed every 5 s, to copy or download.</li>
+     <li>The page has no password: anyone on the same Wi-Fi can change the settings. It never shows access data, though. If you do not want this, switch off <b>Offer this page in the home network</b>; then only the setup Wi-Fi works.</li>
     </ul>
     <div class="note">To use another network later: hold <kbd>KEY</kbd> while powering on, or hold it for 8 seconds during operation; this opens the setup Wi-Fi. Without input the portal closes after 5 minutes.</div>
 
     <h3 id="kap3-5-en"><span class="num">3.5</span>Settings</h3>
-    <p>In the portal under <b>Setup</b>. Values are stored in the device's flash and survive a restart. Language, units, display and auto mode are picked from lists. After saving, the settings page and the display appear in the chosen language. The menu items of the Wi-Fi library (“Configure WiFi”, “Setup”, “Exit”) are always English.</p>
+    <p>On the device's page (in the setup Wi-Fi or the home network), grouped into location, display, position data, routes, and Wi-Fi and home network. Every change is stored in flash right away and survives a restart. The language is chosen in the menu (☰) and applies to the page and the display. Only the Wi-Fi selection in the setup Wi-Fi comes from the Wi-Fi library.</p>
     <div class="tw"><table>
      <thead><tr><th>Field</th><th>Meaning</th><th>Default</th></tr></thead>
      <tbody>
@@ -784,7 +784,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>Brightness</td><td>10 to 255</td><td class="mono">200</td></tr>
       <tr><td>Minimum altitude</td><td>hide aircraft below this, in ft; <span class="mono">0</span> shows everything, including on the ground</td><td class="mono">0</td></tr>
       <tr><td>Auto mode</td><td>on: next aircraft every 8 s · off: step with <kbd>BOOT</kbd> only</td><td>on</td></tr>
-      <tr><td>Settings in the home network</td><td>on: settings and log at <span class="mono">http://air-traffic-monitor.local</span> and the device's IP (<a href="#kap3-4-en">3.4</a>) · off: only via the setup Wi-Fi</td><td>on</td></tr>
+      <tr><td>Offer this page in the home network</td><td>on: settings and log at <span class="mono">http://air-traffic-monitor.local</span> and the device's IP (<a href="#kap3-4-en">3.4</a>) · off: only via the setup Wi-Fi</td><td>on</td></tr>
       <tr><td>Flightradar24: API token</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
       <tr><td>Flightradar24 for positions</td><td>No: the token is used for routes only (few credits) · Yes: Flightradar24 also delivers the positions (many credits)</td><td>No</td></tr>
       <tr><td>airplanes.live: API key</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
@@ -1108,7 +1108,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
      <tr><td>Arduino-ESP32</td><td><span data-l="de">Laufzeitumgebung</span><span data-l="en">runtime framework</span></td><td>LGPL 2.1</td></tr>
      <tr><td>ESP Web Tools</td><td><span data-l="de">Installation im Browser (Ordner ewt/)</span><span data-l="en">browser installation (folder ewt/)</span></td><td>Apache 2.0</td></tr>
      <tr><td>B612</td><td><span data-l="de">Schrift auf dem Gerät (Airbus, Polarsys) und in der Simulation</span><span data-l="en">font on the device (Airbus, Polarsys) and in the simulation</span></td><td>SIL OFL 1.1</td></tr>
-     <tr><td>Raleway</td><td><span data-l="de">Schrift dieser Seite (Google Fonts)</span><span data-l="en">font of this page (Google Fonts)</span></td><td>SIL OFL 1.1</td></tr>
+     <tr><td>Raleway</td><td><span data-l="de">Schrift dieser Seite (Google Fonts) und der Seite im Gerät</span><span data-l="en">font of this page (Google Fonts) and of the page in the device</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>adsb.fi</td><td><span data-l="de">Flugzeugpositionen</span><span data-l="en">aircraft positions</span></td><td><span data-l="de">offene Daten, Nutzungsbedingungen des Dienstes</span><span data-l="en">open data, service terms</span></td></tr>
      <tr><td>adsb.lol</td><td><span data-l="de">Flugzeugpositionen, erster Ersatz für adsb.fi</span><span data-l="en">aircraft positions, first fallback for adsb.fi</span></td><td><a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL 1.0</a></td></tr>
      <tr><td>OpenSky Network</td><td><span data-l="de">Datenquelle am Gerät (mit Konto oder anonym als letzter Ersatz); Live-Modus der Simulation auf dieser Seite (Abfrage direkt aus deinem Browser, Standort auf ca. 1 km gerundet)</span><span data-l="en">data source on the device (with an account, or anonymously as last resort); live mode of the simulation on this page (requested straight from your browser, location rounded to about 1 km)</span></td><td><a href="https://opensky-network.org/about/terms-of-use" target="_blank" rel="noopener"><span data-l="de">Nutzungsbedingungen von OpenSky</span><span data-l="en">OpenSky terms of use</span></a><span data-l="de"> (nicht kommerziell)</span><span data-l="en"> (non-commercial)</span></td></tr>

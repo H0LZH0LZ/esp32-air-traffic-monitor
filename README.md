@@ -65,16 +65,18 @@ rechte Hälfte antippen = nächstes Flugzeug, Reichweite oben links antippen = n
 
 1. Firmware flashen (siehe unten).
 2. Beim ersten Start öffnet das Gerät den Access Point **`AirTraffic-Setup`**.
-   Mit dem Handy verbinden; die Setup-Seite öffnet sich meist von selbst, sonst `http://192.168.4.1` aufrufen.
-3. **Configure WiFi**: WLAN auswählen, Passwort eingeben, speichern.
-4. Zurück im eigenen WLAN `http://air-traffic-monitor.local` oder die angezeigte IP-Adresse öffnen und unter
-   **Setup** Standort und Einstellungen eintragen. Alternativ KEY 8 s halten (öffnet das Setup-WLAN).
+   Mit dem Handy verbinden; die Einstellungsseite öffnet sich meist von selbst, sonst `http://192.168.4.1` aufrufen.
+3. Unter **WLAN und Heimnetz** → **WLAN auswählen**: Netz wählen, Passwort eingeben, speichern.
+4. Zurück im eigenen WLAN `http://air-traffic-monitor.local` oder die angezeigte IP-Adresse öffnen und
+   Standort und Einstellungen eintragen. Alternativ KEY 8 s halten (öffnet das Setup-WLAN).
 
-**Im Heimnetz** sind Einstellungen und die Seite **Protokoll und Status** (Datenquelle, Fehler, Rest-Credits,
-Routen-Verbrauch, WLAN, Speicher, letzte 80 Meldungen) jederzeit erreichbar, solange das Gerät verbunden ist.
-Die Seite hat kein Passwort; Zugangsdaten zeigt sie nie an. Abschaltbar mit „Einstellungen im Heimnetz“ = Aus.
+**Die Seite des Geräts** ist aufgebaut wie die Projektseite: Live-Bild des Displays, Status (Datenquelle, Fehler,
+Rest-Credits, Routen-Verbrauch, WLAN, Speicher), Einstellungen in Gruppen und Protokoll (letzte 80 Meldungen).
+Änderungen werden sofort gespeichert. Im Heimnetz ist sie erreichbar, solange das Gerät verbunden ist.
+Sie hat kein Passwort; Zugangsdaten zeigt sie nie an. Abschaltbar mit „Diese Seite im Heimnetz anbieten“.
+[Demo ohne Gerät](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/demo/)
 
-Felder unter **Setup**:
+Einstellungen:
 
 | Feld | Bedeutung | Standard |
 |---|---|---|
@@ -87,7 +89,7 @@ Felder unter **Setup**:
 | Helligkeit | 10–255 | 200 |
 | Mindesthöhe | Flugzeuge darunter ausblenden, in ft (`0` = alles, auch am Boden) | 0 |
 | Auto-Modus | An: alle 8 s nächstes Flugzeug · Aus: nur mit BOOT | An |
-| Einstellungen im Heimnetz | An: Einstellungen und Protokoll unter `http://air-traffic-monitor.local` · Aus: nur über das Setup-WLAN | An |
+| Diese Seite im Heimnetz anbieten | An: Einstellungen und Protokoll unter `http://air-traffic-monitor.local` · Aus: nur über das Setup-WLAN | An |
 | Flightradar24: API-Token | optional; leer lassen = unverändert, `-` = löschen | leer |
 | airplanes.live: API-Schlüssel | optional, wie oben | leer |
 | Flightradar24 für Positionen | Nein: Token nur für Routen · Ja: auch Positionen (viele Credits) | Nein |
@@ -188,7 +190,8 @@ src/
   ui.cpp/.h      Zeichnen von Radar und Info-Panel (hardwareunabhängig)
   model.h        Datentypen, Einheiten, Geodäsie
   settings.*     Einstellungen im NVS
-  logbuf.cpp/.h  Meldungen für serielle Konsole und Protokollseite (letzte 80)
+  logbuf.cpp/.h  Meldungen für serielle Konsole und Protokoll (letzte 80)
+  webpage.h      Seite des Geräts (erzeugt von tools/gen_webpage.py aus web/index.html)
   button.h       Entprellte Tasten (kurz/lang)
   touch.cpp/.h   Touch-Controller CST816/CST328 (nur mit -D ATM_TOUCH=1)
   config.h       Pins, Layout, Zeiten
@@ -197,6 +200,8 @@ src/
   certs/         Stammzertifikate für Verbindungen mit Zugangsdaten (erzeugt von tools/certs)
   aa.cpp/.h      Geglättete Linien, Kreise, Flächen und Texte im Bildpuffer
   fonts/         B612 als geglättete 4-Bit-Schrift (erzeugt von tools/fontgen)
+web/             Seite des Geräts (index.html, Schrift Raleway) und Demo-Schicht (demo/)
+tools/gen_webpage.py, tools/gen_demo.py   Seite in die Firmware packen, Demo in docs/demo/ erzeugen
 tools/preview/   Rendert die Oberfläche am PC als PNG (--bench misst die Zeichenzeit)
 tools/fontgen/   Wandelt B612 in die Gerätefonts um (pip install freetype-py)
 tools/data/      Erzeugt src/data/tables.h aus mwgg/Airports, OpenFlights und tar1090-db
@@ -221,4 +226,4 @@ Layout anpassen geht am schnellsten mit der PC-Vorschau, ohne jedes Mal zu flash
 
 [CC BY-NC-SA 4.0](LICENSE). Das Projekt baut auf FlightScnr auf (gleiche Lizenz).
 Die Schrift *B612* (Airbus/Polarsys) steht unter der SIL Open Font License 1.1
-(`tools/fontgen/ttf/OFL.txt`).
+(`tools/fontgen/ttf/OFL.txt`), ebenso *Raleway* für die Seite des Geräts (`web/font-OFL.txt`).

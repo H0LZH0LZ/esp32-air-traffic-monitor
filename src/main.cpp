@@ -22,6 +22,7 @@
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <WiFiManager.h>
+#include <ArduinoJson.h>
 #include <esp_heap_caps.h>
 
 #include <algorithm>
@@ -40,6 +41,7 @@
 #include "touch.h"
 #endif
 #include "ui.h"
+#include "webpage.h"
 
 namespace {
 
@@ -319,411 +321,261 @@ void clearTraffic() {
 WiFiManager g_wm;
 const String kPortalApLine = String("*") + cfg::kPortalApName;
 
-// Text fields. WiFiManager keeps pointers to labels and HTML, so all texts
-// live in buffers that are rewritten when the language changes.
-char g_lat_buf[16], g_lon_buf[16], g_bright_buf[6], g_floor_buf[8], g_fr24poll_buf[6];
-char g_lbl_lat[40], g_lbl_lon[40], g_lbl_bright[48], g_lbl_floor[80], g_lbl_fr24poll[120];
-char g_lim_buf[3][6], g_lbl_lim[3][140];
-char g_html_hdr[200], g_html_keys[700], g_html_routes[900], g_html_menu[120];
-WiFiManagerParameter g_hdr(g_html_hdr);
-WiFiManagerParameter g_keys_hdr(g_html_keys);
-WiFiManagerParameter g_routes_hdr(g_html_routes);
 
-/**
- * Password field for access data. The stored value is never sent back to the
- * browser: empty = keep, "-" = delete, anything else = replace.
- */
-struct Secret {
-  const char* id;
-  char* store;
-  size_t size;
-  char label[200] = "";
-  WiFiManagerParameter* param = nullptr;
-
-  void create(const char* field_id, char* dst, size_t dst_size) {
-    id = field_id;
-    store = dst;
-    size = dst_size;
-    param = new WiFiManagerParameter(id, label, "", size - 1, "type='password' autocomplete='off'");
-  }
-  void set(const char* name) {
-    snprintf(label, sizeof(label), "%s (%s)", name,
-             store[0] ? ui::tr("gespeichert; leer = behalten, - = l&ouml;schen",
-                               "stored; empty = keep, - = delete")
-                      : ui::tr("keiner", "none"));
-    if (param != nullptr) param->setValue("", size - 1);
-  }
-  void save() {
-    String v = param->getValue();
-    v.trim();
-    if (v == "-") {
-      store[0] = '\0';
-    } else if (v.length() > 0) {
-      snprintf(store, size, "%s", v.c_str());
-    }
-  }
-};
-Secret g_fr24, g_apl, g_osky_id, g_osky_sec, g_airlabs, g_fa;
-WiFiManagerParameter* g_p_lim[3] = {nullptr, nullptr, nullptr};  // AirLabs, FlightAware, FR24
-WiFiManagerParameter* g_p_lat = nullptr;
-WiFiManagerParameter* g_p_lon = nullptr;
-WiFiManagerParameter* g_p_bright = nullptr;
-WiFiManagerParameter* g_p_floor = nullptr;
-WiFiManagerParameter* g_p_fr24poll = nullptr;
-
-/**
- * Drop-down field: a visible <select> (custom HTML) that copies its choice
- * into a hidden input, which WiFiManager submits like any other field.
- */
-struct Choice {
-  const char* id;
-  char value[4] = "0";
-  char html[520] = "";
-  WiFiManagerParameter* hidden = nullptr;
-  WiFiManagerParameter* select = nullptr;
-
-  void create(const char* field_id) {
-    id = field_id;
-    hidden = new WiFiManagerParameter(id, "", value, 2, "type='hidden'", WFM_NO_LABEL);
-    select = new WiFiManagerParameter(html);
-  }
-  /** Rebuild the HTML; options = {label0, label1, ...}. */
-  void set(const char* label, int current, std::initializer_list<const char*> options) {
-    snprintf(value, sizeof(value), "%d", current);
-    hidden->setValue(value, 2);
-    int n = snprintf(html, sizeof(html),
-                     "<label for='%s_s'>%s</label><select id='%s_s' style='width:100%%;"
-                     "padding:6px;margin:5px 0 10px;font-size:1em;border-radius:.3em' "
-                     "onchange=\"document.getElementById('%s').value=this.value\">",
-                     id, label, id, id);
-    int i = 0;
-    for (const char* opt : options) {
-      n += snprintf(html + n, sizeof(html) - n, "<option value='%d'%s>%s</option>", i,
-                    i == current ? " selected" : "", opt);
-      ++i;
-    }
-    snprintf(html + n, sizeof(html) - n, "</select>");
-  }
-  int get() const { return atoi(hidden->getValue()); }
-};
-Choice g_lang, g_units, g_flip, g_cycle, g_theme, g_motion, g_fr24pos, g_lanweb;
-bool g_apply_pending = false;  // settings saved from the home network: apply in loop()
-
-/** Fill all portal texts and values in the current language. */
-void fillPortal() {
-  const Settings& s = settings::get();
-  snprintf(g_lat_buf, sizeof(g_lat_buf), "%.5f", s.lat);
-  snprintf(g_lon_buf, sizeof(g_lon_buf), "%.5f", s.lon);
-  snprintf(g_bright_buf, sizeof(g_bright_buf), "%d", s.brightness);
-  snprintf(g_floor_buf, sizeof(g_floor_buf), "%ld", static_cast<long>(s.alt_floor_ft));
-  snprintf(g_fr24poll_buf, sizeof(g_fr24poll_buf), "%u", s.fr24_poll_s);
-
-  snprintf(g_html_hdr, sizeof(g_html_hdr), "<h3>Air Traffic Monitor</h3><p>%s</p>",
-           ui::tr("Position in Dezimalgrad, z.&nbsp;B. 50.0379 / 8.5622",
-                  "Position in decimal degrees, e.g. 50.0379 / 8.5622"));
-  snprintf(g_html_keys, sizeof(g_html_keys), "<h3>%s</h3><p>%s</p>",
-           ui::tr("Dienste mit Zugang (optional)", "Services with access (optional)"),
-           ui::tr("Ohne Eintrag kommen die Positionen kostenlos von adsb.fi, adsb.lol oder "
-                  "OpenSky. Eingetragene Dienste werden zuerst gefragt: Flightradar24 (nur "
-                  "wenn unten eingeschaltet), airplanes.live, OpenSky-Konto. Zugangsdaten "
-                  "bleiben im Ger&auml;t und werden hier nie wieder angezeigt.",
-                  "Without entries the positions come for free from adsb.fi, adsb.lol or "
-                  "OpenSky. Services entered here are asked first: Flightradar24 (only when "
-                  "switched on below), airplanes.live, OpenSky account. Access data stays on "
-                  "the device and is never shown here again."));
-  snprintf(g_html_routes, sizeof(g_html_routes), "<h3>%s</h3><p>%s</p>",
-           ui::tr("Routen (optional)", "Routes (optional)"),
-           ui::tr("Start und Ziel kommen kostenlos von adsbdb. Wenn du ein Flugzeug mit BOOT "
-                  "oder Touch ausw&auml;hlst, fragt das Ger&auml;t vorher die Dienste mit "
-                  "Schl&uuml;ssel, in dieser Reihenfolge: AirLabs, FlightAware, "
-                  "Flightradar24 (Token von oben). Gefundene Routen bleiben im Flash, "
-                  "die Limits begrenzen die Abfragen pro Monat.",
-                  "Origin and destination come for free from adsbdb. When you select an "
-                  "aircraft with BOOT or touch, the device first asks the services with a "
-                  "key, in this order: AirLabs, FlightAware, Flightradar24 (token from "
-                  "above). Routes found stay in flash; the limits cap the requests per month."));
-  snprintf(g_html_menu, sizeof(g_html_menu),
-           "<form action='/log' method='get'><button>%s</button></form><br/>",
-           ui::tr("Protokoll und Status", "Log and status"));
-  snprintf(g_lbl_lat, sizeof(g_lbl_lat), "%s", ui::tr("Breitengrad", "Latitude"));
-  snprintf(g_lbl_lon, sizeof(g_lbl_lon), "%s", ui::tr("L&auml;ngengrad", "Longitude"));
-  snprintf(g_lbl_bright, sizeof(g_lbl_bright), "%s",
-           ui::tr("Helligkeit (10&ndash;255)", "Brightness (10&ndash;255)"));
-  snprintf(g_lbl_floor, sizeof(g_lbl_floor), "%s",
-           ui::tr("Mindesth&ouml;he in ft (0 = alles, auch am Boden)",
-                  "Minimum altitude in ft (0 = everything, incl. on the ground)"));
-  g_fr24.set(ui::tr("Flightradar24: API-Token", "Flightradar24: API token"));
-  g_apl.set(ui::tr("airplanes.live: API-Schl&uuml;ssel", "airplanes.live: API key"));
-  g_osky_id.set(ui::tr("OpenSky: Client-ID", "OpenSky: client ID"));
-  g_osky_sec.set(ui::tr("OpenSky: Client-Secret", "OpenSky: client secret"));
-  g_airlabs.set(ui::tr("AirLabs: API-Schl&uuml;ssel", "AirLabs: API key"));
-  g_fa.set(ui::tr("FlightAware AeroAPI: Schl&uuml;ssel", "FlightAware AeroAPI: key"));
-  g_fr24pos.set(ui::tr("Flightradar24 f&uuml;r Positionen", "Flightradar24 for positions"),
-                s.fr24_positions ? 1 : 0,
-                {ui::tr("Nein: nur f&uuml;r Routen (spart Credits)",
-                        "No: routes only (saves credits)"),
-                 ui::tr("Ja: auch Positionen (viele Credits)", "Yes: positions too (many credits)")});
-  {
-    uint16_t used[3];
-    feed::routeUsage(&used[0], &used[1], &used[2]);
-    const uint16_t lim[3] = {s.lim_airlabs, s.lim_fa, s.lim_fr24};
-    const char* name[3] = {"AirLabs", "FlightAware", "Flightradar24"};
-    for (int i = 0; i < 3; ++i) {
-      snprintf(g_lim_buf[i], sizeof(g_lim_buf[i]), "%u", lim[i]);
-      snprintf(g_lbl_lim[i], sizeof(g_lbl_lim[i]), "%s: %s %u)", name[i],
-               ui::tr("Routen-Abfragen pro Monat (0 = unbegrenzt; diesen Monat",
-                      "route requests per month (0 = no limit; this month"),
-               used[i]);
-    }
-  }
-  snprintf(g_lbl_fr24poll, sizeof(g_lbl_fr24poll), "%s",
-           ui::tr("Abfrage dieser Dienste alle &hellip; Sekunden (min. 5; OpenSky min. 20)",
-                  "Query these services every &hellip; seconds (min. 5; OpenSky min. 20)"));
-
-  g_lang.set("Sprache / Language", s.lang == Lang::En ? 1 : 0, {"Deutsch", "English"});
-  g_units.set(ui::tr("Einheiten", "Units"), s.units == Units::Aviation ? 1 : 0,
-              {ui::tr("Metrisch: km, m, km/h", "Metric: km, m, km/h"),
-               ui::tr("Luftfahrt: nm, ft, kt", "Aviation: nm, ft, kt")});
-  g_flip.set(ui::tr("Display", "Display"), s.flip ? 1 : 0,
-             {ui::tr("Normal", "Normal"), ui::tr("Um 180&deg; gedreht", "Rotated by 180&deg;")});
-  g_theme.set(ui::tr("Design", "Colour scheme"), static_cast<int>(s.theme),
-              {ui::tr("Dunkel", "Dark"), ui::tr("Hell", "Light"),
-               ui::tr("Automatisch: tags hell, nachts dunkel", "Automatic: light by day, dark at night")});
-  g_motion.set(ui::tr("Bewegung", "Motion"), static_cast<int>(s.motion),
-               {ui::tr("Radar: Position springt, wenn der Sweep dar&uuml;berl&auml;uft",
-                       "Radar: position jumps when the sweep passes"),
-                ui::tr("Flie&szlig;end: Flugzeuge gleiten durchgehend",
-                       "Smooth: aircraft glide continuously")});
-  g_lanweb.set(ui::tr("Einstellungen im Heimnetz", "Settings in the home network"),
-               s.lan_portal ? 1 : 0,
-               {ui::tr("Aus: nur &uuml;ber das Setup-WLAN", "Off: only via the setup Wi-Fi"),
-                ui::tr("An: unter http://air-traffic-monitor.local und der IP des Ger&auml;ts",
-                       "On: at http://air-traffic-monitor.local and the device's IP")});
-  g_cycle.set(ui::tr("Auto-Modus", "Auto mode"), s.auto_cycle ? 1 : 0,
-              {ui::tr("Aus: nur mit BOOT bl&auml;ttern", "Off: step with BOOT only"),
-               ui::tr("An: alle 8 s n&auml;chstes Flugzeug", "On: next aircraft every 8 s")});
-
-  if (g_p_lat != nullptr) {
-    g_p_lat->setValue(g_lat_buf, 15);
-    g_p_lon->setValue(g_lon_buf, 15);
-    g_p_bright->setValue(g_bright_buf, 4);
-    g_p_floor->setValue(g_floor_buf, 6);
-    g_p_fr24poll->setValue(g_fr24poll_buf, 5);
-    for (int i = 0; i < 3; ++i) g_p_lim[i]->setValue(g_lim_buf[i], 5);
-  }
-}
-
-void saveParams() {
-  Settings& s = settings::get();
-  const double lat = atof(g_p_lat->getValue());
-  const double lon = atof(g_p_lon->getValue());
-  if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 && (lat != 0 || lon != 0)) {
-    s.lat = lat;
-    s.lon = lon;
-  }
-  s.lang = g_lang.get() == 1 ? Lang::En : Lang::De;
-  s.units = g_units.get() == 1 ? Units::Aviation : Units::Metric;
-  s.flip = g_flip.get() == 1;
-  s.theme = static_cast<Theme>(constrain(g_theme.get(), 0, 2));
-  s.motion = g_motion.get() == 1 ? Motion::Smooth : Motion::Radar;
-  s.auto_cycle = g_cycle.get() == 1;
-  s.lan_portal = g_lanweb.get() == 1;
-  s.brightness = static_cast<uint8_t>(constrain(atoi(g_p_bright->getValue()), 10, 255));
-  s.alt_floor_ft = constrain(atol(g_p_floor->getValue()), 0L, 60000L);
-  for (Secret* k : {&g_fr24, &g_apl, &g_osky_id, &g_osky_sec, &g_airlabs, &g_fa}) k->save();
-  s.fr24_positions = g_fr24pos.get() == 1;
-  uint16_t* lim[3] = {&s.lim_airlabs, &s.lim_fa, &s.lim_fr24};
-  for (int i = 0; i < 3; ++i) {
-    *lim[i] = static_cast<uint16_t>(constrain(atol(g_p_lim[i]->getValue()), 0L, 60000L));
-  }
-  s.fr24_poll_s = static_cast<uint16_t>(
-      constrain(atoi(g_p_fr24poll->getValue()), static_cast<int>(cfg::kFr24MinPollS), 3600));
-  settings::save();
-  ui::setLanguage(s.lang);
-  fillPortal();  // portal page and display now in the chosen language
-  g_apply_pending = true;
-  logbuf::printf("Settings saved: %.5f %.5f units=%d flip=%d lang=%d", s.lat, s.lon,
-                static_cast<int>(s.units), s.flip, static_cast<int>(s.lang));
-}
+bool g_apply_pending = false;  // settings saved from the web page: apply in loop()
+bool g_feed_started = false;   // feed::status() needs feed::begin() first
 
 void showPortalMessage(const char* title) {
   showMessage(title, ui::tr("Mit WLAN verbinden:", "Join Wi-Fi network:"), kPortalApLine.c_str(),
               ui::tr("Dann im Browser:", "Then open in browser:"), "*192.168.4.1");
 }
 
-// --- log page (/log): status, route usage and the last log lines -----------
+// ---------------------------------------------------------------------------
+// Web page (web/index.html, packed into webpage.h by tools/gen_webpage.py) and
+// its JSON interface. Served in the setup Wi-Fi and, if enabled, in the home
+// network. Access data is never sent back: only whether something is stored.
 
-void htmlEscape(String& out, const char* in) {
-  for (; *in; ++in) {
-    switch (*in) {
-      case '<': out += "&lt;"; break;
-      case '>': out += "&gt;"; break;
-      case '&': out += "&amp;"; break;
-      case '"': out += "&quot;"; break;
-      default: out += *in;
-    }
-  }
+bool inSetupAp() { return (WiFi.getMode() & WIFI_AP) != 0; }
+
+void sendJson(const JsonDocument& doc) {
+  String out;
+  serializeJson(doc, out);
+  g_wm.server->sendHeader("Cache-Control", "no-store");
+  g_wm.server->send(200, "application/json", out);
 }
 
-void statusRow(String& page, const char* name, const String& value) {
-  page += "<tr><td>";
-  page += name;
-  page += "</td><td>";
-  htmlEscape(page, value.c_str());
-  page += "</td></tr>";
-}
-
-void handleLog() {
+void sendConfig() {
   const Settings& s = settings::get();
-  const feed::Status st = feed::status();
-  const uint32_t now = millis();
-  String page;
-  page.reserve(14000);
-  page += "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-          "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-          "<meta http-equiv='refresh' content='10'><title>Air Traffic Monitor</title><style>"
-          "body{font-family:system-ui,sans-serif;margin:12px;background:#060b13;color:#e6edf3}"
-          "a{color:#7cc4ff}table{border-collapse:collapse;margin:8px 0 16px}"
-          "td{padding:3px 12px 3px 0;vertical-align:top}td:first-child{color:#9aa7b4}"
-          "pre{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.45;"
-          "background:#0d1520;padding:8px;border-radius:6px}</style></head><body>";
-  page += "<h2>Air Traffic Monitor</h2><p><a href='/'>";
-  page += ui::tr("&larr; Men&uuml;", "&larr; Menu");
-  page += "</a> &middot; <a href='/param'>";
-  page += ui::tr("Einstellungen", "Settings");
-  page += "</a> &middot; ";
-  page += ui::tr("aktualisiert sich alle 10 s", "refreshes every 10 s");
-  page += "</p><h3>Status</h3><table>";
-
-  statusRow(page, ui::tr("Datenquelle", "Data source"),
-            st.last_ok_ms ? String(feed::sourceName(st.source)) + ", " +
-                                String(ui::tr("vor ", "")) + String((now - st.last_ok_ms) / 1000) +
-                                ui::tr(" s", " s ago")
-                          : String(ui::tr("noch keine Daten", "no data yet")));
-  statusRow(page, ui::tr("Flugzeuge", "Aircraft"),
-            String(g_count) + ui::tr(" angezeigt, ", " shown, ") + String(st.feed_total) +
-                ui::tr(" in der Antwort", " in the answer"));
-  statusRow(page, ui::tr("Abfrage alle", "Polled every"), String(st.poll_interval_ms / 1000) + " s");
-  if (st.fail_streak) {
-    statusRow(page, ui::tr("Fehler in Folge", "Errors in a row"),
-              String(st.fail_streak) + " (HTTP " + String(st.last_http_code) + ")");
-  }
-  if (st.key_error) {
-    statusRow(page, ui::tr("Zugang", "Access"),
-              String(feed::sourceName(st.key_error_source)) + ": HTTP " + String(st.key_error));
-  }
-  if (st.credits_left >= 0) {
-    statusRow(page, ui::tr("Rest-Credits", "Credits left"),
-              String(feed::sourceName(st.credits_source)) + ": " + String(st.credits_left));
-  }
+  JsonDocument d;
+  d["lang"] = s.lang == Lang::En ? "en" : "de";
+  d["lat"] = s.lat;
+  d["lon"] = s.lon;
+  d["units"] = static_cast<int>(s.units);
+  d["theme"] = static_cast<int>(s.theme);
+  d["motion"] = static_cast<int>(s.motion);
+  d["flip"] = s.flip;
+  d["cycle"] = s.auto_cycle;
+  d["lanweb"] = s.lan_portal;
+  d["bright"] = s.brightness;
+  d["floor"] = s.alt_floor_ft;
+  d["fr24pos"] = s.fr24_positions;
+  d["poll"] = s.fr24_poll_s;
+  d["limal"] = s.lim_airlabs;
+  d["limfa"] = s.lim_fa;
+  d["limfr"] = s.lim_fr24;
   uint16_t used[3];
   feed::routeUsage(&used[0], &used[1], &used[2]);
-  const char* svc[3] = {"AirLabs", "FlightAware", "Flightradar24"};
-  const bool have[3] = {s.airlabs_key[0] != 0, s.fa_key[0] != 0, s.fr24_key[0] != 0};
-  const uint16_t lim[3] = {s.lim_airlabs, s.lim_fa, s.lim_fr24};
-  for (int i = 0; i < 3; ++i) {
-    if (!have[i]) continue;
-    String v = String(used[i]) + " / ";
-    v += lim[i] ? String(lim[i]) : String(ui::tr("unbegrenzt", "no limit"));
-    statusRow(page, (String(ui::tr("Routen diesen Monat: ", "Routes this month: ")) + svc[i]).c_str(), v);
-  }
-  statusRow(page, ui::tr("WLAN", "Wi-Fi"), WiFi.SSID() + " (" + String(WiFi.RSSI()) + " dBm)");
-  statusRow(page, "IP", WiFi.localIP().toString() + ", " + cfg::kHostname + ".local");
-  statusRow(page, ui::tr("Laufzeit", "Uptime"), String(now / 3600000) + " h " + String(now / 60000 % 60) + " min");
-  statusRow(page, ui::tr("Freier Speicher", "Free memory"),
-            String(ESP.getFreeHeap() / 1024) + " KB RAM, " + String(ESP.getFreePsram() / 1024) + " KB PSRAM");
-  page += "</table><h3>";
-  page += ui::tr("Protokoll (neueste oben, Zeit in UTC)", "Log (newest first, time in UTC)");
-  page += "</h3><pre>";
-  logbuf::forEach([](const char* line, void* ctx) {
-    String& p = *static_cast<String*>(ctx);
-    htmlEscape(p, line);
-    p += '\n';
-  }, &page);
-  page += "</pre></body></html>";
-  g_wm.server->sendHeader("Cache-Control", "no-store");
-  g_wm.server->send(200, "text/html; charset=utf-8", page);
+  JsonArray u = d["used"].to<JsonArray>();
+  for (uint16_t n : used) u.add(n);
+  JsonObject k = d["keys"].to<JsonObject>();
+  k["fr24"] = s.fr24_key[0] != 0;
+  k["apl"] = s.apl_key[0] != 0;
+  k["oskyid"] = s.osky_id[0] != 0;
+  k["oskysec"] = s.osky_secret[0] != 0;
+  k["al"] = s.airlabs_key[0] != 0;
+  k["fa"] = s.fa_key[0] != 0;
+  d["ap"] = inSetupAp();
+  sendJson(d);
 }
 
-void addWebRoutes() { g_wm.server->on("/log", HTTP_GET, handleLog); }
+/** POST /api/config: only the fields sent are changed, with the same limits as on the device. */
+void handleConfigPost() {
+  WebServer& w = *g_wm.server;
+  Settings& s = settings::get();
+  auto has = [&](const char* n) { return w.hasArg(n); };
+  auto num = [&](const char* n, long lo, long hi) { return constrain(w.arg(n).toInt(), lo, hi); };
+  if (has("lat") && has("lon")) {
+    const double lat = w.arg("lat").toDouble(), lon = w.arg("lon").toDouble();
+    if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 && (lat != 0 || lon != 0)) {
+      s.lat = lat;
+      s.lon = lon;
+    }
+  }
+  if (has("lang")) s.lang = w.arg("lang") == "en" ? Lang::En : Lang::De;
+  if (has("units")) s.units = num("units", 0, 1) == 1 ? Units::Aviation : Units::Metric;
+  if (has("theme")) s.theme = static_cast<Theme>(num("theme", 0, 2));
+  if (has("motion")) s.motion = num("motion", 0, 1) == 1 ? Motion::Smooth : Motion::Radar;
+  if (has("flip")) s.flip = num("flip", 0, 1) == 1;
+  if (has("cycle")) s.auto_cycle = num("cycle", 0, 1) == 1;
+  if (has("lanweb")) s.lan_portal = num("lanweb", 0, 1) == 1;
+  if (has("fr24pos")) s.fr24_positions = num("fr24pos", 0, 1) == 1;
+  if (has("bright")) s.brightness = static_cast<uint8_t>(num("bright", 10, 255));
+  if (has("floor")) s.alt_floor_ft = num("floor", 0, 60000);
+  if (has("poll")) s.fr24_poll_s = static_cast<uint16_t>(num("poll", cfg::kFr24MinPollS, 3600));
+  if (has("limal")) s.lim_airlabs = static_cast<uint16_t>(num("limal", 0, 60000));
+  if (has("limfa")) s.lim_fa = static_cast<uint16_t>(num("limfa", 0, 60000));
+  if (has("limfr")) s.lim_fr24 = static_cast<uint16_t>(num("limfr", 0, 60000));
+  // access data: "-" deletes, anything else replaces; never sent back or logged
+  struct Key { const char* arg; char* dst; size_t size; };
+  const Key keys[] = {{"fr24key", s.fr24_key, sizeof(s.fr24_key)},
+                      {"aplkey", s.apl_key, sizeof(s.apl_key)},
+                      {"oskyidkey", s.osky_id, sizeof(s.osky_id)},
+                      {"oskyseckey", s.osky_secret, sizeof(s.osky_secret)},
+                      {"alkey", s.airlabs_key, sizeof(s.airlabs_key)},
+                      {"fakey", s.fa_key, sizeof(s.fa_key)}};
+  for (const Key& k : keys) {
+    if (!has(k.arg)) continue;
+    String v = w.arg(k.arg);
+    v.trim();
+    if (v == "-") {
+      k.dst[0] = '\0';
+    } else if (v.length() > 0) {
+      snprintf(k.dst, k.size, "%s", v.c_str());
+    }
+  }
+  settings::save();
+  ui::setLanguage(s.lang);
+  g_apply_pending = true;
+  logbuf::printf("Settings saved: %.5f %.5f units=%d flip=%d lang=%d", s.lat, s.lon,
+                 static_cast<int>(s.units), s.flip, static_cast<int>(s.lang));
+  sendConfig();
+}
+
+void handleStatus() {
+  const Settings& s = settings::get();
+  const uint32_t now = millis();
+  JsonDocument d;
+  if (g_feed_started) {
+    const feed::Status st = feed::status();
+    d["src"] = feed::sourceName(st.source);
+    d["age"] = st.last_ok_ms ? static_cast<long>((now - st.last_ok_ms) / 1000) : -1L;
+    d["total"] = st.feed_total;
+    d["poll"] = st.poll_interval_ms / 1000;
+    d["fail"] = st.fail_streak;
+    d["http"] = st.last_http_code;
+    d["kerr"] = st.key_error;
+    d["kerr_src"] = feed::sourceName(st.key_error_source);
+    d["cr"] = st.credits_left;
+    d["cr_src"] = feed::sourceName(st.credits_source);
+  } else {
+    d["src"] = "";
+    d["age"] = -1;
+    d["total"] = 0;
+    d["poll"] = 0;
+    d["fail"] = 0;
+    d["cr"] = -1;
+  }
+  d["shown"] = g_count;
+  uint16_t used[3];
+  feed::routeUsage(&used[0], &used[1], &used[2]);
+  const bool have[3] = {s.airlabs_key[0] != 0, s.fa_key[0] != 0, s.fr24_key[0] != 0};
+  const uint16_t lim[3] = {s.lim_airlabs, s.lim_fa, s.lim_fr24};
+  JsonArray u = d["used"].to<JsonArray>(), h = d["have"].to<JsonArray>(), l = d["lim"].to<JsonArray>();
+  for (int i = 0; i < 3; ++i) {
+    u.add(used[i]);
+    h.add(have[i]);
+    l.add(lim[i]);
+  }
+  d["ap"] = inSetupAp();
+  d["ssid"] = WiFi.SSID();
+  d["rssi"] = WiFi.RSSI();
+  d["ip"] = inSetupAp() && WiFi.status() != WL_CONNECTED ? WiFi.softAPIP().toString()
+                                                         : WiFi.localIP().toString();
+  d["host"] = String(cfg::kHostname) + ".local";
+  d["up"] = now / 1000;
+  d["heap"] = ESP.getFreeHeap() / 1024;
+  d["psram"] = ESP.getFreePsram() / 1024;
+  sendJson(d);
+}
+
+void handleLogText() {
+  String out;
+  out.reserve(12000);
+  logbuf::forEach([](const char* line, void* ctx) {
+    String& o = *static_cast<String*>(ctx);
+    o += line;
+    o += '\n';
+  }, &out);
+  g_wm.server->sendHeader("Cache-Control", "no-store");
+  g_wm.server->send(200, "text/plain; charset=utf-8", out);
+}
+
+/**
+ * GET /api/screen: the display picture as run-length pairs. Header: width,
+ * height (uint16 LE); then pairs count, colour (uint16 LE each, RGB565).
+ */
+void handleScreen() {
+  static uint8_t* buf = nullptr;
+  const size_t px = static_cast<size_t>(cfg::kScreenW) * cfg::kScreenH;
+  const size_t cap = 4 + px * 4;
+  if (buf == nullptr) buf = static_cast<uint8_t*>(heap_caps_malloc(cap, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+  const uint16_t* fb = g_canvas != nullptr ? g_canvas->getFramebuffer() : nullptr;
+  if (buf == nullptr || fb == nullptr) {
+    g_wm.server->send(503, "text/plain", "no screen");
+    return;
+  }
+  size_t n = 0;
+  auto put = [&](uint16_t v) { buf[n++] = v & 0xff; buf[n++] = v >> 8; };
+  put(cfg::kScreenW);
+  put(cfg::kScreenH);
+  for (size_t i = 0; i < px;) {
+    const uint16_t c = fb[i];
+    uint16_t run = 1;
+    while (i + run < px && fb[i + run] == c && run < 65535) ++run;
+    put(run);
+    put(c);
+    i += run;
+  }
+  g_wm.server->sendHeader("Cache-Control", "no-store");
+  g_wm.server->send_P(200, "application/octet-stream", reinterpret_cast<const char*>(buf), n);
+}
+
+void sendPage() {
+  g_wm.server->sendHeader("Content-Encoding", "gzip");
+  g_wm.server->sendHeader("Cache-Control", "no-cache");
+  g_wm.server->send_P(200, "text/html; charset=utf-8", reinterpret_cast<const char*>(INDEX_HTML_GZ),
+                      INDEX_HTML_GZ_LEN);
+}
+
+void addWebRoutes() {
+  WebServer& w = *g_wm.server;
+  // registered before WiFiManager's own pages, so "/" is this page; /wifi, /exit and
+  // /info stay WiFiManager's (choose a Wi-Fi in the setup portal)
+  w.on("/", HTTP_GET, sendPage);
+  w.on("/log", HTTP_GET, [] {  // old address of the log page
+    g_wm.server->sendHeader("Location", "/#s_log");
+    g_wm.server->send(302, "text/plain", "");
+  });
+  w.on("/font.woff2", HTTP_GET, [] {
+    g_wm.server->sendHeader("Cache-Control", "max-age=31536000");
+    g_wm.server->send_P(200, "font/woff2", reinterpret_cast<const char*>(FONT_WOFF2), FONT_WOFF2_LEN);
+  });
+  w.on("/api/config", HTTP_GET, sendConfig);
+  w.on("/api/config", HTTP_POST, handleConfigPost);
+  w.on("/api/status", HTTP_GET, handleStatus);
+  w.on("/api/log", HTTP_GET, handleLogText);
+  w.on("/api/screen", HTTP_GET, handleScreen);
+  w.on("/api/restart", HTTP_POST, [] {
+    g_wm.server->send(200, "text/plain", "ok");
+    delay(300);
+    ESP.restart();
+  });
+}
 
 void setupWifiManager() {
-  g_lang.create("lang");
-  g_units.create("units");
-  g_flip.create("flip");
-  g_cycle.create("cycle");
-  g_theme.create("theme");
-  g_motion.create("motion");
-  g_lanweb.create("lanweb");
-  g_fr24pos.create("fr24pos");
-  Settings& st = settings::get();
-  g_fr24.create("fr24key", st.fr24_key, sizeof(st.fr24_key));
-  g_apl.create("aplkey", st.apl_key, sizeof(st.apl_key));
-  g_osky_id.create("oskyid", st.osky_id, sizeof(st.osky_id));
-  g_osky_sec.create("oskysec", st.osky_secret, sizeof(st.osky_secret));
-  g_airlabs.create("alkey", st.airlabs_key, sizeof(st.airlabs_key));
-  g_fa.create("fakey", st.fa_key, sizeof(st.fa_key));
-  g_p_lim[0] = new WiFiManagerParameter("limal", g_lbl_lim[0], g_lim_buf[0], 5);
-  g_p_lim[1] = new WiFiManagerParameter("limfa", g_lbl_lim[1], g_lim_buf[1], 5);
-  g_p_lim[2] = new WiFiManagerParameter("limfr", g_lbl_lim[2], g_lim_buf[2], 5);
-  fillPortal();
-  g_p_lat = new WiFiManagerParameter("lat", g_lbl_lat, g_lat_buf, 15);
-  g_p_lon = new WiFiManagerParameter("lon", g_lbl_lon, g_lon_buf, 15);
-  g_p_bright = new WiFiManagerParameter("bright", g_lbl_bright, g_bright_buf, 4);
-  g_p_floor = new WiFiManagerParameter("floor", g_lbl_floor, g_floor_buf, 6);
-  g_p_fr24poll = new WiFiManagerParameter("fr24poll", g_lbl_fr24poll, g_fr24poll_buf, 5);
-
-  g_wm.addParameter(&g_hdr);
-  for (Choice* c : {&g_lang}) {
-    g_wm.addParameter(c->select);
-    g_wm.addParameter(c->hidden);
-  }
-  g_wm.addParameter(g_p_lat);
-  g_wm.addParameter(g_p_lon);
-  for (Choice* c : {&g_units, &g_theme, &g_motion, &g_flip, &g_cycle, &g_lanweb}) {
-    g_wm.addParameter(c->select);
-    g_wm.addParameter(c->hidden);
-  }
-  g_wm.addParameter(g_p_bright);
-  g_wm.addParameter(g_p_floor);
-  g_wm.addParameter(&g_keys_hdr);
-  g_wm.addParameter(g_fr24.param);
-  g_wm.addParameter(g_fr24pos.select);
-  g_wm.addParameter(g_fr24pos.hidden);
-  for (Secret* k : {&g_apl, &g_osky_id, &g_osky_sec}) g_wm.addParameter(k->param);
-  g_wm.addParameter(g_p_fr24poll);
-  g_wm.addParameter(&g_routes_hdr);
-  g_wm.addParameter(g_airlabs.param);
-  g_wm.addParameter(g_fa.param);
-  for (WiFiManagerParameter* p : g_p_lim) g_wm.addParameter(p);
-
-  std::vector<const char*> menu = {"wifi", "param", "custom", "info", "sep", "restart", "exit"};
+  std::vector<const char*> menu = {"wifi", "info", "sep", "restart", "exit"};
   g_wm.setMenu(menu);
-  g_wm.setParamsPage(true);
   g_wm.setTitle("Air Traffic Monitor");
   g_wm.setDarkMode(true);
   g_wm.setConfigPortalTimeout(cfg::kPortalTimeoutSec);
   g_wm.setConnectTimeout(20);
-  g_wm.setSaveParamsCallback(saveParams);
+  // keep the setup Wi-Fi open while a phone is connected (the page above does not
+  // count as portal access for WiFiManager's timeout)
+  g_wm.setAPClientCheck(true);
   g_wm.setAPCallback([](WiFiManager*) { showPortalMessage(ui::tr("WLAN Setup", "Wi-Fi setup")); });
   g_wm.setHostname(cfg::kHostname);
-  g_wm.setCustomMenuHTML(g_html_menu);
   g_wm.setWebServerCallback(addWebRoutes);
 }
 
 // ---------------------------------------------------------------------------
-// Settings and log in the home network: the same pages as the setup portal,
-// served at http://air-traffic-monitor.local and the device's IP while it is
-// connected (no setup Wi-Fi needed). Access data is never shown, as in the portal.
+// The same page in the home network, at http://air-traffic-monitor.local and
+// the device's IP while it is connected (no setup Wi-Fi needed).
 
-std::vector<const char*> kMenuSetup = {"wifi", "param", "custom", "info", "sep", "restart", "exit"};
-std::vector<const char*> kMenuLan = {"param", "custom", "info", "sep", "restart"};
 bool g_lan_web = false;
 
 void lanWebStart() {
   if (g_lan_web || !settings::get().lan_portal || WiFi.status() != WL_CONNECTED) return;
   if (MDNS.begin(cfg::kHostname)) MDNS.addService("http", "tcp", 80);
-  g_wm.setMenu(kMenuLan);
   g_wm.startWebPortal();
   g_lan_web = true;
   logbuf::printf("Settings in the home network: http://%s.local or http://%s", cfg::kHostname,
@@ -748,8 +600,6 @@ void applySettingsChange() {
 void openPortal() {
   showPortalMessage(ui::tr("Einstellungen", "Settings"));
   lanWebStop();
-  g_wm.setMenu(kMenuSetup);
-  fillPortal();
   g_wm.startConfigPortal(cfg::kPortalApName);
   g_apply_pending = false;
   applySettingsChange();
@@ -1106,6 +956,7 @@ void setup() {
   }
 
   feed::begin();
+  g_feed_started = true;
   pushQuery();
   lanWebStart();
   g_btn_a.reset();
@@ -1128,7 +979,7 @@ void loop() {
 
   tickAutoCycle(now);
 
-  // settings and log page in the home network
+  // web page in the home network
   if (g_lan_web) g_wm.process();
   if (g_apply_pending) {
     g_apply_pending = false;
