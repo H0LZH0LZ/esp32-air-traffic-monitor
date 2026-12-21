@@ -465,6 +465,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
   <h2 id="links" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Links &amp; Dokumente</span><span data-l="en">Links &amp; documents</span></h2>
   <section class="tiles">
    <a class="row" href="https://github.com/H0LZH0LZ/esp32-air-traffic-monitor" target="_blank" rel="noopener"><span><span class="t">GitHub</span><small class="note" data-l="de">Repository mit Quellcode und Dokumentation</small><small class="note" data-l="en">Repository with source code and documentation</small></span></a>
+   <a class="row" href="demo/" target="_blank" rel="noopener"><span><span class="t">Demo</span><small class="note" data-l="de">Einstellungen und Protokoll des Geräts im Browser ausprobieren</small><small class="note" data-l="en">Try the device's settings and log pages in the browser</small></span></a>
    <a class="row" href="firmware/air-traffic-monitor.bin" download><span><span class="t">Firmware (.bin)</span><small class="note" data-l="de">Gesamtimage ab Adresse 0x0, 16 MB Flash</small><small class="note" data-l="en">Merged image at address 0x0, 16 MB flash</small></span></a>
    <a class="row" href="https://github.com/yashmulgaonkar/FlightScnr" target="_blank" rel="noopener"><span><span class="t">FlightScnr</span><small class="note" data-l="de">Vorbild: ADS-B-Radar für runde Displays</small><small class="note" data-l="en">Original: ADS-B radar for round displays</small></span></a>
    <a class="row" href="https://github.com/Xinyuan-LilyGO/T-Display-S3" target="_blank" rel="noopener"><span><span class="t">LilyGO T-Display-S3</span><small class="note" data-l="de">Hersteller-Repository mit Schaltplan</small><small class="note" data-l="en">Manufacturer repository with schematic</small></span></a>
@@ -676,7 +677,7 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
     <div class="step"><b class="n">3</b><div><b>Configure WiFi</b> wählen, das eigene Netz aussuchen, Passwort eingeben und speichern. Das Gerät verbindet sich und zeigt danach Netzname, IP-Adresse und <span class="mono">air-traffic-monitor.local</span>.</div></div>
     <div class="step"><b class="n">4</b><div>Zurück ins eigene WLAN und im Browser <span class="mono">http://air-traffic-monitor.local</span> oder die angezeigte IP-Adresse öffnen, dort <b>Setup</b> wählen und den Standort eintragen (<a href="#kap3-5">3.5</a>).</div></div>
     <h4>Einstellungen und Protokoll im Heimnetz</h4>
-    <p>Solange das Gerät mit dem WLAN verbunden ist, sind Einstellungsseite und Protokoll von jedem Gerät im selben Netz erreichbar, ohne Setup-WLAN:</p>
+    <p>Solange das Gerät mit dem WLAN verbunden ist, sind Einstellungsseite und Protokoll von jedem Gerät im selben Netz erreichbar, ohne Setup-WLAN. Zum Ausprobieren ohne Gerät: <a href="demo/" target="_blank" rel="noopener">Demo</a>.</p>
     <ul>
      <li><span class="mono">http://air-traffic-monitor.local</span>: funktioniert an Windows, Mac, iPhone und den meisten Android-Handys; sonst die IP-Adresse nehmen, die das Gerät nach dem Verbinden zeigt (auch im Router unter „air-traffic-monitor“ zu finden).</li>
      <li><b>Setup</b>: dieselben Einstellungen wie im Portal; nach dem Speichern übernimmt das Gerät sie sofort.</li>
@@ -760,7 +761,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <div class="step"><b class="n">3</b><div>Choose <b>Configure WiFi</b>, pick your network, enter the password and save. The device connects and then shows the network name, IP address and <span class="mono">air-traffic-monitor.local</span>.</div></div>
     <div class="step"><b class="n">4</b><div>Back on your own Wi-Fi, open <span class="mono">http://air-traffic-monitor.local</span> or the IP address shown in a browser, choose <b>Setup</b> and enter the location (<a href="#kap3-5-en">3.5</a>).</div></div>
     <h4>Settings and log in the home network</h4>
-    <p>While the device is connected to Wi-Fi, the settings page and the log can be reached from any device on the same network, without the setup Wi-Fi:</p>
+    <p>While the device is connected to Wi-Fi, the settings page and the log can be reached from any device on the same network, without the setup Wi-Fi. To try it without a device: <a href="demo/?lang=en" target="_blank" rel="noopener">Demo</a>.</p>
     <ul>
      <li><span class="mono">http://air-traffic-monitor.local</span>: works on Windows, Mac, iPhone and most Android phones; otherwise use the IP address the device shows after connecting (also listed in your router as “air-traffic-monitor”).</li>
      <li><b>Setup</b>: the same settings as in the portal; the device applies them right after saving.</li>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="de"><head>
+<meta name="format-detection" content="telephone=no">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Air Traffic Monitor – Demo</title>
+<meta name="description" content="Demo der Einstellungsseiten des Air Traffic Monitor: Menü, Setup und Protokoll, im Browser simuliert.">
+<!--
+  Demo der Weboberfläche des Geräts (http://air-traffic-monitor.local).
+  Nachbau der Seiten aus src/main.cpp (fillPortal, handleLog); Aussehen der
+  WLAN-Bibliothek WiFiManager (tzapu, MIT-Lizenz), Stil HTTP_STYLE mit setDarkMode(true).
+  Kein Gerät nötig: Einstellungen bleiben nur in diesem Browser (localStorage),
+  Zugangsdaten werden nicht gespeichert, nur ob etwas eingetragen wurde.
+-->
+<style>
+.c,body{text-align:center;font-family:verdana}div,input,select{padding:5px;font-size:1em;margin:5px 0;box-sizing:border-box}
+input,button,select,.msg{border-radius:.3rem;width:100%}input[type=radio],input[type=checkbox]{width:auto}
+button,input[type='button'],input[type='submit']{cursor:pointer;border:0;background-color:#1fa3ec;color:#fff;line-height:2.4rem;font-size:1.2rem;width:100%}
+.wrap{text-align:left;display:inline-block;min-width:260px;max-width:500px}
+a{color:#000;font-weight:700;text-decoration:none}a:hover{color:#1fa3ec;text-decoration:underline}
+.msg{padding:20px;margin:20px 0;border:1px solid #eee;border-left-width:5px;border-left-color:#777}.msg h4{margin-top:0;margin-bottom:5px}.msg.P{border-left-color:#1fa3ec}.msg.S{border-left-color:#5cb85c}.msg.D{border-left-color:#dc3630}
+dt{font-weight:bold}dd{margin:0;padding:0 0 .5em 0;min-height:12px}td{vertical-align:top}
+button.D{background-color:#dc3630}
+body.invert,body.invert a,body.invert h1{background-color:#060606;color:#fff}
+body.invert .msg{color:#fff;background-color:#282828;border-top:1px solid #555;border-right:1px solid #555;border-bottom:1px solid #555}
+:disabled{opacity:.5}
+/* Demo-Hinweis (wie bei den anderen Projekten) */
+.demo{margin:12px 0 8px;padding:8px 12px;border:1px dashed #777;border-radius:6px;font-size:14px;line-height:1.45;color:#c9c9c9}
+.demo b{color:#fff}.demo a{color:#7cc4ff!important;font-weight:400;text-decoration:underline}
+.demo .bar{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}
+.demo button{width:auto;line-height:1.8rem;font-size:14px;padding:0 10px;background:#333;border:1px solid #666}
+/* Protokollseite: eigenes Aussehen wie handleLog() im Gerät */
+body.lp{text-align:left;font-family:system-ui,sans-serif;margin:12px;background:#060b13;color:#e6edf3}
+body.lp .wrap{display:block;max-width:none}
+body.lp a{color:#7cc4ff;font-weight:400}
+body.lp table{border-collapse:collapse;margin:8px 0 16px}
+body.lp td{padding:3px 12px 3px 0;vertical-align:top}body.lp td:first-child{color:#9aa7b4}
+body.lp pre{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.45;background:#0d1520;padding:8px;border-radius:6px}
+body.lp div{padding:0;margin:0}
+body.lp .demo{padding:8px 12px;margin:0 0 12px}
+</style>
+</head>
+<body class="invert"><div class="wrap" id="app"></div>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'airtraffic.demo.';
+  var DEF = { lang: 0, lat: '50.03790', lon: '8.56220', units: 0, theme: 0, motion: 1, flip: 0, cycle: 1, lanweb: 1,
+    bright: '200', floor: '0', fr24key: false, fr24pos: 0, aplkey: false, oskyid: false, oskysec: false, fr24poll: '30',
+    alkey: false, fakey: false, limal: '1000', limfa: '500', limfr: '500' };
+  var S = load();
+  var start = Date.now() - 41 * 60000;  /* Gerät läuft „seit 41 min“ */
+  var LOG = [];
+  var used = { al: 37, fa: 4, fr: 11 };   /* Routen-Abfragen dieses Monats (Beispiel) */
+  var IP = '192.168.178.57';
+
+  function load() {
+    var s = {};
+    try { s = JSON.parse(localStorage.getItem(KEY + 'settings')) || {}; } catch (e) {}
+    var o = {};
+    Object.keys(DEF).forEach(function (k) { o[k] = s[k] !== undefined ? s[k] : DEF[k]; });
+    if (s.lang === undefined) {   /* Sprache der Projektseite übernehmen */
+      var l = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('airtraffic.lang') || '').slice(0, 2);
+      if (l === 'en') { o.lang = 1; }
+    }
+    return o;
+  }
+  function save() { try { localStorage.setItem(KEY + 'settings', JSON.stringify(S)); } catch (e) {} }
+  function tr(de, en) { return S.lang === 1 ? en : de; }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function utc(t) { return new Date(t).toISOString().slice(11, 19); }
+  function log(t, msg) { LOG.push({ t: t, m: msg }); if (LOG.length > 80) { LOG.shift(); } }
+
+  /* Beispiel-Protokoll: Start, Datenquelle, Routen und ein HTTP 429 mit Retry-After */
+  (function () {
+    var t = start;
+    log(t + 6e3, '[route] 214 routes in the flash cache');
+    log(t + 9e3, 'Settings in the home network: http://air-traffic-monitor.local or http://' + IP);
+    log(t + 11e3, '[feed] data from adsb.fi: 37 aircraft');
+    log(t + 95e3, '[route] DLH4AB -> found FRA-JFK (adsbdb, HTTP 200)');
+    log(t + 410e3, '[route] BCS6NL -> found LEJ-EMA (cache, HTTP 200)');
+    log(t + 1210e3, '[feed] adsb.fi: HTTP 429, skipped for 45 s');
+    log(t + 1211e3, '[feed] data from adsb.lol: 35 aircraft');
+    log(t + 1256e3, '[feed] trying adsb.fi again');
+    log(t + 1257e3, '[feed] data from adsb.fi: 36 aircraft');
+    log(t + 1830e3, '[route] EWG7MJ -> found CGN-VIE (AirLabs, HTTP 200)');
+  })();
+
+  /* ---- Bausteine wie im Gerät ---- */
+  function banner() {
+    return '<div class="demo"><b>' + tr('Demo – kein Gerät verbunden, alles wird simuliert.', 'Demo – no device connected, everything is simulated.') + '</b> ' +
+      tr('Das sind die Seiten, die das Gerät unter <span style="white-space:nowrap">http://air-traffic-monitor.local</span> zeigt. Gespeichert wird nur hier im Browser; Zugangsdaten werden nicht gespeichert, nur ob etwas eingetragen ist.',
+        'These are the pages the device shows at <span style="white-space:nowrap">http://air-traffic-monitor.local</span>. Settings are only stored here in the browser; access data is not stored, only whether something was entered.') +
+      '<div class="bar"><a href="../' + (S.lang === 1 ? '?lang=en' : '') + '">' + tr('Projektseite', 'Project page') + '</a>' +
+      '<a href="../' + (S.lang === 1 ? '?lang=en' : '') + '#sim">' + tr('Radar-Simulation', 'Radar simulation') + '</a>' +
+      '<button type="button" id="demoReset">' + tr('Demo zurücksetzen', 'Reset demo') + '</button></div></div>';
+  }
+  function head(title) { document.title = title; document.body.className = 'invert'; document.documentElement.lang = S.lang === 1 ? 'en' : 'de'; }
+  function choice(id, label, cur, opts) {
+    var h = '<label for="' + id + '_s">' + label + '</label><select id="' + id + '_s" data-k="' + id + '" style="width:100%;padding:6px;margin:5px 0 10px;font-size:1em;border-radius:.3em">';
+    opts.forEach(function (o, i) { h += '<option value="' + i + '"' + (i === +cur ? ' selected' : '') + '>' + o + '</option>'; });
+    return h + '</select>';
+  }
+  function field(id, label, val, len) {
+    return '<label for="' + id + '">' + label + '</label><br/><input id="' + id + '" name="' + id + '" data-k="' + id + '" maxlength="' + len + '" value="' + esc(val) + '" >\n';
+  }
+  function secret(id, name) {
+    var lbl = name + ' (' + (S[id] ? tr('gespeichert; leer = behalten, - = l&ouml;schen', 'stored; empty = keep, - = delete') : tr('keiner', 'none')) + ')';
+    return '<label for="' + id + '">' + lbl + '</label><br/><input id="' + id + '" name="' + id + '" data-secret="' + id + '" maxlength="95" value="" type="password" autocomplete="off">\n';
+  }
+
+  /* ---- Seiten ---- */
+  function pageRoot() {
+    head('Air Traffic Monitor');
+    var b = function (href, t) { return '<form action="' + href + '" method="get"><button>' + t + '</button></form><br/>\n'; };
+    return banner() + '<h1>Air Traffic Monitor</h1><h3>' + IP + '</h3>' +
+      b('#/param', 'Setup') + b('#/log', tr('Protokoll und Status', 'Log and status')) + b('#/info', 'Info') +
+      '<hr><br/>' + b('#/restart', 'Restart') +
+      '<div class="msg S"><strong>Connected</strong> to FRITZ!Box Demo<br/><em><small>with IP ' + IP + '</small></em></div>';
+  }
+  function pageParam(saved) {
+    head('Setup');
+    var h = banner() + (saved ? '<div class="msg S">Saved<br/></div>' : '') + '<form method="POST" action="#/paramsave" id="pf">';
+    h += '<h3>Air Traffic Monitor</h3><p>' + tr('Position in Dezimalgrad, z.&nbsp;B. 50.0379 / 8.5622', 'Position in decimal degrees, e.g. 50.0379 / 8.5622') + '</p>';
+    h += choice('lang', 'Sprache / Language', S.lang, ['Deutsch', 'English']);
+    h += field('lat', tr('Breitengrad', 'Latitude'), S.lat, 15) + field('lon', tr('L&auml;ngengrad', 'Longitude'), S.lon, 15);
+    h += choice('units', tr('Einheiten', 'Units'), S.units, [tr('Metrisch: km, m, km/h', 'Metric: km, m, km/h'), tr('Luftfahrt: nm, ft, kt', 'Aviation: nm, ft, kt')]);
+    h += choice('theme', tr('Design', 'Colour scheme'), S.theme, [tr('Dunkel', 'Dark'), tr('Hell', 'Light'), tr('Automatisch: tags hell, nachts dunkel', 'Automatic: light by day, dark at night')]);
+    h += choice('motion', tr('Bewegung', 'Motion'), S.motion, [tr('Radar: Position springt, wenn der Sweep dar&uuml;berl&auml;uft', 'Radar: position jumps when the sweep passes'), tr('Flie&szlig;end: Flugzeuge gleiten durchgehend', 'Smooth: aircraft glide continuously')]);
+    h += choice('flip', 'Display', S.flip, ['Normal', tr('Um 180&deg; gedreht', 'Rotated by 180&deg;')]);
+    h += choice('cycle', tr('Auto-Modus', 'Auto mode'), S.cycle, [tr('Aus: nur mit BOOT bl&auml;ttern', 'Off: step with BOOT only'), tr('An: alle 8 s n&auml;chstes Flugzeug', 'On: next aircraft every 8 s')]);
+    h += choice('lanweb', tr('Einstellungen im Heimnetz', 'Settings in the home network'), S.lanweb, [tr('Aus: nur &uuml;ber das Setup-WLAN', 'Off: only via the setup Wi-Fi'), tr('An: unter http://air-traffic-monitor.local und der IP des Ger&auml;ts', "On: at http://air-traffic-monitor.local and the device's IP")]);
+    h += field('bright', tr('Helligkeit (10&ndash;255)', 'Brightness (10&ndash;255)'), S.bright, 4);
+    h += field('floor', tr('Mindesth&ouml;he in ft (0 = alles, auch am Boden)', 'Minimum altitude in ft (0 = everything, incl. on the ground)'), S.floor, 6);
+    h += '<h3>' + tr('Dienste mit Zugang (optional)', 'Services with access (optional)') + '</h3><p>' +
+      tr('Ohne Eintrag kommen die Positionen kostenlos von adsb.fi, adsb.lol oder OpenSky. Eingetragene Dienste werden zuerst gefragt: Flightradar24 (nur wenn unten eingeschaltet), airplanes.live, OpenSky-Konto. Zugangsdaten bleiben im Ger&auml;t und werden hier nie wieder angezeigt.',
+        'Without entries the positions come for free from adsb.fi, adsb.lol or OpenSky. Services entered here are asked first: Flightradar24 (only when switched on below), airplanes.live, OpenSky account. Access data stays on the device and is never shown here again.') + '</p>';
+    h += secret('fr24key', tr('Flightradar24: API-Token', 'Flightradar24: API token'));
+    h += choice('fr24pos', tr('Flightradar24 f&uuml;r Positionen', 'Flightradar24 for positions'), S.fr24pos, [tr('Nein: nur f&uuml;r Routen (spart Credits)', 'No: routes only (saves credits)'), tr('Ja: auch Positionen (viele Credits)', 'Yes: positions too (many credits)')]);
+    h += secret('aplkey', tr('airplanes.live: API-Schl&uuml;ssel', 'airplanes.live: API key'));
+    h += secret('oskyid', tr('OpenSky: Client-ID', 'OpenSky: client ID'));
+    h += secret('oskysec', tr('OpenSky: Client-Secret', 'OpenSky: client secret'));
+    h += field('fr24poll', tr('Abfrage dieser Dienste alle &hellip; Sekunden (min. 5; OpenSky min. 20)', 'Query these services every &hellip; seconds (min. 5; OpenSky min. 20)'), S.fr24poll, 5);
+    h += '<h3>' + tr('Routen (optional)', 'Routes (optional)') + '</h3><p>' +
+      tr('Start und Ziel kommen kostenlos von adsbdb. Wenn du ein Flugzeug mit BOOT oder Touch ausw&auml;hlst, fragt das Ger&auml;t vorher die Dienste mit Schl&uuml;ssel, in dieser Reihenfolge: AirLabs, FlightAware, Flightradar24 (Token von oben). Gefundene Routen bleiben im Flash, die Limits begrenzen die Abfragen pro Monat.',
+        'Origin and destination come for free from adsbdb. When you select an aircraft with BOOT or touch, the device first asks the services with a key, in this order: AirLabs, FlightAware, Flightradar24 (token from above). Routes found stay in flash; the limits cap the requests per month.') + '</p>';
+    h += secret('alkey', tr('AirLabs: API-Schl&uuml;ssel', 'AirLabs: API key'));
+    h += secret('fakey', tr('FlightAware AeroAPI: Schl&uuml;ssel', 'FlightAware AeroAPI: key'));
+    var lim = tr('Routen-Abfragen pro Monat (0 = unbegrenzt; diesen Monat', 'route requests per month (0 = no limit; this month');
+    h += field('limal', 'AirLabs: ' + lim + ' ' + used.al + ')', S.limal, 5);
+    h += field('limfa', 'FlightAware: ' + lim + ' ' + used.fa + ')', S.limfa, 5);
+    h += field('limfr', 'Flightradar24: ' + lim + ' ' + used.fr + ')', S.limfr, 5);
+    return h + '<br/><br/><button type="submit">Save</button></form>';
+  }
+  function num(v, lo, hi, def) { var n = parseFloat(v); return isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def; }
+  function saveParam(form) {
+    /* gleiche Prüfungen wie saveParams() im Gerät */
+    var g = function (k) { return form.querySelector('[data-k="' + k + '"]').value.trim(); };
+    var lat = parseFloat(g('lat')), lon = parseFloat(g('lon'));
+    if (isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat !== 0 || lon !== 0)) {
+      S.lat = lat.toFixed(5); S.lon = lon.toFixed(5);
+    }
+    ['lang', 'units', 'theme', 'motion', 'flip', 'cycle', 'lanweb', 'fr24pos'].forEach(function (k) { S[k] = +g(k); });
+    S.bright = String(Math.round(num(g('bright'), 10, 255, 200)));
+    S.floor = String(Math.round(num(g('floor'), 0, 60000, 0)));
+    S.fr24poll = String(Math.round(num(g('fr24poll'), 5, 3600, 30)));
+    ['limal', 'limfa', 'limfr'].forEach(function (k) { S[k] = String(Math.round(num(g(k), 0, 60000, 0))); });
+    Array.prototype.forEach.call(form.querySelectorAll('[data-secret]'), function (inp) {
+      var v = inp.value.trim(), k = inp.getAttribute('data-secret');
+      if (v === '-') { S[k] = false; } else if (v) { S[k] = true; }   /* der Wert selbst wird nicht gespeichert */
+    });
+    save();
+    log(Date.now(), 'Settings saved: ' + S.lat + ' ' + S.lon + ' units=' + S.units + ' flip=' + S.flip + ' lang=' + S.lang);
+  }
+  function row(n, v) { return '<tr><td>' + n + '</td><td>' + esc(v) + '</td></tr>'; }
+  function pageLog() {
+    document.title = 'Air Traffic Monitor'; document.body.className = 'lp';
+    var now = Date.now(), up = now - start, src = S.aplkey ? 'airplanes.live' : (S.oskyid && S.oskysec ? 'OpenSky' : 'adsb.fi');
+    var n = 9 + Math.floor(now / 10000) % 5;
+    var h = banner() + '<h2>Air Traffic Monitor</h2><p><a href="#/">' + tr('&larr; Men&uuml;', '&larr; Menu') + '</a> &middot; <a href="#/param">' +
+      tr('Einstellungen', 'Settings') + '</a> &middot; ' + tr('aktualisiert sich alle 10 s', 'refreshes every 10 s') + '</p><h3>Status</h3><table>';
+    h += row(tr('Datenquelle', 'Data source'), src + ', ' + tr('vor ', '') + (1 + Math.floor(now / 1000) % 3) + tr(' s', ' s ago'));
+    h += row(tr('Flugzeuge', 'Aircraft'), n + tr(' angezeigt, ', ' shown, ') + (n * 3 + 7) + tr(' in der Antwort', ' in the answer'));
+    h += row(tr('Abfrage alle', 'Polled every'), (src === 'adsb.fi' ? 3 : Math.max(+S.fr24poll, src === 'OpenSky' ? 20 : 5)) + ' s');
+    if (src === 'OpenSky') { h += row(tr('Rest-Credits', 'Credits left'), 'OpenSky: ' + (3610 - Math.floor(up / 60000) * 3)); }
+    [['alkey', 'AirLabs', used.al, S.limal], ['fakey', 'FlightAware', used.fa, S.limfa], ['fr24key', 'Flightradar24', used.fr, S.limfr]].forEach(function (r) {
+      if (S[r[0]]) { h += row(tr('Routen diesen Monat: ', 'Routes this month: ') + r[1], r[2] + ' / ' + (+r[3] ? r[3] : tr('unbegrenzt', 'no limit'))); }
+    });
+    h += row(tr('WLAN', 'Wi-Fi'), 'FRITZ!Box Demo (' + (-58 - Math.floor(now / 10000) % 4) + ' dBm)');
+    h += row('IP', IP + ', air-traffic-monitor.local');
+    h += row(tr('Laufzeit', 'Uptime'), Math.floor(up / 3600000) + ' h ' + Math.floor(up / 60000) % 60 + ' min');
+    h += row(tr('Freier Speicher', 'Free memory'), '142 KB RAM, 7610 KB PSRAM');
+    h += '</table><h3>' + tr('Protokoll (neueste oben, Zeit in UTC)', 'Log (newest first, time in UTC)') + '</h3><pre>';
+    for (var i = LOG.length - 1; i >= 0; i--) { h += esc(utc(LOG[i].t) + ' ' + LOG[i].m) + '\n'; }
+    return h + '</pre>';
+  }
+  function pageInfo() {
+    head('Info');
+    var up = Date.now() - start;
+    var d = [['Uptime', Math.floor(up / 3600000) + ' hrs ' + Math.floor(up / 60000) % 60 + ' mins'], ['Chip model', 'ESP32-S3'], ['Chip rev', '0'],
+      ['Flash size', '16777216 bytes'], ['PSRAM size', '8388608 bytes'], ['Memory - Free heap', '145820 bytes available'],
+      ['Station SSID', 'FRITZ!Box Demo'], ['Station IP', IP], ['Hostname', 'air-traffic-monitor'], ['Connected', 'Yes'], ['BSSID', '00:00:5E:00:53:01']];
+    var h = banner() + '<h3>esp32</h3><hr><dl>';
+    d.forEach(function (x) { h += '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; });
+    return h + '</dl><h3>About</h3><hr><dl><dt>WiFiManager</dt><dd>v2.0.17</dd></dl><br/><form action="#/" method="get"><button>' + tr('Zurück', 'Back') + '</button></form>';
+  }
+  function pageRestart() {
+    head('Restart');
+    setTimeout(function () { if (location.hash === '#/restart') { start = Date.now() - 5000; location.hash = '#/'; } }, 3000);
+    return banner() + '<br/>Module will reset in a few seconds.';
+  }
+
+  /* ---- Ablauf ---- */
+  var app = document.getElementById('app'), timer = null;
+  function route() {
+    clearTimeout(timer);
+    var r = location.hash.replace(/^#/, '') || '/';
+    var h = r === '/param' ? pageParam(false) : r === '/paramsave' ? pageParam(true) : r === '/log' ? pageLog() : r === '/info' ? pageInfo() : r === '/restart' ? pageRestart() : pageRoot();
+    app.innerHTML = h;
+    if (r === '/log') { timer = setTimeout(route, 10000); }   /* wie meta refresh im Gerät */
+    window.scrollTo(0, 0);
+    var rs = document.getElementById('demoReset');
+    rs.addEventListener('click', function () {
+      try { localStorage.removeItem(KEY + 'settings'); } catch (e) {}
+      S = load(); route();
+    });
+  }
+  app.addEventListener('submit', function (e) {
+    var f = e.target;
+    e.preventDefault();
+    if (f.id === 'pf') {
+      saveParam(f);
+      if (location.hash === '#/paramsave') { route(); } else { location.hash = '#/paramsave'; }
+    } else {
+      location.hash = f.getAttribute('action');
+    }
+  });
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body></html>

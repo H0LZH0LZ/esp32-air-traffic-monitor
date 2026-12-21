@@ -627,7 +627,7 @@ void handleLog() {
     v += lim[i] ? String(lim[i]) : String(ui::tr("unbegrenzt", "no limit"));
     statusRow(page, (String(ui::tr("Routen diesen Monat: ", "Routes this month: ")) + svc[i]).c_str(), v);
   }
-  statusRow(page, "WLAN", WiFi.SSID() + " (" + String(WiFi.RSSI()) + " dBm)");
+  statusRow(page, ui::tr("WLAN", "Wi-Fi"), WiFi.SSID() + " (" + String(WiFi.RSSI()) + " dBm)");
   statusRow(page, "IP", WiFi.localIP().toString() + ", " + cfg::kHostname + ".local");
   statusRow(page, ui::tr("Laufzeit", "Uptime"), String(now / 3600000) + " h " + String(now / 60000 % 60) + " min");
   statusRow(page, ui::tr("Freier Speicher", "Free memory"),
