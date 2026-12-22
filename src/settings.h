@@ -24,6 +24,7 @@ struct Settings {
   char osky_secret[128] = "";   // OpenSky API client secret
   char airlabs_key[96] = "";    // AirLabs API key (routes)
   char fa_key[96] = "";         // FlightAware AeroAPI key (routes)
+  char ap_pass[64] = "";        // password of the setup Wi-Fi (WPA2, 8-63 characters; empty = open)
   bool fr24_positions = false;  // also take aircraft positions from FR24 (costs many credits)
   uint16_t lim_airlabs = cfg::kAirLabsDefaultLimit;  // route lookups per month, 0 = no limit
   uint16_t lim_fa = cfg::kFlightAwareDefaultLimit;

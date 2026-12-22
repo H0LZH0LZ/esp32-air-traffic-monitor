@@ -37,6 +37,8 @@ void load() {
   p.getString("oskysec", s_settings.osky_secret, sizeof(s_settings.osky_secret));
   p.getString("alkey", s_settings.airlabs_key, sizeof(s_settings.airlabs_key));
   p.getString("fakey", s_settings.fa_key, sizeof(s_settings.fa_key));
+  p.getString("appass", s_settings.ap_pass, sizeof(s_settings.ap_pass));
+  if (strlen(s_settings.ap_pass) < 8) s_settings.ap_pass[0] = '\0';
   s_settings.fr24_positions = p.getBool("fr24pos", false);
   s_settings.lim_airlabs = p.getUShort("limal", cfg::kAirLabsDefaultLimit);
   s_settings.lim_fa = p.getUShort("limfa", cfg::kFlightAwareDefaultLimit);
@@ -69,6 +71,7 @@ void save() {
   p.putString("oskysec", s_settings.osky_secret);
   p.putString("alkey", s_settings.airlabs_key);
   p.putString("fakey", s_settings.fa_key);
+  p.putString("appass", s_settings.ap_pass);
   p.putBool("fr24pos", s_settings.fr24_positions);
   p.putUShort("limal", s_settings.lim_airlabs);
   p.putUShort("limfa", s_settings.lim_fa);

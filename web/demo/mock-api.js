@@ -21,7 +21,7 @@
     var s = {};
     try { s = JSON.parse(ls(KEY)) || {}; } catch (e) {}
     S = JSON.parse(JSON.stringify(DEF));
-    Object.keys(s).forEach(function (k) { if (k in S) { S[k] = s[k]; } });
+    Object.keys(s).forEach(function (k) { if (k in S) { S[k] = k === 'keys' ? Object.assign(S.keys, s.keys) : s[k]; } });
     if (!s.lang) { var l = ls('airtraffic.lang'); if (l === 'en' || l === 'de') { S.lang = l; } }
     Object.keys(REAL).forEach(function (k) { S.keys[k] = !!ls('airtraffic.' + REAL[k]).trim(); });
   }
@@ -60,7 +60,7 @@
     Object.keys(S.keys).forEach(function (k) {
       if (!has(k + 'key')) { return; }
       var v = a.get(k + 'key').trim();
-      if (!v) { return; }
+      if (!v || (k === 'appw' && v !== '-' && (v.length < 8 || v.length > 63))) { return; }
       S.keys[k] = v !== '-';
       if (REAL[k]) { ls('airtraffic.' + REAL[k], v === '-' ? null : v); keys = true; }   /* nur diese drei nutzt die Demo */
     });
@@ -75,7 +75,7 @@
     return { src: m.src, age: Math.floor(now / 1000) % m.poll, total: m.total, shown: m.shown, poll: m.poll,
       fail: 0, http: 200, kerr: 0, kerr_src: '', cr: -1, cr_src: '',
       used: used.slice(), have: [k.al, k.fa, k.fr24], lim: [S.limal, S.limfa, S.limfr],
-      ap: !!S.ap, ssid: S.ap ? '' : 'FRITZ!Box Demo', rssi: -58 - Math.floor(now / 10000) % 5,
+      ap: !!S.ap, ssid: S.ap ? '' : (S.nets[0] || ''), rssi: -58 - Math.floor(now / 10000) % 5,
       ip: S.ap ? '192.168.4.1' : '192.168.178.57', host: 'air-traffic-monitor.local',
       up: Math.floor((now - started) / 1000), heap: 142, psram: 7610 };
   }
@@ -92,6 +92,41 @@
     if (u === '/api/status') { return wait(function () { return reply(JSON.stringify(status())); }); }
     if (u === '/api/log') { return wait(function () { return reply(LOG.join('\n') + '\n', 'text/plain'); }); }
     if (u === '/api/restart') { started = Date.now(); LOG = []; window.DEMO_LOG('demo', 'Air Traffic Monitor (Demo) neu gestartet'); return wait(function () { return reply('ok', 'text/plain'); }); }
+    /* WLAN: nur die Namen werden gespeichert, Passwörter verwirft die Demo */
+    var res = function (ok, de, en) { return reply(JSON.stringify({ ok: ok, msg: T(de, en) })); };
+    var a = new URLSearchParams((o && o.body) || '');
+    if (u === '/api/scan') {
+      return wait(function () {
+        return reply(JSON.stringify({ running: false, networks: [
+          { ssid: 'FRITZ!Box Demo', rssi: -52, open: false }, { ssid: 'Nachbar-WLAN', rssi: -71, open: false },
+          { ssid: 'Café Gast', rssi: -78, open: true }, { ssid: 'FRITZ!Box Demo', rssi: -80, open: false }]
+          .filter(function (n, i, l) { return l.findIndex(function (x) { return x.ssid === n.ssid; }) === i; }) }));
+      });
+    }
+    if (u === '/api/wifi') {
+      return wait(function () {
+        var id = (a.get('ssid') || '').trim(), pw = a.get('pw') || '';
+        if (!id || id.length > 32 || pw.length > 63 || (pw && pw.length < 8)) {
+          return res(false, 'Ungültig: Name 1–32 Zeichen, Passwort leer oder 8–63 Zeichen', 'Invalid: name 1–32 characters, password empty or 8–63 characters');
+        }
+        if (S.nets.indexOf(id) < 0) {
+          if (S.nets.length >= 8) { return res(false, 'Liste voll (8 Netze) – bitte erst ein Netz löschen', 'List full (8 networks) – please delete one first'); }
+          S.nets.push(id);
+        }
+        save(); window.DEMO_LOG('wifi', 'network saved: ' + id);
+        return res(true, 'Gespeichert (Demo: das Passwort wird nicht gespeichert).', 'Saved (demo: the password is not stored).');
+      });
+    }
+    if (u === '/api/wifi/delete') {
+      return wait(function () {
+        var i = S.nets.indexOf(a.get('ssid'));
+        if (i >= 0) { S.nets.splice(i, 1); save(); window.DEMO_LOG('wifi', 'network deleted: ' + a.get('ssid')); }
+        return res(i >= 0, 'Gelöscht', 'Deleted');
+      });
+    }
+    if (u === '/api/reconnect') {
+      return wait(function () { return res(true, 'Am Gerät verbindet es sich jetzt neu mit dem stärksten Netz.', 'On the device it now reconnects to the strongest network.'); });
+    }
     /* /api/screen: das Bild zeichnet radar-sim.js selbst */
     return wait(function () { return reply('', 'text/plain', 404); });
   };

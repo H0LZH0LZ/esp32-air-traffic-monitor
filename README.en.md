@@ -66,7 +66,8 @@ hold 1 s = auto mode on/off, double tap = light/dark. The buttons keep working.
 1. Flash the firmware (see below).
 2. On first start the device opens the access point **`AirTraffic-Setup`**.
    Connect your phone; the settings page usually opens by itself, otherwise open `http://192.168.4.1`.
-3. Under **Wi-Fi and home network** → **Choose Wi-Fi**: pick the network, enter the password, save.
+3. Under **Wi-Fi and home network** → **Search networks in range**: tap the network, enter the password, **Save network**.
+   Up to 8 networks can be stored; the device takes the strongest. Optionally a password for the setup Wi-Fi.
 4. Back on your own Wi-Fi, open `http://air-traffic-monitor.local` or the IP address shown and enter location and
    settings. Alternatively hold KEY for 8 s (opens the setup Wi-Fi).
 

@@ -591,7 +591,7 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
     <div class="step"><b class="n">1</b><div>Beim ersten Start öffnet das Gerät den Access Point <b class="mono">AirTraffic-Setup</b> und zeigt das auf dem Display an.</div></div>
     <figure><img src="img/setup.png" alt="Geräteanzeige WLAN Setup mit Netzname AirTraffic-Setup und Adresse 192.168.4.1" width="960" height="510" loading="lazy"><figcaption>Setup-Bildschirm des Geräts</figcaption></figure>
     <div class="step"><b class="n">2</b><div>Mit dem Handy in dieses WLAN gehen. Die Einstellungsseite öffnet sich meist von selbst, sonst <span class="mono">http://192.168.4.1</span> aufrufen.</div></div>
-    <div class="step"><b class="n">3</b><div>Unter <b>WLAN und Heimnetz</b> auf <b>WLAN auswählen</b> tippen, das eigene Netz aussuchen, Passwort eingeben und speichern. Das Gerät verbindet sich und zeigt danach Netzname, IP-Adresse und <span class="mono">air-traffic-monitor.local</span>.</div></div>
+    <div class="step"><b class="n">3</b><div>Unter <b>WLAN und Heimnetz</b> auf <b>Netze in Reichweite suchen</b> tippen, das eigene Netz antippen, Passwort eingeben und <b>Netz speichern</b>. Das Gerät beendet das Setup-WLAN, verbindet sich und zeigt danach Netzname, IP-Adresse und <span class="mono">air-traffic-monitor.local</span>.</div></div>
     <div class="step"><b class="n">4</b><div>Zurück ins eigene WLAN und im Browser <span class="mono">http://air-traffic-monitor.local</span> oder die angezeigte IP-Adresse öffnen, dort den Standort eintragen (<a href="#kap3-5">3.5</a>).</div></div>
     <h4>Einstellungen und Protokoll im Heimnetz</h4>
     <p>Solange das Gerät mit dem WLAN verbunden ist, ist seine Seite von jedem Gerät im selben Netz erreichbar, ohne Setup-WLAN. Sie ist aufgebaut wie diese Projektseite: oben das Live-Bild des Displays, darunter Status, die Einstellungen in Gruppen und das Protokoll; jede Änderung wird sofort gespeichert und übernommen. Zum Ausprobieren ohne Gerät: <a href="demo/" target="_blank" rel="noopener">Demo</a>.</p>
@@ -601,10 +601,13 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
      <li><b>Protokoll</b>: die letzten 80 Meldungen (Zeit in UTC), alle 5 s neu, zum Kopieren oder Herunterladen.</li>
      <li>Die Seite hat kein Passwort: Jeder im selben WLAN kann die Einstellungen ändern. Zugangsdaten zeigt sie aber nie an. Wer das nicht möchte, schaltet <b>Diese Seite im Heimnetz anbieten</b> aus; dann geht es nur noch über das Setup-WLAN.</li>
     </ul>
-    <div class="note">Ein anderes WLAN später: <kbd>KEY</kbd> beim Einschalten gedrückt halten oder im Betrieb 8 Sekunden halten; das öffnet das Setup-WLAN. Ohne Eingabe schließt das Portal nach 5 Minuten.</div>
+    <h4>Mehrere WLANs</h4>
+    <p>Wie bei der Oszilloskop-Uhr speichert das Gerät bis zu 8 Netze, z. B. Zuhause, Büro und Handy-Hotspot. Beim Start sucht es die Netze in Reichweite und verbindet sich mit dem stärksten gespeicherten; ist das Netz eine Minute lang weg, versucht es die anderen. Netze fügt man auf der Seite des Geräts hinzu (im Heimnetz oder im Setup-WLAN) und löscht sie dort wieder; Passwörter zeigt die Seite nie an. Klappt keins, öffnet das Gerät das Setup-WLAN.</p>
+    <p><b>Passwort des Setup-WLANs</b>: Ohne Passwort ist <span class="mono">AirTraffic-Setup</span> offen, jeder in Funkreichweite könnte sich verbinden und die Einstellungen ändern, solange es läuft. Mit Passwort (8–63 Zeichen, WPA2) steht es auf dem Display, solange das Setup-WLAN läuft: Wer das Gerät sieht, kommt hinein, sonst niemand, und ein vergessenes Passwort sperrt niemanden aus.</p>
+    <div class="note">Setup-WLAN von Hand öffnen: <kbd>KEY</kbd> beim Einschalten gedrückt halten oder im Betrieb 8 Sekunden halten. Ohne Eingabe schließt es nach 5 Minuten.</div>
 
     <h3 id="kap3-5"><span class="num">3.5</span>Einstellungen</h3>
-    <p>Auf der Seite des Geräts (im Setup-WLAN oder im Heimnetz), gegliedert in Standort, Anzeige, Positionsdaten, Routen sowie WLAN und Heimnetz. Jede Änderung wird sofort im Flash gespeichert und bleibt nach einem Neustart erhalten. Die Sprache wählt man im Menü (☰); sie gilt für Seite und Display. Nur die WLAN-Auswahl im Setup-WLAN kommt aus der WLAN-Bibliothek und ist englisch.</p>
+    <p>Auf der Seite des Geräts (im Setup-WLAN oder im Heimnetz), gegliedert in Standort, Anzeige, Positionsdaten, Routen sowie WLAN und Heimnetz. Jede Änderung wird sofort im Flash gespeichert und bleibt nach einem Neustart erhalten. Die Sprache wählt man im Menü (☰); sie gilt für Seite und Display.</p>
     <div class="tw"><table>
      <thead><tr><th>Feld</th><th>Bedeutung</th><th>Standard</th></tr></thead>
      <tbody>
@@ -617,6 +620,8 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
       <tr><td>Helligkeit</td><td>10 bis 255</td><td class="mono">200</td></tr>
       <tr><td>Mindesthöhe</td><td>Flugzeuge darunter ausblenden, in ft; <span class="mono">0</span> zeigt alles, auch am Boden</td><td class="mono">0</td></tr>
       <tr><td>Auto-Modus</td><td>An: alle 8 s nächstes Flugzeug · Aus: nur mit <kbd>BOOT</kbd> blättern</td><td>An</td></tr>
+      <tr><td>Gespeicherte Netze</td><td>bis zu 8 WLANs; das Gerät nimmt das stärkste (Netzsuche, hinzufügen, löschen, neu verbinden)</td><td>–</td></tr>
+      <tr><td>Passwort des Setup-WLANs</td><td>leer = offenes Setup-WLAN, sonst 8–63 Zeichen; wird auf dem Display angezeigt, solange das Setup-WLAN läuft</td><td>leer</td></tr>
       <tr><td>Diese Seite im Heimnetz anbieten</td><td>An: Einstellungen und Protokoll unter <span class="mono">http://air-traffic-monitor.local</span> und der IP des Geräts (<a href="#kap3-4">3.4</a>) · Aus: nur über das Setup-WLAN</td><td>An</td></tr>
       <tr><td>Flightradar24: API-Token</td><td>optional, siehe unten; leer lassen = unverändert, <span class="mono">-</span> = löschen</td><td>leer</td></tr>
       <tr><td>Flightradar24 für Positionen</td><td>Nein: das Token dient nur für Routen (wenige Credits) · Ja: Flightradar24 liefert auch die Positionen (viele Credits)</td><td>Nein</td></tr>
@@ -675,7 +680,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <div class="step"><b class="n">1</b><div>On first start the device opens the access point <b class="mono">AirTraffic-Setup</b> and shows it on the display.</div></div>
     <figure><img src="img/setup.png" alt="Device screen Wi-Fi setup with network name AirTraffic-Setup and address 192.168.4.1" width="960" height="510" loading="lazy"><figcaption>Setup screen of the device</figcaption></figure>
     <div class="step"><b class="n">2</b><div>Join this network with your phone. The settings page usually opens by itself; otherwise open <span class="mono">http://192.168.4.1</span>.</div></div>
-    <div class="step"><b class="n">3</b><div>Under <b>Wi-Fi and home network</b> tap <b>Choose Wi-Fi</b>, pick your network, enter the password and save. The device connects and then shows the network name, IP address and <span class="mono">air-traffic-monitor.local</span>.</div></div>
+    <div class="step"><b class="n">3</b><div>Under <b>Wi-Fi and home network</b> tap <b>Search networks in range</b>, tap your network, enter the password and tap <b>Save network</b>. The device closes the setup Wi-Fi, connects and then shows the network name, IP address and <span class="mono">air-traffic-monitor.local</span>.</div></div>
     <div class="step"><b class="n">4</b><div>Back on your own Wi-Fi, open <span class="mono">http://air-traffic-monitor.local</span> or the IP address shown in a browser and enter the location (<a href="#kap3-5-en">3.5</a>).</div></div>
     <h4>Settings and log in the home network</h4>
     <p>While the device is connected to Wi-Fi, its page can be reached from any device on the same network, without the setup Wi-Fi. It is laid out like this project page: the live picture of the display at the top, then status, the settings in groups and the log; every change is saved and applied right away. To try it without a device: <a href="demo/?lang=en" target="_blank" rel="noopener">Demo</a>.</p>
@@ -685,10 +690,13 @@ pio device monitor       # serial log, 115200 baud</code></pre>
      <li><b>Log</b>: the last 80 messages (time in UTC), refreshed every 5 s, to copy or download.</li>
      <li>The page has no password: anyone on the same Wi-Fi can change the settings. It never shows access data, though. If you do not want this, switch off <b>Offer this page in the home network</b>; then only the setup Wi-Fi works.</li>
     </ul>
-    <div class="note">To use another network later: hold <kbd>KEY</kbd> while powering on, or hold it for 8 seconds during operation; this opens the setup Wi-Fi. Without input the portal closes after 5 minutes.</div>
+    <h4>Several Wi-Fi networks</h4>
+    <p>Like the oscilloscope clock, the device stores up to 8 networks, e.g. home, office and phone hotspot. On start it scans and joins the strongest saved network in range; if that network is gone for a minute, it tries the others. Networks are added on the device's page (in the home network or the setup Wi-Fi) and deleted there; the page never shows passwords. If none works, the device opens the setup Wi-Fi.</p>
+    <p><b>Password of the setup Wi-Fi</b>: without a password <span class="mono">AirTraffic-Setup</span> is open, anyone in radio range could join and change the settings while it runs. With a password (8–63 characters, WPA2) it is shown on the display while the setup Wi-Fi runs: whoever sees the device can join, nobody else, and a forgotten password locks nobody out.</p>
+    <div class="note">Open the setup Wi-Fi by hand: hold <kbd>KEY</kbd> while powering on, or hold it for 8 seconds during operation. Without input it closes after 5 minutes.</div>
 
     <h3 id="kap3-5-en"><span class="num">3.5</span>Settings</h3>
-    <p>On the device's page (in the setup Wi-Fi or the home network), grouped into location, display, position data, routes, and Wi-Fi and home network. Every change is stored in flash right away and survives a restart. The language is chosen in the menu (☰) and applies to the page and the display. Only the Wi-Fi selection in the setup Wi-Fi comes from the Wi-Fi library.</p>
+    <p>On the device's page (in the setup Wi-Fi or the home network), grouped into location, display, position data, routes, and Wi-Fi and home network. Every change is stored in flash right away and survives a restart. The language is chosen in the menu (☰) and applies to the page and the display.</p>
     <div class="tw"><table>
      <thead><tr><th>Field</th><th>Meaning</th><th>Default</th></tr></thead>
      <tbody>
@@ -701,6 +709,8 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td>Brightness</td><td>10 to 255</td><td class="mono">200</td></tr>
       <tr><td>Minimum altitude</td><td>hide aircraft below this, in ft; <span class="mono">0</span> shows everything, including on the ground</td><td class="mono">0</td></tr>
       <tr><td>Auto mode</td><td>on: next aircraft every 8 s · off: step with <kbd>BOOT</kbd> only</td><td>on</td></tr>
+      <tr><td>Saved networks</td><td>up to 8 Wi-Fi networks; the device takes the strongest (scan, add, delete, reconnect)</td><td>–</td></tr>
+      <tr><td>Password of the setup Wi-Fi</td><td>empty = open setup Wi-Fi, otherwise 8–63 characters; shown on the display while the setup Wi-Fi runs</td><td>empty</td></tr>
       <tr><td>Offer this page in the home network</td><td>on: settings and log at <span class="mono">http://air-traffic-monitor.local</span> and the device's IP (<a href="#kap3-4-en">3.4</a>) · off: only via the setup Wi-Fi</td><td>on</td></tr>
       <tr><td>Flightradar24: API token</td><td>optional, see below; leave empty = keep, <span class="mono">-</span> = delete</td><td>empty</td></tr>
       <tr><td>Flightradar24 for positions</td><td>No: the token is used for routes only (few credits) · Yes: Flightradar24 also delivers the positions (many credits)</td><td>No</td></tr>
@@ -893,6 +903,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
       <tr><td><code>fonts/b612_aa.h</code></td><td>B612 als geglättete 4-Bit-Schrift mit Umlauten und Sonderzeichen, erzeugt von <code>tools/fontgen</code></td></tr>
       <tr><td><code>model.h</code></td><td>Datentypen, Einheiten, Entfernung und Peilung</td></tr>
       <tr><td><code>settings.cpp</code></td><td>Einstellungen im NVS-Speicher</td></tr>
+      <tr><td><code>wifinets.cpp</code></td><td>gespeicherte WLANs (bis zu 8), Verbinden mit dem stärksten</td></tr>
       <tr><td><code>button.h</code></td><td>entprellte Tasten mit kurz/lang</td></tr>
       <tr><td><code>config.h</code></td><td>Pins, Aufteilung des Bildschirms, Zeiten, Grenzen</td></tr>
      </tbody></table></div>
@@ -951,6 +962,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
       <tr><td><code>fonts/b612_aa.h</code></td><td>B612 as an anti-aliased 4-bit font with accented characters, generated by <code>tools/fontgen</code></td></tr>
       <tr><td><code>model.h</code></td><td>data types, units, distance and bearing</td></tr>
       <tr><td><code>settings.cpp</code></td><td>settings in NVS storage</td></tr>
+      <tr><td><code>wifinets.cpp</code></td><td>saved Wi-Fi networks (up to 8), joining the strongest</td></tr>
       <tr><td><code>button.h</code></td><td>debounced buttons with short/long press</td></tr>
       <tr><td><code>config.h</code></td><td>pins, screen split, timings, limits</td></tr>
      </tbody></table></div>

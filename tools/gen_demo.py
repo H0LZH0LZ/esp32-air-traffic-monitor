@@ -54,7 +54,8 @@ def defaults():
         'bright': int(field('brightness')), 'floor': int(field('alt_floor_ft')), 'fr24pos': field('fr24_positions') == 'true',
         'poll': int(const(c, 'kFr24DefaultPollS')), 'limal': int(const(c, 'kAirLabsDefaultLimit')),
         'limfa': int(const(c, 'kFlightAwareDefaultLimit')), 'limfr': int(const(c, 'kFr24RouteDefaultLimit')),
-        'keys': {k: False for k in ('fr24', 'apl', 'oskyid', 'oskysec', 'al', 'fa')}, 'ap': False,
+        'keys': {k: False for k in ('fr24', 'apl', 'oskyid', 'oskysec', 'al', 'fa', 'appw')}, 'ap': False,
+        'nets': ['FRITZ!Box Demo'],
     }
 
 

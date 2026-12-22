@@ -66,7 +66,8 @@ rechte Hälfte antippen = nächstes Flugzeug, Reichweite oben links antippen = n
 1. Firmware flashen (siehe unten).
 2. Beim ersten Start öffnet das Gerät den Access Point **`AirTraffic-Setup`**.
    Mit dem Handy verbinden; die Einstellungsseite öffnet sich meist von selbst, sonst `http://192.168.4.1` aufrufen.
-3. Unter **WLAN und Heimnetz** → **WLAN auswählen**: Netz wählen, Passwort eingeben, speichern.
+3. Unter **WLAN und Heimnetz** → **Netze in Reichweite suchen**: Netz antippen, Passwort eingeben, **Netz speichern**.
+   Bis zu 8 Netze lassen sich speichern; das Gerät nimmt das stärkste. Optional ein Passwort für das Setup-WLAN.
 4. Zurück im eigenen WLAN `http://air-traffic-monitor.local` oder die angezeigte IP-Adresse öffnen und
    Standort und Einstellungen eintragen. Alternativ KEY 8 s halten (öffnet das Setup-WLAN).
 

@@ -576,7 +576,7 @@ void drawFrame(Arduino_Canvas* g, const Frame& f) {
 }
 
 void drawMessage(Arduino_Canvas* g, const char* title, const char* line1, const char* line2,
-                 const char* line3, const char* line4) {
+                 const char* line3, const char* line4, const char* line5) {
   aa::begin(g->getFramebuffer(), g->width(), g->height());
   g->fillScreen(C.panelBg);
   // little scope as logo
@@ -595,15 +595,17 @@ void drawMessage(Arduino_Canvas* g, const char* title, const char* line1, const 
 
   const int16_t x = 92;
   txt(fonts::kB612Bold22, x, 40, title, C.text);
-  const char* lines[] = {line1, line2, line3, line4};
-  int16_t y = 66;
+  const char* lines[] = {line1, line2, line3, line4, line5};
+  // five lines (setup Wi-Fi with password) are set a little closer together
+  const int16_t step = line5 != nullptr ? 20 : 22;
+  int16_t y = line5 != nullptr ? 62 : 66;
   for (const char* l : lines) {
     if (l != nullptr) {
       // A leading '*' highlights the line (SSID, URL, ...).
       const bool hi = l[0] == '*';
       txt(hi ? fonts::kB612Bold14 : kBody, x, y, hi ? l + 1 : l, hi ? C.accent : C.textDim);
     }
-    y += 22;
+    y += step;
   }
 }
 

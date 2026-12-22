@@ -1,7 +1,7 @@
 /* Demo-Bedienung (wird von tools/gen_demo.py nach dem Skript der Seite eingefügt):
    „Mein Standort“, Setup-WLAN simulieren, Demo zurücksetzen. BOOT, KEY und Live bindet radar-sim.js.
-   Die Knöpfe „WLAN auswählen“ und „Einrichtung beenden“ führen am Gerät zu den Seiten der
-   WLAN-Bibliothek; in der Demo gibt es dafür nur eine Meldung. */
+   „Einrichtung beenden“ führt am Gerät zur Seite der WLAN-Bibliothek; in der Demo gibt es dafür
+   nur eine Meldung. */
 (function () {
   'use strict';
   var $d = function (id) { return document.getElementById(id); };
@@ -24,12 +24,10 @@
         : T('Standort nicht verfügbar – bitte unten einen Ort suchen.', 'Location unavailable – please search for a place below.'));
     }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
   });
-  ['wifiBtn', 'exitBtn'].forEach(function (id) {
-    $d(id).addEventListener('click', function (e) {
-      e.stopImmediatePropagation();
-      note(true, T('Am Gerät öffnet sich hier die WLAN-Auswahl.', 'On the device this opens the Wi-Fi selection.'));
-    }, true);
-  });
+  $d('exitBtn').addEventListener('click', function (e) {
+    e.stopImmediatePropagation();
+    note(true, T('Am Gerät endet hier das Setup-WLAN.', 'On the device this ends the setup Wi-Fi.'));
+  }, true);
   langSel.addEventListener('change', ap);
   ap();
 })();

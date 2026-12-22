@@ -42,6 +42,7 @@
 #endif
 #include "ui.h"
 #include "webpage.h"
+#include "wifinets.h"
 
 namespace {
 
@@ -131,8 +132,8 @@ void displayInit() {
 }
 
 void showMessage(const char* title, const char* l1, const char* l2 = nullptr,
-                 const char* l3 = nullptr, const char* l4 = nullptr) {
-  ui::drawMessage(g_canvas, title, l1, l2, l3, l4);
+                 const char* l3 = nullptr, const char* l4 = nullptr, const char* l5 = nullptr) {
+  ui::drawMessage(g_canvas, title, l1, l2, l3, l4, l5);
   g_canvas->flush();
 }
 
@@ -322,12 +323,26 @@ WiFiManager g_wm;
 const String kPortalApLine = String("*") + cfg::kPortalApName;
 
 
+bool g_net_added = false;      // network saved in the setup Wi-Fi: leave it and join
+bool g_reconnect = false;      // "reconnect" on the page in the home network
 bool g_apply_pending = false;  // settings saved from the web page: apply in loop()
 bool g_feed_started = false;   // feed::status() needs feed::begin() first
 
+/** Password of the setup Wi-Fi, or nullptr for an open network. */
+const char* apPass() {
+  const char* p = settings::get().ap_pass;
+  return strlen(p) >= 8 ? p : nullptr;
+}
+
+/** Setup screen. With a password it is shown on the display: whoever can see the device
+ *  can join, but nobody else in radio range (and a forgotten password is no dead end). */
 void showPortalMessage(const char* title) {
+  String pw;
+  if (apPass() != nullptr) pw = String(ui::tr("Passwort: ", "Password: ")) + apPass();
   showMessage(title, ui::tr("Mit WLAN verbinden:", "Join Wi-Fi network:"), kPortalApLine.c_str(),
-              ui::tr("Dann im Browser:", "Then open in browser:"), "*192.168.4.1");
+              pw.length() ? pw.c_str() : ui::tr("Dann im Browser:", "Then open in browser:"),
+              pw.length() ? ui::tr("Dann im Browser:", "Then open in browser:") : "*192.168.4.1",
+              pw.length() ? "*192.168.4.1" : nullptr);
 }
 
 // ---------------------------------------------------------------------------
@@ -374,6 +389,9 @@ void sendConfig() {
   k["oskysec"] = s.osky_secret[0] != 0;
   k["al"] = s.airlabs_key[0] != 0;
   k["fa"] = s.fa_key[0] != 0;
+  k["appw"] = s.ap_pass[0] != 0;
+  JsonArray nl = d["nets"].to<JsonArray>();  // names only, never passwords
+  for (int i = 0; i < nets::count(); ++i) nl.add(nets::ssid(i));
   d["ap"] = inSetupAp();
   sendJson(d);
 }
@@ -412,13 +430,16 @@ void handleConfigPost() {
                       {"oskyidkey", s.osky_id, sizeof(s.osky_id)},
                       {"oskyseckey", s.osky_secret, sizeof(s.osky_secret)},
                       {"alkey", s.airlabs_key, sizeof(s.airlabs_key)},
-                      {"fakey", s.fa_key, sizeof(s.fa_key)}};
+                      {"fakey", s.fa_key, sizeof(s.fa_key)},
+                      {"appwkey", s.ap_pass, sizeof(s.ap_pass)}};
   for (const Key& k : keys) {
     if (!has(k.arg)) continue;
     String v = w.arg(k.arg);
     v.trim();
     if (v == "-") {
       k.dst[0] = '\0';
+    } else if (k.dst == s.ap_pass && (v.length() < 8 || v.length() > 63)) {
+      continue;  // WPA2 needs 8 to 63 characters; the page checks this before sending
     } else if (v.length() > 0) {
       snprintf(k.dst, k.size, "%s", v.c_str());
     }
@@ -527,6 +548,96 @@ void sendPage() {
                       INDEX_HTML_GZ_LEN);
 }
 
+/** Reply of the Wi-Fi actions: {"ok":..,"msg":..} */
+void sendResult(bool ok, const char* msg) {
+  JsonDocument d;
+  d["ok"] = ok;
+  d["msg"] = msg;
+  sendJson(d);
+}
+
+/** GET /api/scan: networks in range. The scan runs in the background; the page asks
+ *  again while "running" is true. */
+void handleScan() {
+  const int n = WiFi.scanComplete();
+  JsonDocument d;
+  if (n == WIFI_SCAN_FAILED) {
+    WiFi.scanNetworks(true, false);
+    d["running"] = true;
+  } else if (n == WIFI_SCAN_RUNNING) {
+    d["running"] = true;
+  } else {
+    d["running"] = false;
+    JsonArray a = d["networks"].to<JsonArray>();
+    for (int i = 0; i < n; ++i) {
+      const String id = WiFi.SSID(i);
+      if (id.isEmpty()) continue;
+      bool dup = false;  // one entry per name (several access points)
+      for (JsonObject o : a)
+        if (o["ssid"] == id) {
+          dup = true;
+          if (WiFi.RSSI(i) > o["rssi"].as<int>()) o["rssi"] = WiFi.RSSI(i);
+        }
+      if (dup) continue;
+      JsonObject o = a.add<JsonObject>();
+      o["ssid"] = id;
+      o["rssi"] = WiFi.RSSI(i);
+      o["open"] = WiFi.encryptionType(i) == WIFI_AUTH_OPEN;
+    }
+    WiFi.scanDelete();
+  }
+  sendJson(d);
+}
+
+/** POST /api/wifi (ssid, pw): save a network. In the setup Wi-Fi the device then leaves
+ *  it and joins the strongest saved network. */
+void handleWifiAdd() {
+  WebServer& w = *g_wm.server;
+  String id = w.arg("ssid"), pw = w.arg("pw");
+  id.trim();
+  if (id.isEmpty() || id.length() > 32 || pw.length() > 63 || (pw.length() > 0 && pw.length() < 8)) {
+    sendResult(false, ui::tr("Ungültig: Name 1–32 Zeichen, Passwort leer oder 8–63 Zeichen",
+                             "Invalid: name 1–32 characters, password empty or 8–63 characters"));
+    return;
+  }
+  if (!nets::add(id.c_str(), pw.c_str())) {
+    sendResult(false, ui::tr("Liste voll (8 Netze) – bitte erst ein Netz löschen",
+                             "List full (8 networks) – please delete one first"));
+    return;
+  }
+  if (inSetupAp()) {
+    sendResult(true, ui::tr("Gespeichert. Das Gerät beendet jetzt das Setup-WLAN und verbindet sich; "
+                            "danach ist diese Seite im Heimnetz unter http://air-traffic-monitor.local erreichbar.",
+                            "Saved. The device now closes the setup Wi-Fi and connects; afterwards this page "
+                            "is at http://air-traffic-monitor.local in the home network."));
+    g_net_added = true;
+    g_wm.stopConfigPortal();  // ends the portal loop after this reply
+  } else {
+    sendResult(true, ui::tr("Gespeichert. Wird beim nächsten Verbinden genutzt (oder „Neu verbinden“).",
+                            "Saved. Used on the next connect (or “Reconnect”)."));
+  }
+}
+
+void handleWifiDelete() {
+  const bool ok = nets::remove(g_wm.server->arg("ssid").c_str());
+  sendResult(ok, ok ? ui::tr("Gelöscht", "Deleted") : ui::tr("Nicht gefunden", "Not found"));
+}
+
+void handleReconnect() {
+  if (nets::count() == 0) {
+    sendResult(false, ui::tr("Kein Netz gespeichert", "No network saved"));
+    return;
+  }
+  sendResult(true, ui::tr("Verbindet neu – die Seite ist gleich wieder erreichbar.",
+                          "Reconnecting – the page will be back in a moment."));
+  if (inSetupAp()) {
+    g_net_added = true;
+    g_wm.stopConfigPortal();
+  } else {
+    g_reconnect = true;  // done in loop() after this reply
+  }
+}
+
 void addWebRoutes() {
   WebServer& w = *g_wm.server;
   // registered before WiFiManager's own pages, so "/" is this page; /wifi, /exit and
@@ -545,6 +656,10 @@ void addWebRoutes() {
   w.on("/api/status", HTTP_GET, handleStatus);
   w.on("/api/log", HTTP_GET, handleLogText);
   w.on("/api/screen", HTTP_GET, handleScreen);
+  w.on("/api/scan", HTTP_GET, handleScan);
+  w.on("/api/wifi", HTTP_POST, handleWifiAdd);
+  w.on("/api/wifi/delete", HTTP_POST, handleWifiDelete);
+  w.on("/api/reconnect", HTTP_POST, handleReconnect);
   w.on("/api/restart", HTTP_POST, [] {
     g_wm.server->send(200, "text/plain", "ok");
     delay(300);
@@ -597,10 +712,37 @@ void applySettingsChange() {
   pushQuery();
 }
 
+/** Joins the strongest saved network and says so on the display. */
+bool joinSaved() {
+  showMessage("Air Traffic", "Monitor", ui::tr("Verbinde mit WLAN ...", "Connecting to Wi-Fi ..."));
+  return nets::connectBest();
+}
+
+/**
+ * Setup Wi-Fi with the device's page until a network works, the time runs out or the
+ * setup is ended. A network saved on the page (or chosen on WiFiManager's /wifi page,
+ * which is kept as a fallback) ends it; if joining fails, the setup Wi-Fi opens again.
+ */
+bool runSetupAp(const char* title) {
+  for (;;) {
+    showPortalMessage(title);
+    g_net_added = false;
+    if (g_wm.startConfigPortal(cfg::kPortalApName, apPass())) {
+      nets::add(WiFi.SSID().c_str(), WiFi.psk().c_str());  // chosen on WiFiManager's page
+      return true;
+    }
+    if (!g_net_added) return WiFi.status() == WL_CONNECTED;
+    if (joinSaved()) return true;
+    showMessage(ui::tr("Keine Verbindung", "No connection"),
+                ui::tr("Kein gespeichertes WLAN", "No saved Wi-Fi"), ui::tr("hat geantwortet.", "answered."),
+                ui::tr("Setup-WLAN startet neu ...", "Setup Wi-Fi restarts ..."));
+    delay(2500);
+  }
+}
+
 void openPortal() {
-  showPortalMessage(ui::tr("Einstellungen", "Settings"));
   lanWebStop();
-  g_wm.startConfigPortal(cfg::kPortalApName);
+  if (!runSetupAp(ui::tr("Einstellungen", "Settings")) && WiFi.status() != WL_CONNECTED) joinSaved();
   g_apply_pending = false;
   applySettingsChange();
   lanWebStart();
@@ -924,12 +1066,11 @@ void setup() {
   setupWifiManager();
 
   // Hold KEY while powering on to force the setup portal.
-  bool connected;
-  if (digitalRead(cfg::kPinButtonB) == LOW) {
-    connected = g_wm.startConfigPortal(cfg::kPortalApName);
-  } else {
-    connected = g_wm.autoConnect(cfg::kPortalApName);
-  }
+  // Saved networks (strongest first); hold KEY while powering on to open the setup Wi-Fi.
+  nets::load();
+  bool connected = false;
+  if (digitalRead(cfg::kPinButtonB) != LOW) connected = nets::connectBest();
+  if (!connected) connected = runSetupAp(ui::tr("WLAN Setup", "Wi-Fi setup"));
   applyBrightness();
   applyRotation();
 
@@ -985,6 +1126,23 @@ void loop() {
     g_apply_pending = false;
     applySettingsChange();
     if (!settings::get().lan_portal) lanWebStop();
+  }
+  // "Reconnect" on the page, or the network is gone for a minute: join the strongest
+  // saved network (maybe another one)
+  static uint32_t s_wifi_lost_ms = 0;
+  if (WiFi.status() == WL_CONNECTED) {
+    s_wifi_lost_ms = 0;
+  } else if (s_wifi_lost_ms == 0) {
+    s_wifi_lost_ms = now | 1;
+  }
+  if (g_reconnect || (s_wifi_lost_ms && now - s_wifi_lost_ms > 60000 && nets::count() > 0)) {
+    g_reconnect = false;
+    s_wifi_lost_ms = 0;
+    delay(300);  // let the reply reach the browser
+    lanWebStop();
+    joinSaved();
+    lanWebStart();
+    g_last_lan_try_ms = millis();
   }
   if (!g_lan_web && settings::get().lan_portal && now - g_last_lan_try_ms > 10000) {
     g_last_lan_try_ms = now;  // started late when Wi-Fi came up after boot

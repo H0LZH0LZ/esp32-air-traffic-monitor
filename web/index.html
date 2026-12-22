@@ -64,12 +64,21 @@ button.sec{background:var(--card2);color:var(--fg);border-color:var(--line)}butt
 .seg input{position:absolute;opacity:0;pointer-events:none}
 .seg label{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin:0;padding:4px 6px;font-size:15px;color:var(--fg);cursor:pointer}
 .seg label+input+label{border-left:1px solid var(--line)}.seg input:checked+label{background:var(--acc);color:var(--accfg);font-weight:600}
+.seg label{flex-direction:column}.seg label small{display:block;margin:2px 0 0;font-size:13px;font-weight:400;color:inherit;opacity:.8}
 .seg input:focus-visible+label{outline:2px solid var(--acc);outline-offset:-2px}
 .rng{display:flex;align-items:center;gap:12px}.rng input{flex:1;min-width:0}
 .val{flex:none;min-width:2.6em;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px}.chk label{margin:0;font-size:16px;color:var(--fg)}
 small,.hint{display:block;margin-top:8px;font-size:14px;line-height:1.4;color:var(--mute)}
 .inl{display:flex;gap:8px}.inl input{flex:1;min-width:0}.inl button{width:auto;margin:0;flex:none}
+/* WLAN-Listen: gespeicherte Netze und Netzsuche */
+.list{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--line);border-radius:var(--rad);background:var(--card2)}.list:empty{display:none}
+.list li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:4px 12px;border-bottom:1px solid var(--line)}.list li:last-child{border-bottom:0}
+.list li>span:first-child{min-width:0;overflow-wrap:anywhere}.list li.cur>span:first-child{font-weight:600}
+.list li button{width:auto;margin:0;min-height:36px;padding:0 12px;flex:none}.list li.msg{color:var(--mute)}
+.list li.tap{cursor:pointer}.list li.tap:hover,.list li.tap:focus{background:var(--hov);outline:none}
+.list .bars{flex:none;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+small.first{margin:0 0 4px}
 /* Zugangsdaten: gespeicherte nie anzeigen, nur den Zustand */
 .key .st{font-weight:600}.key .st.on{color:var(--ok)}
 .key .inl button{min-width:96px}
@@ -162,7 +171,7 @@ h2.coll[aria-expanded=false]+*{display:none}
 <h2 id="s_disp" data-i="disp">Anzeige</h2>
 <section class="card" id="f_disp">
 <span class="lbl" data-i="units">Einheiten</span>
-<div class="seg"><input type="radio" name="units" id="u0" value="0"><label for="u0" data-i="u0">Metrisch: km, m, km/h</label><input type="radio" name="units" id="u1" value="1"><label for="u1" data-i="u1">Luftfahrt: nm, ft, kt</label></div>
+<div class="seg"><input type="radio" name="units" id="u0" value="0"><label for="u0" data-i="u0">Metrisch<small>km, m, km/h</small></label><input type="radio" name="units" id="u1" value="1"><label for="u1" data-i="u1">Luftfahrt<small>nm, ft, kt</small></label></div>
 <span class="lbl" data-i="theme">Design des Displays</span>
 <div class="seg"><input type="radio" name="theme" id="t0" value="0"><label for="t0" data-i="t0">Dunkel</label><input type="radio" name="theme" id="t1" value="1"><label for="t1" data-i="t1">Hell</label><input type="radio" name="theme" id="t2" value="2"><label for="t2" data-i="t2">Automatisch</label></div>
 <small data-i="h_theme">Automatisch: tags hell, nachts dunkel (nach dem Sonnenstand am Standort).</small>
@@ -204,14 +213,29 @@ h2.coll[aria-expanded=false]+*{display:none}
 
 <h2 id="s_wifi" data-i="wifi">WLAN und Heimnetz</h2>
 <section class="card">
+<div id="apbox" hidden>
+<small class="first" data-i="h_ap">Du bist mit dem Setup-WLAN des Geräts verbunden. Trage unten dein WLAN ein; danach beendet das Gerät das Setup-WLAN, verbindet sich und startet die Anzeige.</small>
+</div>
+<label data-i="nets">Gespeicherte Netze</label>
+<small class="first" data-i="h_nets">Das Gerät verbindet sich mit dem stärksten davon (bis zu 8) und wechselt, wenn eines eine Minute lang weg ist. Passwörter werden nie angezeigt.</small>
+<ul class="list" id="nets"></ul>
+<button type="button" class="sec" id="scanBtn" data-i="scan">Netze in Reichweite suchen</button>
+<ul class="list" id="scanList"></ul>
+<form id="f_net" autocomplete="off">
+<label for="ssid" data-i="ssid">Netzwerkname (SSID)</label>
+<input type="text" id="ssid" maxlength="32" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<label for="npw" data-i="npw">Passwort</label>
+<div class="inl"><input id="npw" type="password" maxlength="63" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" class="sec" id="eye" data-i="eye">Anzeigen</button></div>
+<small data-i="h_npw">Für offene Netze leer lassen. Ein Netz in der Liste oben antippen übernimmt seinen Namen.</small>
+<button type="submit" data-i="netsave">Netz speichern</button>
+</form>
+<button type="button" class="sec" id="reconBtn" data-i="recon">Neu verbinden (mit dem stärksten Netz)</button>
+<div class="key" data-k="appw"><label for="k_appw"><span data-i="appw">Passwort des Setup-WLANs</span> – <span class="st"></span></label><div class="inl"><input type="password" id="k_appw" autocomplete="new-password" maxlength="63"><button type="button" class="sec del" data-i="del">Löschen</button></div></div>
+<small data-i="h_appw">Ohne Passwort ist „AirTraffic-Setup“ offen. Mit Passwort (8–63 Zeichen) zeigt das Display es an, solange das Setup-WLAN läuft – wer das Gerät sieht, kommt hinein, sonst niemand in Funkreichweite. Gilt ab dem nächsten Öffnen des Setup-WLANs.</small>
 <div class="chk"><input type="checkbox" id="lanweb" name="lanweb"><label for="lanweb" data-i="lanweb">Diese Seite im Heimnetz anbieten</label></div>
 <small data-i="h_lanweb">Unter http://air-traffic-monitor.local und der IP des Geräts. Aus: nur noch über das Setup-WLAN (KEY 8 s halten).</small>
-<div id="apbox" hidden>
-<small data-i="h_ap">Du bist mit dem Setup-WLAN des Geräts verbunden. Wähle hier dein WLAN; danach verbindet sich das Gerät und startet die Anzeige.</small>
-<div class="btns"><button type="button" id="wifiBtn" data-i="wifisel">WLAN auswählen</button><button type="button" class="sec" id="exitBtn" data-i="exit">Einrichtung beenden</button></div>
-</div>
-<small id="lanbox" data-i="h_lan">Anderes WLAN einrichten: KEY 8 s halten (oder beim Einschalten gedrückt halten), dann mit „AirTraffic-Setup“ verbinden.</small>
-<button type="button" class="sec" id="restartBtn" data-i="restart">Neu starten</button>
+<small id="lanbox" data-i="h_lan">Setup-WLAN öffnen: KEY 8 s halten (oder beim Einschalten gedrückt halten), dann mit „AirTraffic-Setup“ verbinden.</small>
+<div class="btns"><button type="button" class="sec" id="exitBtn" data-i="exit" hidden>Einrichtung beenden</button><button type="button" class="sec" id="restartBtn" data-i="restart">Neu starten</button></div>
 </section>
 
 <h2 id="s_log" data-i="log">Protokoll</h2>
@@ -230,7 +254,7 @@ const EN={appear:'Appearance',secs:'Sections',help:'Help',proj:'Project page ↗
 wifi:'Wi-Fi and home network',log:'Log',lcdcap:'Live picture of the display',loading:'Loading …',lat:'Latitude',lon:'Longitude',
 h_latlon:'Centre of the radar in decimal degrees, e.g. 50.0379 / 8.5622 (Frankfurt airport).',search:'Find a place',ex:'e.g. Leipzig',find:'Search',
 h_search:'The search sends the place name to Open-Meteo and needs internet (not available in the setup Wi-Fi). The location itself goes to the service that supplies the flight data.',
-floor:'Minimum altitude in ft (0 = everything, incl. on the ground)',units:'Units',u0:'Metric: km, m, km/h',u1:'Aviation: nm, ft, kt',
+floor:'Minimum altitude in ft (0 = everything, incl. on the ground)',units:'Units',u0:'Metric<small>km, m, km/h</small>',u1:'Aviation<small>nm, ft, kt</small>',
 theme:'Display colour scheme',t0:'Dark',t1:'Light',t2:'Automatic',h_theme:'Automatic: light by day, dark at night (by the sun at your location).',
 motion:'Motion',m0:'Radar',m1:'Smooth',h_motion:'Radar: the position jumps when the sweep passes. Smooth: aircraft glide continuously.',
 bright:'Brightness',cycle:'Auto mode: next aircraft every 8 s',flip:'Rotate the display by 180°',
@@ -240,8 +264,12 @@ poll:'Query these services every … seconds',h_poll:'At least 5 s, OpenSky at l
 h_route:'Origin and destination come for free from adsbdb. When you select an aircraft with BOOT or touch, the device first asks the services with a key: AirLabs, FlightAware, Flightradar24 (token above). Routes found stay in flash; the limits cap the requests per month.',
 lims:'Route requests per month (0 = no limit)',lanweb:'Offer this page in the home network',
 h_lanweb:'At http://air-traffic-monitor.local and the device\'s IP. Off: only via the setup Wi-Fi (hold KEY for 8 s).',
-h_ap:'You are connected to the device\'s setup Wi-Fi. Choose your Wi-Fi here; the device then connects and starts the display.',
-wifisel:'Choose Wi-Fi',exit:'Finish setup',h_lan:'Set up another Wi-Fi: hold KEY for 8 s (or hold it while powering on), then join “AirTraffic-Setup”.',
+h_ap:'You are connected to the device\'s setup Wi-Fi. Enter your Wi-Fi below; the device then closes the setup Wi-Fi, connects and starts the display.',
+exit:'Finish setup',h_lan:'Open the setup Wi-Fi: hold KEY for 8 s (or hold it while powering on), then join “AirTraffic-Setup”.',
+nets:'Saved networks',h_nets:'The device joins the strongest of them (up to 8) and switches when one is gone for a minute. Passwords are never shown.',
+scan:'Search networks in range',ssid:'Network name (SSID)',npw:'Password',eye:'Show',h_npw:'Leave empty for open networks. Tapping a network in the list above takes over its name.',
+netsave:'Save network',recon:'Reconnect (to the strongest network)',appw:'Password of the setup Wi-Fi',
+h_appw:'Without a password “AirTraffic-Setup” is open. With a password (8–63 characters) the display shows it while the setup Wi-Fi is running – whoever sees the device can join, nobody else in radio range. Applies the next time the setup Wi-Fi opens.',
 restart:'Restart',h_log:'Messages from the device about data sources, routes and settings, newest first (time in UTC). Access data never appears here.',
 logauto:'Refresh automatically (every 5 s)',refresh:'Refresh',copy:'Copy',dl:'Download'};
 const $=id=>document.getElementById(id),doc=document.documentElement;
@@ -302,7 +330,7 @@ function show(c){cfg=c;
   s.textContent=on?T('eingetragen','stored'):T('keiner','none');s.classList.toggle('on',on);
   d.querySelector('.del').hidden=!on;d.querySelector('input').placeholder=on?T('leer lassen = behalten','leave empty = keep'):''});
  document.querySelectorAll('.used').forEach(s=>s.textContent=T('diesen Monat: ','this month: ')+c.used[+s.dataset.n]);
- $('apbox').hidden=!c.ap;$('lanbox').hidden=!!c.ap;$('mode').textContent=c.ap?T('Setup-WLAN','Setup Wi-Fi'):'';
+ $('apbox').hidden=!c.ap;$('lanbox').hidden=!!c.ap;$('exitBtn').hidden=!c.ap;nets(c);$('mode').textContent=c.ap?T('Setup-WLAN','Setup Wi-Fi'):'';
  lcd.style.filter='brightness('+(0.45+0.55*c.bright/255)+')'}
 async function send(d,quiet){
  const r=await fetch('/api/config',{method:'POST',body:new URLSearchParams(d)}).catch(()=>({ok:false}));
@@ -322,7 +350,8 @@ chk.forEach(k=>$(k).addEventListener('change',()=>{
  if(k==='lanweb'&&!$(k).checked&&cfg&&!cfg.ap&&!confirm(T('Danach ist diese Seite nur noch über das Setup-WLAN erreichbar. Ausschalten?','This page will then only be reachable via the setup Wi-Fi. Switch off?'))){$(k).checked=true;return}
  send({[k]:$(k).checked?1:0})}));
 document.querySelectorAll('.key').forEach(d=>{const i=d.querySelector('input'),n=d.dataset.k+'key';
- i.addEventListener('change',()=>{const v=i.value.trim();if(!v)return;send({[n]:v}).then(ok=>{if(ok)i.value=''})});
+ i.addEventListener('change',()=>{const v=i.value.trim();if(!v)return;
+  if(n==='appwkey'&&(v.length<8||v.length>63)){note(false,T('Passwort: 8–63 Zeichen','Password: 8–63 characters'));return}send({[n]:v}).then(ok=>{if(ok)i.value=''})});
  d.querySelector('.del').addEventListener('click',()=>{if(confirm(T('Zugangsdaten löschen?','Delete the access data?')))send({[n]:'-'})})});
 // Ort suchen (Open-Meteo, braucht Internet)
 $('f_loc').addEventListener('submit',e=>{e.preventDefault();const q=$('q').value.trim(),ul=$('places');if(!q)return;
@@ -335,14 +364,38 @@ $('f_loc').addEventListener('submit',e=>{e.preventDefault();const q=$('q').value
    li.addEventListener('click',pick);li.addEventListener('keydown',e=>{if(e.key==='Enter')pick()});ul.appendChild(li)})})
  .catch(()=>{ul.innerHTML='<li class="msg">'+T('Keine Verbindung zur Ortssuche (Internet?)','No connection to the place search (internet?)')+'</li>'})});
 // ---- WLAN, Neustart ----
-$('wifiBtn').addEventListener('click',()=>{location.href='/wifi'});
+// WLAN: gespeicherte Netze, Netzsuche, Netz speichern (wie im Oszilloskop-Uhr-Projekt)
+function li(t,cls){const e=document.createElement('li');if(cls)e.className=cls;const a=document.createElement('span');a.textContent=t;e.append(a);return e}
+function nets(c){const u=$('nets');u.replaceChildren();const cur=st&&!st.ap?st.ssid:'';
+ if(!c.nets.length)u.append(li(T('Noch keins gespeichert','None saved yet'),'msg'));
+ c.nets.forEach(n=>{const e=li(n+(n===cur?' · '+T('verbunden','connected'):''));if(n===cur)e.classList.add('cur');
+  const b=document.createElement('button');b.type='button';b.className='sec';b.textContent=T('Löschen','Delete');
+  b.addEventListener('click',()=>{if(confirm(T('„'+n+'“ löschen?','Delete “'+n+'”?')))wifi('/api/wifi/delete',{ssid:n})});e.append(b);u.append(e)});
+ $('reconBtn').hidden=!c.nets.length}
+async function wifi(u,d){const r=await fetch(u,{method:'POST',body:new URLSearchParams(d)}).then(r=>r.json()).catch(()=>null);
+ if(!r){note(false,T('Keine Antwort vom Gerät','No answer from the device'));return false}note(r.ok,r.msg);load();return r.ok}
+function bars(r){return r>-67?T('gut','good'):r>-80?T('mittel','fair'):T('schwach','weak')}
+async function scan(){const b=$('scanBtn');b.disabled=true;b.textContent=T('Suche läuft …','Searching …');
+ try{for(let i=0;i<20;i++){const r=await (await fetch('/api/scan')).json();if(r.running){await new Promise(f=>setTimeout(f,1500));continue}
+  const u=$('scanList');u.replaceChildren();
+  r.networks.sort((x,y)=>y.rssi-x.rssi).forEach(n=>{const e=li(n.ssid+(n.open?' '+T('(offen)','(open)'):''),'tap');e.tabIndex=0;
+   const s=document.createElement('span');s.className='bars';s.textContent=String(n.rssi).replace('-','−')+' dBm · '+bars(n.rssi);e.append(s);
+   const pick=()=>{$('ssid').value=n.ssid;$('npw').value='';$('npw').focus()};e.addEventListener('click',pick);e.addEventListener('keydown',k=>{if(k.key==='Enter')pick()});u.append(e)});
+  if(!r.networks.length)u.append(li(T('Keine Netze gefunden','No networks found'),'msg'));break}}catch(e){}
+ b.disabled=false;b.textContent=T('Netze in Reichweite suchen','Search networks in range')}
+$('scanBtn').addEventListener('click',scan);
+$('eye').addEventListener('click',()=>{const p=$('npw');p.type=p.type==='password'?'text':'password';$('eye').textContent=p.type==='password'?T('Anzeigen','Show'):T('Ausblenden','Hide')});
+$('f_net').addEventListener('submit',async e=>{e.preventDefault();const id=$('ssid').value.trim(),pw=$('npw').value;
+ if(pw&&(pw.length<8||pw.length>63)){note(false,T('Passwort: leer oder 8–63 Zeichen','Password: empty or 8–63 characters'));return}
+ if(await wifi('/api/wifi',{ssid:id,pw})){$('npw').value='';$('ssid').value=''}});
+$('reconBtn').addEventListener('click',()=>{if(confirm(T('Verbindung kurz trennen und mit dem stärksten gespeicherten Netz neu verbinden?','Disconnect briefly and reconnect to the strongest saved network?')))wifi('/api/reconnect',{})});
 $('exitBtn').addEventListener('click',()=>{location.href='/exit'});
 $('restartBtn').addEventListener('click',()=>{if(!confirm(T('Gerät neu starten?','Restart the device?')))return;
  fetch('/api/restart',{method:'POST'}).then(r=>note(r.ok,r.ok?T('Startet neu …','Restarting …'):T('Fehler','Error'))).catch(()=>note(false,T('Keine Antwort vom Gerät','No answer from the device')))});
 // ---- Status ----
 function dur(s){const d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return(d?d+T(' T. ',' d '):'')+h+T(' Std. ',' h ')+m+T(' Min.',' min')}
 function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function status(s){st=s;const R=[];const row=(k,d,v,c)=>R.push('<div class="srow"><div class="k">'+k+(d?'<small>'+d+'</small>':'')+'</div><div class="v'+(c?' '+c:'')+'">'+v+'</div></div>');
+function status(s){const was=st&&st.ssid;st=s;if(cfg&&was!==s.ssid)nets(cfg);const R=[];const row=(k,d,v,c)=>R.push('<div class="srow"><div class="k">'+k+(d?'<small>'+d+'</small>':'')+'</div><div class="v'+(c?' '+c:'')+'">'+v+'</div></div>');
  row(T('Datenquelle','Data source'),T('Liefert gerade die Positionen','Currently supplies the positions'),
   s.age<0?T('noch keine Daten','no data yet'):esc(s.src)+', '+T('vor '+s.age+' s',s.age+' s ago'),s.age<0||s.age>60?'warn':'ok');
  row(T('Flugzeuge','Aircraft'),T('Im Radar / in der Antwort der Quelle','On the radar / in the source\'s answer'),s.shown+' / '+s.total);

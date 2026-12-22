@@ -49,7 +49,8 @@ void drawFrame(Arduino_Canvas* g, const Frame& f);
 
 /** Full-screen status message (boot, Wi-Fi setup, errors). Lines may be null. */
 void drawMessage(Arduino_Canvas* g, const char* title, const char* line1, const char* line2,
-                 const char* line3, const char* line4 = nullptr);
+                 const char* line3, const char* line4 = nullptr,
+                 const char* line5 = nullptr);
 
 /** Language of all texts (display and setup portal). */
 void setLanguage(Lang lang);
