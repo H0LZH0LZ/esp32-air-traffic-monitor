@@ -74,7 +74,8 @@ hold 1 s = auto mode on/off, double tap = light/dark. The buttons keep working.
 credits left, route usage, Wi-Fi, memory), settings in groups and the log (last 80 messages). Changes are saved
 right away. In the home network it can be reached while the device is connected. It has no password; it never
 shows access data. Switch off with “Offer this page in the home network”.
-[Demo without a device](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/demo/?lang=en)
+[Demo without a device](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/demo/?lang=en): the same page with a simulated display,
+BOOT/KEY buttons and “Live” with real aircraft around the location set.
 
 Settings:
 

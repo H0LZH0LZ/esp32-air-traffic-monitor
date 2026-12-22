@@ -3,11 +3,11 @@
 (veröffentlicht über GitHub Pages: https://h0lzh0lz.github.io/esp32-air-traffic-monitor/demo/)
 
 Die Demo ist genau die Seite, die das Gerät ausliefert (web/index.html, ohne Kommentare wie in
-src/webpage.h), ergänzt um eine Demo-Schicht, die die Schnittstellen des Geräts im Browser simuliert:
-  web/demo/mock-api.js  /api/config, /api/status, /api/log, /api/screen, /api/restart
-  web/demo/demo-ui.js   Demo-Hinweis: Setup-WLAN simulieren, Demo zurücksetzen
+src/webpage.h), ergänzt um eine Demo-Schicht:
+  web/demo/mock-api.js   simuliert /api/config, /api/status, /api/log, /api/restart
+  web/demo/radar-sim.js  zeichnet das Display (Simulation oder „Live“ mit echten Flugzeugen)
+  web/demo/demo-ui.js    BOOT, KEY, Live, Mein Standort, Setup-WLAN simulieren, Demo zurücksetzen
 Standardwerte liest das Skript aus src/settings.h und src/config.h, so passt die Demo zur Firmware.
-Das Displaybild kommt aus den Bildschirmfotos der Projektseite (docs/img/radar-*.png).
 
 Aufruf:  python3 tools/gen_demo.py      (nach Änderungen an web/index.html auch tools/gen_webpage.py)
 """
@@ -21,7 +21,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import gen_webpage  # noqa: E402
 
-DEMO = os.path.join(ROOT, 'web', 'demo')
 OUT = os.path.join(ROOT, 'docs', 'demo')
 
 
@@ -39,7 +38,12 @@ def const(src, name):
 
 def defaults():
     c, s = read('src', 'config.h'), read('src', 'settings.h')
-    field = lambda n: re.search(r'\b%s\s*=\s*([^;]+);' % n, s).group(1).strip()
+
+    def field(n):
+        m = re.search(r'\b%s\s*=\s*([^;]+);' % n, s)
+        if not m:
+            sys.exit('gen_demo: Feld %s nicht in settings.h' % n)
+        return m.group(1).strip()
     theme = {'Theme::Dark': 0, 'Theme::Light': 1, 'Theme::Auto': 2}[field('theme')]
     return {
         'lang': 'en' if field('lang') == 'Lang::En' else 'de',
@@ -54,34 +58,53 @@ def defaults():
     }
 
 
-BANNER = '''<div class="card demo" id="demo"><p><b data-i="d_t">Demo – kein Gerät verbunden, alles wird simuliert.</b>
-<span data-i="d_x">Das ist die echte Einstellungsseite des Geräts. Gespeichert wird nur hier im Browser; von Zugangsdaten nur, ob etwas eingetragen ist.</span></p>
+BUTTONS = '''<div class="dbtn">
+<button type="button" class="sec" id="dBoot">BOOT <small data-i="d_boot">Flugzeug</small></button>
+<button type="button" class="sec" id="dKey">KEY <small data-i="d_key">Reichweite</small></button>
+<button type="button" class="sec" id="dLive" aria-pressed="false">Live</button>
+<button type="button" class="sec" id="dLoc" data-i="d_loc">Mein Standort</button>
+</div>
+<p class="livemsg" id="dLiveMsg" aria-live="polite" hidden></p>'''
+BANNER = '''<div class="card demo" id="demo"><p><b data-i="d_t">Demo – kein Gerät verbunden.</b>
+<span data-i="d_x">Das ist die echte Einstellungsseite des Geräts; das Display oben ist simuliert und folgt den Einstellungen. „Live“ zeigt echte Flugzeuge um den Standort aus „Standort“. Tasten wie am Gerät: BOOT kurz = nächstes Flugzeug, 1 s = Auto-Modus; KEY kurz = Reichweite, 3 s = hell/dunkel. Ein Klick aufs Display wählt ein Flugzeug.</span></p>
+<p class="dsm" data-i="d_k">Gespeichert wird nur in diesem Browser. Schlüssel für airplanes.live, AirLabs und Flightradar24 nutzt die Demo wirklich und schickt sie nur an den jeweiligen Dienst; AirLabs und Flightradar24 nur für die Route eines Flugzeugs, das du selbst auswählst. FlightAware und OpenSky-Konto gehen aus dem Browser nicht, am Gerät schon.</p>
 <div class="btns"><button type="button" class="sec" id="demoAp"></button><button type="button" class="sec" id="demoReset" data-i="d_r">Demo zurücksetzen</button></div></div>'''
-DEMO_EN = {'d_t': 'Demo – no device connected, everything is simulated.',
-           'd_x': 'This is the real settings page of the device. Settings are only stored here in the browser; for access data only whether something was entered.',
-           'd_r': 'Reset demo'}
+DEMO_EN = {
+    'd_boot': 'aircraft', 'd_key': 'range', 'd_loc': 'My location', 'lcdcap': 'Simulated display, like on the device',
+    'd_t': 'Demo – no device connected.',
+    'd_x': 'This is the real settings page of the device; the display above is simulated and follows the settings. “Live” shows real aircraft around the location under “Location”. Buttons as on the device: BOOT short = next aircraft, 1 s = auto mode; KEY short = range, 3 s = light/dark. Clicking the display selects an aircraft.',
+    'd_k': 'Everything is stored in this browser only. The demo really uses keys for airplanes.live, AirLabs and Flightradar24 and sends them only to the respective service; AirLabs and Flightradar24 only for the route of an aircraft you select yourself. FlightAware and the OpenSky account do not work from the browser, but they do on the device.',
+    'd_r': 'Reset demo'}
 CSS = ('.demo{margin-top:12px;border-style:dashed;padding:2px 16px 14px}.demo p{margin:12px 0 0;font-size:15px}'
-       '.demo .btns button{margin-top:12px}</style>')
+       '.demo p.dsm{font-size:13px;color:var(--mute)}.demo .btns button{margin-top:12px}'
+       '.dbtn{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.dbtn button{flex:1;min-width:84px;width:auto;margin:0;padding:8px 10px;'
+       'touch-action:manipulation;-webkit-user-select:none;user-select:none}'
+       '.dbtn small{display:inline;margin:0;font-size:12px;font-weight:400;color:inherit;opacity:.75}'
+       '.dbtn button.press{background:var(--hov)}#dLive[aria-pressed=true]{background:var(--acc);color:var(--accfg);border-color:var(--acc)}'
+       '.livemsg{margin:8px 0 0;font-size:14px;color:var(--mute)}.livemsg.err{color:var(--err)}'
+       '#lcd{cursor:pointer;touch-action:manipulation}</style>')
+FONTS = ('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
+         '<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap" rel="stylesheet">\n')
 
 
 def main():
     page = gen_webpage.minify(read('web', 'index.html'))
+
     def once(a, b):
-        global_page = page
-        if global_page.count(a) != 1:
+        if page.count(a) != 1:
             sys.exit('gen_demo: Ankerstelle nicht eindeutig: ' + a)
-        return global_page.replace(a, b)
-    # Platzhalter <!--DEMO--> ist mit den Kommentaren entfernt: Hinweis nach der Bildunterschrift
-    page = once('<small id="lcdcap" data-i="lcdcap">Live-Bild des Displays</small>',
-                '<small id="lcdcap" data-i="lcdcap">Live-Bild des Displays</small>\n' + BANNER)
+        return page.replace(a, b)
+    cap = '<small id="lcdcap" data-i="lcdcap">Live-Bild des Displays</small>'
+    page = once(cap, BUTTONS + '\n<small id="lcdcap" data-i="lcdcap">Simuliertes Display, wie am Gerät</small>\n' + BANNER)
     page = once('</style>', CSS)
-    page = once('<title>Air Traffic Monitor</title>', '<title>Air Traffic Monitor – Demo</title>')
+    page = once('<title>Air Traffic Monitor</title>', '<title>Air Traffic Monitor – Demo</title>\n' + FONTS)
     page = once('<span class="tag" id="mode"></span>', '<span class="tag" id="mode"></span><span class="tag">Demo</span>')
     mock = ('<script>window.DEMO_DEF=' + json.dumps(defaults(), separators=(',', ':')) + ';\n'
             + read('web', 'demo', 'mock-api.js') + '</script>\n<script>')
     page = once('<script>\n', mock + '\n')
     page = once('const $=id=>', 'Object.assign(EN,' + json.dumps(DEMO_EN, ensure_ascii=False) + ');\nconst $=id=>')
-    page = once('</script></body>', '</script>\n<script>' + read('web', 'demo', 'demo-ui.js') + '</script></body>')
+    page = once('</script></body>', '</script>\n<script>' + read('web', 'demo', 'radar-sim.js') + '</script>\n<script>'
+                + read('web', 'demo', 'demo-ui.js') + '</script></body>')
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(page)

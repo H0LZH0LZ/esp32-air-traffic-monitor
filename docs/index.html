@@ -27,14 +27,14 @@ var KEY = 'airtraffic.';
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Raleway für die Seite; B612 (Airbus-Cockpitschrift) nur für die Simulation der Geräteanzeige, wie in der Firmware -->
-<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Raleway:wght@300;400;600;700&display=swap" rel="stylesheet">
+<!-- Raleway für die Seite (B612 nutzt nur noch die Demo) -->
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
 /* ---------- Farben (ausschließlich über Variablen) ---------- */
 :root{
  --rad:4px;
  --bg:#f2f2f5;--card:#fff;--card2:#f2f2f5;--fg:#000;--mute:#38383d;--line:#e3e3e8;--hov:#e9e9ee;
- --acc:#5f6368;--accfg:#fff;
+ --acc:#a86400;--accfg:#fff;   /* Orange wie die Flughafenkürzel am Gerät, hell etwas dunkler für Kontrast */
  --ok:#1e7e34;--okbg:#e5f2e8;--warn:#c2410c;--warnbg:#fbece4;--err:#c62828;--errbg:#fbe9e9;
  --sans:'Raleway',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -43,11 +43,11 @@ var KEY = 'airtraffic.';
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
  --bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;
- --acc:#a1a1aa;--accfg:#0b0b0d;
+ --acc:#ffbe32;--accfg:#000;
  --ok:#30d158;--okbg:rgba(48,209,88,.14);--warn:#ff9f0a;--warnbg:rgba(255,159,10,.14);--err:#ff6b6b;--errbg:rgba(255,107,107,.14)}}
 :root[data-theme="dark"]{
  --bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;
- --acc:#a1a1aa;--accfg:#0b0b0d;
+ --acc:#ffbe32;--accfg:#000;
  --ok:#30d158;--okbg:rgba(48,209,88,.14);--warn:#ff9f0a;--warnbg:rgba(255,159,10,.14);--err:#ff6b6b;--errbg:rgba(255,107,107,.14)}
 
 /* ---------- Grundlagen ---------- */
@@ -141,11 +141,12 @@ h2.coll::after{content:"";margin-left:auto;margin-right:12px;width:8px;height:8p
 .hero p{margin:0;font-size:14px;color:var(--mute)}
 @media (max-width:600px){.hero{flex-direction:column;align-items:flex-start}}
 
-/* Simulation der Geräteanzeige */
-.sim{padding:0 20px 20px}
-.dev{background:#0c0c0e;border-radius:10px;padding:10px;box-shadow:inset 0 0 0 1px #2a2a2e}   /* Gehäuse: eigene Farben */
-.dev canvas{display:block;width:100%;aspect-ratio:320/170;background:#000;cursor:pointer;touch-action:manipulation;image-rendering:auto}
-.simbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+/* Bild der Geräteanzeige mit Link zur Demo (Gehäuse: eigene Farben) */
+.shot{display:block;max-width:640px;margin:0 auto 20px;color:inherit;text-decoration:none}
+.shot img{display:block;width:100%;height:auto;padding:10px;background:#0c0c0e;border-radius:10px;box-shadow:inset 0 0 0 1px #2a2a2e}
+.shotbtn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-top:12px;padding:8px 14px;text-align:center;
+ border:1px solid var(--line);border-radius:var(--rad);background:var(--card2);color:var(--acc);font-weight:600}
+.shot:hover .shotbtn{background:var(--hov)}
 .sbtn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card2);color:var(--fg);
  font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .sbtn:hover:not(:disabled){background:var(--hov)}
@@ -154,26 +155,6 @@ h2.coll::after{content:"";margin-left:auto;margin-right:12px;width:8px;height:8p
 .sbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sbtn small{font-weight:400;color:var(--mute);font-size:12px}
 .sbtn.press{background:var(--hov)}
-.simbar .sp{flex:1}
-#bLive{justify-content:center}
-#bLive[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--accfg)}
-.livemsg{margin:8px 0 0;font-size:13px;color:var(--mute)}
-.livemsg.err{color:#d0342c}
-#bMotion{min-width:110px}
-.ssel{appearance:none;-webkit-appearance:none;font:600 14px var(--sans,inherit);padding-right:34px!important;
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
- background-repeat:no-repeat;background-position:right 10px center;background-size:16px}
-@media (max-width:480px){.sbtn small{display:none}.simbar{gap:6px}.sbtn{padding:0 11px}.sbtn.ico{width:40px}
- #bLive,#bMotion{order:5;flex:1 1 40%}}   /* schmal: Live und Bewegung als eigene Zeile */
-@media (max-width:400px){.sbtn{padding:0 8px}.sbtn.ico{width:36px}}
-.simhint{font-size:12.5px;color:var(--mute);margin:8px 0 0}
-/* Vollbild (echt oder als Ersatz auf Geräten ohne Fullscreen-API) */
-.sim:fullscreen,.sim.pfs{background:#000;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.sim.pfs{position:fixed;inset:0;z-index:100;padding:calc(16px + var(--sat)) 16px calc(16px + env(safe-area-inset-bottom))}
-.sim:fullscreen .dev,.sim.pfs .dev{width:min(100%,calc((100vh - 120px) * 320 / 170))}
-.sim:fullscreen .simbar,.sim.pfs .simbar{width:min(100%,calc((100vh - 120px) * 320 / 170))}
-.sim:fullscreen .simhint,.sim.pfs .simhint{display:none}
-.sim:fullscreen .sbtn,.sim.pfs .sbtn{background:#1c1c1e;color:#fff;border-color:#2c2c2e}
 
 /* Kacheln „Links & Dokumente“ */
 section.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;background:none!important;border:0!important;padding:0!important}
@@ -241,40 +222,11 @@ esp-web-install-button{display:block}
 .locrow label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);flex:1 1 180px;min-width:0}
 .locbox .lochits{list-style:none;margin:-4px 0 10px;padding:0;display:flex;flex-direction:column;gap:4px}
 .lochits:empty{display:none}
-.simloc{margin:10px 0 0;padding:10px 12px}
-.simloc .locrow{margin-bottom:6px}
 /* Eingabefeld über die ganze Zeile, Knöpfe darunter, damit Koordinaten ganz sichtbar sind */
 .locbox .locrow label{flex:1 1 100%}
 .locbox .locrow .sbtn{flex:1 1 0;justify-content:center}
 .locbox .sbtn{background:var(--card)}  /* im grauen Kasten wie die Eingabefelder */
 .locbox .sbtn:hover:not(:disabled){background:var(--hov)}
-.simloc .locout:empty{display:none}
-.simloc .locout{margin:4px 0 0}
-.aplbox{margin-top:6px;font-size:13px;color:var(--mute)}
-.aplbox summary{cursor:pointer;padding:4px 0}
-.aplbox label{display:flex;flex-direction:column;gap:4px;margin-top:4px}
-.aplbox input{min-height:40px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card);color:var(--fg)}
-.aplbox .note{margin:6px 0 0}
-.aplbox .keyrow{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;margin-top:8px}
-.aplbox .keyrow label{display:contents}  /* Beschriftung über die ganze Breite, darunter Feld und Knopf */
-.aplbox .keyrow label>span{flex:1 1 100%}
-.aplbox .keyrow input{flex:1 1 150px;min-width:0}
-.aplbox .keyrow .sbtn{flex:0 0 auto;min-height:40px}
-.aplbox .keyout{flex:1 1 100%;margin:0}
-.aplbox .keyout:empty{display:none}
-.aplbox .keyout.ok{color:#2e8b57}
-.logbox{margin:8px 0 0}
-.logbox ol{list-style:none;margin:6px 0;padding:8px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:var(--rad);
- background:var(--card);font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--fg);overflow-wrap:anywhere}
-.logbox li{padding:1px 0}
-.logbox li time{color:var(--mute);margin-right:6px}
-.logbox li.ok b{color:#2e8b57}
-.logbox li.err b{color:#d0342c}
-.logbox li.info b{color:var(--mute)}
-.logbox ol:empty::before{content:attr(data-empty);color:var(--mute)}
-.logbox .logbar{display:flex;gap:6px}
-.logbox .logbar .sbtn{background:var(--card)}
-.aplbox .keyout.err{color:#d0342c}
 .lochits button{width:100%;min-height:44px;text-align:left;padding:6px 12px;font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:var(--rad);cursor:pointer}
 .lochits button:hover{background:var(--hov)}
 .lochits small{color:var(--mute)}
@@ -321,7 +273,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
  :root,:root[data-theme]{--bg:#fff;--card:#fff;--card2:#f2f2f5;--fg:#000;--mute:#38383d;--line:#d0d0d6;--hov:#e9e9ee;--acc:#5f6368;--accfg:#fff;--warn:#c2410c;--warnbg:#fbece4}
  html,body{background:#fff}
  body{padding:0}
- #prog,#menuBtn,#nav,#shade,#allBtn,.simbar,.simhint,.flash,.sercon .scbar,.navc{display:none!important}
+ #prog,#menuBtn,#nav,#shade,#allBtn,.shotbtn,.flash,.sercon .scbar,.navc{display:none!important}
  main,html.navoff main{margin:0!important;padding:0!important;max-width:none}
  main>h1{position:static;height:auto;padding:0 0 12px;border:0;font-size:22px}
  main>h1::before{display:none}
@@ -331,7 +283,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
  .doc h3{break-after:avoid}
  figure,.note,.warn,tr{break-inside:avoid}
  a.row{min-height:0}
- .dev{break-inside:avoid}
+ .shot{break-inside:avoid}
  footer.copy{margin:0}
 }
 </style>
@@ -417,46 +369,11 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <p data-l="en">Firmware for the LilyGO T-Display-S3: a sweeping radar scope around your location on the left, callsign, airline, route and flight data of the selected aircraft on the right. Data from adsb.fi, adsb.lol or OpenSky (automatic failover) and adsbdb.com, set up from your phone, installed straight from the browser.</p>
     </div>
    </div>
-   <div class="sim" id="sim">
-    <div class="dev"><canvas id="simCv" width="960" height="510" role="img" aria-label=""></canvas></div>
-    <div class="simbar">
-     <button type="button" class="sbtn" id="bBoot">BOOT <small data-l="de">Flugzeug</small><small data-l="en">aircraft</small></button>
-     <button type="button" class="sbtn" id="bKey">KEY <small data-l="de">Reichweite</small><small data-l="en">range</small></button>
-     <span class="sp"></span>
-     <button type="button" class="sbtn" id="bLive" aria-pressed="false">Live</button>
-     <select class="sbtn ssel" id="bMotion"><option value="1"></option><option value="0"></option></select>
-     <button type="button" class="sbtn ico" id="bPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIc" d="M8 5v14M16 5v14"/></svg></button>
-     <button type="button" class="sbtn ico" id="bFs"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fsIc" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    </div>
-    <div class="locbox simloc">
-     <form class="locrow locsearch" role="search">
-      <label><span data-l="de">Standort für „Live“</span><span data-l="en">Location for “Live”</span><input class="locq" type="search" autocomplete="off" placeholder="München / 48.14, 11.58"></label>
-      <button type="submit" class="sbtn"><span data-l="de">Suchen</span><span data-l="en">Search</span></button>
-      <button type="button" class="sbtn locgeo"><span data-l="de">Orten</span><span data-l="en">Locate</span></button>
-     </form>
-     <ul class="lochits"></ul>
-     <p class="locout" aria-live="polite"></p>
-     <details class="aplbox">
-      <summary><span data-l="de">Eigener Zugang (optional)</span><span data-l="en">Own access (optional)</span></summary>
-      <div class="keyrow" data-svc="apl"><label><span data-l="de">airplanes.live: API-Schlüssel (Positionen)</span><span data-l="en">airplanes.live: API key (positions)</span><input class="aplkey" type="password" autocomplete="off"></label><button type="button" class="sbtn keytest"><span data-l="de">Testen</span><span data-l="en">Test</span></button><p class="keyout" aria-live="polite"></p></div>
-      <div class="keyrow" data-svc="al"><label><span data-l="de">AirLabs: API-Schlüssel (Routen)</span><span data-l="en">AirLabs: API key (routes)</span><input class="alkey" type="password" autocomplete="off"></label><button type="button" class="sbtn keytest"><span data-l="de">Testen</span><span data-l="en">Test</span></button><p class="keyout" aria-live="polite"></p></div>
-      <div class="keyrow" data-svc="fr24"><label><span data-l="de">Flightradar24: API-Token (Routen)</span><span data-l="en">Flightradar24: API token (routes)</span><input class="fr24key" type="password" autocomplete="off"></label><button type="button" class="sbtn keytest"><span data-l="de">Testen</span><span data-l="en">Test</span></button><p class="keyout" aria-live="polite"></p></div>
-      <p class="note"><span data-l="de">Schlüssel bleiben nur in diesem Browser und gehen nur an den jeweiligen Dienst. Mit airplanes.live-Schlüssel kommen die Positionen zuerst von dort. AirLabs und Flightradar24 fragt die Demo nur nach der Route eines Flugzeugs, das du selbst auswählst (BOOT oder Klick), und jede Route nur einmal. „Testen“ schickt eine Abfrage und zeigt, ob der Dienst aus dem Browser antwortet; bei Flightradar24 kostet das Credits. FlightAware und OpenSky erlauben keine Abfragen aus dem Browser und fehlen deshalb hier; am Gerät gehen alle Dienste.</span><span data-l="en">Keys stay in this browser only and are sent only to the respective service. With an airplanes.live key the positions come from there first. The demo asks AirLabs and Flightradar24 only for the route of an aircraft you select yourself (BOOT or click), and each route only once. “Test” sends one request and shows whether the service answers from the browser; with Flightradar24 this costs credits. FlightAware and OpenSky do not allow requests from the browser and are therefore missing here; the device can use all services.</span></p>
-     </details>
-    </div>
-    <p class="livemsg" id="liveMsg" aria-live="polite" hidden></p>
-    <details class="aplbox logbox" id="logBox">
-     <summary><span data-l="de">Protokoll</span><span data-l="en">Log</span> (<span id="logN">0</span>)</summary>
-     <ol id="logList" data-empty=""></ol>
-     <div class="logbar">
-      <button type="button" class="sbtn" id="logCopy"><span data-l="de">Kopieren</span><span data-l="en">Copy</span></button>
-      <button type="button" class="sbtn" id="logClear"><span data-l="de">Leeren</span><span data-l="en">Clear</span></button>
-     </div>
-    </details>
-    <p class="simhint" data-l="de">Simulation mit ausgedachten Flügen; „Live“ zeigt echte Flugzeuge rund um deinen Standort. Tasten wie am Gerät: kurz drücken oder halten (BOOT 1 s = Auto-Modus, KEY 2× kurz oder 3 s = hell/dunkel, KEY 8 s = Setup-Bildschirm). Ein Klick auf ein Flugzeug wählt es aus. Doppelklick aufs Display schaltet ebenfalls hell/dunkel um. Die Auswahl „Fließend“ / „Radar“ entspricht der Einstellung „Bewegung“ im Portal.</p>
-    <p class="simhint" data-l="en">Simulation with made-up flights; “Live” shows real aircraft around your location. Buttons work like on the device: press briefly or hold (BOOT 1 s = auto mode, KEY twice or 3 s = light/dark, KEY 8 s = setup screen). Click an aircraft to select it. Double-clicking the display switches light/dark as well. The “Smooth” / “Radar” choice matches the “Motion” setting in the portal.</p>
-    <p class="sr" id="simLive" aria-live="polite"></p>
-   </div>
+   <a class="shot" href="demo/" target="_blank" rel="noopener">
+    <img data-l="de" src="img/radar-metric.png" alt="Geräteanzeige: links Radar mit Flugzeugen, rechts Rufzeichen, Route und Flugdaten" width="960" height="510">
+    <img data-l="en" src="img/radar-metric-en.png" alt="Device screen: radar with aircraft on the left, callsign, route and flight data on the right" width="960" height="510">
+    <span class="shotbtn"><span data-l="de">Demo öffnen: Display, Live-Daten und Einstellungen im Browser</span><span data-l="en">Open the demo: display, live data and settings in the browser</span> ↗</span>
+   </a>
   </section>
  </div>
 
@@ -465,7 +382,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
   <h2 id="links" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Links &amp; Dokumente</span><span data-l="en">Links &amp; documents</span></h2>
   <section class="tiles">
    <a class="row" href="https://github.com/H0LZH0LZ/esp32-air-traffic-monitor" target="_blank" rel="noopener"><span><span class="t">GitHub</span><small class="note" data-l="de">Repository mit Quellcode und Dokumentation</small><small class="note" data-l="en">Repository with source code and documentation</small></span></a>
-   <a class="row" href="demo/" target="_blank" rel="noopener"><span><span class="t">Demo</span><small class="note" data-l="de">Einstellungen und Protokoll des Geräts im Browser ausprobieren</small><small class="note" data-l="en">Try the device's settings and log pages in the browser</small></span></a>
+   <a class="row" href="demo/" target="_blank" rel="noopener"><span><span class="t">Demo</span><small class="note" data-l="de">Display, Live-Daten, Einstellungen und Protokoll im Browser</small><small class="note" data-l="en">Display, live data, settings and log in the browser</small></span></a>
    <a class="row" href="firmware/air-traffic-monitor.bin" download><span><span class="t">Firmware (.bin)</span><small class="note" data-l="de">Gesamtimage ab Adresse 0x0, 16 MB Flash</small><small class="note" data-l="en">Merged image at address 0x0, 16 MB flash</small></span></a>
    <a class="row" href="https://github.com/yashmulgaonkar/FlightScnr" target="_blank" rel="noopener"><span><span class="t">FlightScnr</span><small class="note" data-l="de">Vorbild: ADS-B-Radar für runde Displays</small><small class="note" data-l="en">Original: ADS-B radar for round displays</small></span></a>
    <a class="row" href="https://github.com/Xinyuan-LilyGO/T-Display-S3" target="_blank" rel="noopener"><span><span class="t">LilyGO T-Display-S3</span><small class="note" data-l="de">Hersteller-Repository mit Schaltplan</small><small class="note" data-l="en">Manufacturer repository with schematic</small></span></a>
@@ -517,7 +434,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <li><b>Setup from your phone</b> through a Wi-Fi portal: network, location, units, colour scheme, motion, rotation, brightness, minimum altitude, Flightradar24 token.</li>
     </ul>
     <h3 id="kap1-2-en"><span class="num">1.2</span>Screen layout</h3>
-    <p>The display is used in landscape (320 × 170 pixels). A 174-pixel-wide field on the left shows the radar using the full display height, the right side shows the data of the selected flight. All edges, lines and texts are drawn anti-aliased. The font is B612, which Airbus designed for cockpit displays. Display and setup portal can be switched between German and English (<a href="#kap3-5-en">3.5</a>); the simulation above follows the page language.</p>
+    <p>The display is used in landscape (320 × 170 pixels). A 174-pixel-wide field on the left shows the radar using the full display height, the right side shows the data of the selected flight. All edges, lines and texts are drawn anti-aliased. The font is B612, which Airbus designed for cockpit displays. Display and settings page can be switched between German and English (<a href="#kap3-5-en">3.5</a>).</p>
     <figure><img src="img/radar-metric-en.png" alt="Device screen: radar with selected aircraft DLH4AB on the left, Lufthansa, route FRA to JFK and flight data on the right" width="960" height="510" loading="lazy">
      <figcaption>Device screen (three times enlarged, rendered from the firmware's drawing code)</figcaption></figure>
     <div class="tw"><table>
@@ -838,7 +755,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
   <section class="doc">
    <div data-l="de">
     <h3 id="kap4-1"><span class="num">4.1</span>Tasten</h3>
-    <p>Beide Tasten sitzen neben der USB-C-Buchse. Die Simulation oben reagiert genauso.</p>
+    <p>Beide Tasten sitzen neben der USB-C-Buchse. In der <a href="demo/" target="_blank" rel="noopener">Demo</a> reagieren BOOT und KEY genauso.</p>
     <div class="tw"><table>
      <thead><tr><th>Taste</th><th>kurz drücken</th><th>lang halten</th></tr></thead>
      <tbody>
@@ -880,7 +797,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
    </div>
    <div data-l="en">
     <h3 id="kap4-1-en"><span class="num">4.1</span>Buttons</h3>
-    <p>Both buttons sit next to the USB-C socket. The simulation above behaves the same way.</p>
+    <p>Both buttons sit next to the USB-C socket. BOOT and KEY in the <a href="demo/?lang=en" target="_blank" rel="noopener">demo</a> behave the same way.</p>
     <div class="tw"><table>
      <thead><tr><th>Button</th><th>short press</th><th>hold</th></tr></thead>
      <tbody>
@@ -963,8 +880,8 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <p>Dienste mit Zugang stehen nur in der Liste, wenn im Portal etwas für sie eingetragen ist. adsb.fi und adsb.lol brauchen keine Anmeldung.</p>
     <h4>Routen und Airline</h4>
     <p>Start, Ziel und Airline holt das Gerät nur für das ausgewählte Flugzeug, in dieser Reihenfolge; die erste Quelle mit Start und Ziel gewinnt:</p>
-    <h4>Live-Modus dieser Seite</h4>
-    <p>Der Knopf „Live“ fragt alle 20 s nacheinander airplanes.live (nur mit eigenem Schlüssel, einzugeben unter „Eigener Zugang“ an der Demo), adsb.fi, adsb.lol und OpenSky; die erste Quelle, die antwortet, liefert. Route und Airline kommen von adsbdb.com; mit eigenem Schlüssel für AirLabs oder Flightradar24 fragt die Demo für ein selbst ausgewähltes Flugzeug zuerst diese Dienste und merkt sich gefundene Routen 30 Tage im Browser. Mit „Testen“ neben jedem Feld siehst du, ob der Dienst aus dem Browser antwortet; unter „Protokoll“ an der Demo steht jede Abfrage mit Uhrzeit und Ergebnis (ohne Schlüssel), zum Kopieren für eine Fehlermeldung. Ein Browser darf einen Dienst aber nur abfragen, wenn dieser das für fremde Seiten erlaubt (CORS). adsb.lol und OpenSky tun das derzeit nicht, bei adsb.fi hängt es vom Dienst ab; verlässlich klappt es mit einem airplanes.live-Schlüssel. Eine Quelle, die nicht antwortet, wird 5 bis 30 Minuten übersprungen. Antwortet keine, läuft die Simulation mit ausgedachten Flügen weiter. Das Gerät ist davon nicht betroffen: Es ist kein Browser und darf alle Quellen abfragen.</p>
+    <h4>Live-Modus der Demo</h4>
+    <p>Der Knopf „Live“ in der <a href="demo/" target="_blank" rel="noopener">Demo</a> fragt alle 20 s für den Standort aus den Einstellungen nacheinander airplanes.live (nur mit eigenem Schlüssel, einzutragen unter „Positionsdaten“), adsb.fi, adsb.lol und OpenSky; die erste Quelle, die antwortet, liefert. Route und Airline kommen von adsbdb.com; mit eigenem Schlüssel für AirLabs oder Flightradar24 fragt die Demo für ein selbst ausgewähltes Flugzeug zuerst diese Dienste und merkt sich gefundene Routen 30 Tage im Browser. Unter „Protokoll“ steht jede Abfrage mit Uhrzeit und Ergebnis (ohne Schlüssel), zum Kopieren für eine Fehlermeldung. Ein Browser darf einen Dienst aber nur abfragen, wenn dieser das für fremde Seiten erlaubt (CORS). adsb.lol und OpenSky tun das derzeit nicht, bei adsb.fi hängt es vom Dienst ab; verlässlich klappt es mit einem airplanes.live-Schlüssel. Eine Quelle, die nicht antwortet, wird 5 bis 30 Minuten übersprungen. Antwortet keine, läuft die Simulation mit ausgedachten Flügen weiter. Das Gerät ist davon nicht betroffen: Es ist kein Browser und darf alle Quellen abfragen.</p>
     <h3 id="kap5-2"><span class="num">5.2</span>Software-Aufbau</h3>
     <div class="tw"><table>
      <thead><tr><th>Datei</th><th>Aufgabe</th></tr></thead>
@@ -1021,8 +938,8 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
     <p>Services with access are only in the list if something is entered for them in the portal. adsb.fi and adsb.lol need no account.</p>
     <h4>Routes and airline</h4>
     <p>The device fetches origin, destination and airline only for the selected aircraft, in this order; the first source with both origin and destination wins:</p>
-    <h4>Live mode of this page</h4>
-    <p>The “Live” button asks, every 20 s and one after another, airplanes.live (only with your own key, entered under “Own access” at the demo), adsb.fi, adsb.lol and OpenSky; the first source that answers delivers. Route and airline come from adsbdb.com; with your own AirLabs or Flightradar24 key the demo asks these services first for an aircraft you select yourself and remembers routes found for 30 days in the browser. “Test” next to each field shows whether the service answers from the browser; “Log” at the demo lists every request with time and result (without keys), ready to copy into a bug report. A browser may only query a service if it allows this for other sites (CORS). adsb.lol and OpenSky currently do not; for adsb.fi it depends on the service; an airplanes.live key works reliably. A source that does not answer is skipped for 5 to 30 minutes. If none answers, the simulation keeps running with made-up flights. The device is not affected: it is not a browser and may query all sources.</p>
+    <h4>Live mode of the demo</h4>
+    <p>The “Live” button in the <a href="demo/?lang=en" target="_blank" rel="noopener">demo</a> asks, every 20 s for the location from the settings and one after another, airplanes.live (only with your own key, entered under “Position data”), adsb.fi, adsb.lol and OpenSky; the first source that answers delivers. Route and airline come from adsbdb.com; with your own AirLabs or Flightradar24 key the demo asks these services first for an aircraft you select yourself and remembers routes found for 30 days in the browser. “Log” lists every request with time and result (without keys), ready to copy into a bug report. A browser may only query a service if it allows this for other sites (CORS). adsb.lol and OpenSky currently do not; for adsb.fi it depends on the service; an airplanes.live key works reliably. A source that does not answer is skipped for 5 to 30 minutes. If none answers, the simulation keeps running with made-up flights. The device is not affected: it is not a browser and may query all sources.</p>
     <h3 id="kap5-2-en"><span class="num">5.2</span>Software structure</h3>
     <div class="tw"><table>
      <thead><tr><th>File</th><th>Task</th></tr></thead>
@@ -1107,12 +1024,12 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
      <tr><td>WiFiManager</td><td><span data-l="de">WLAN- und Einstellungs-Portal</span><span data-l="en">Wi-Fi and settings portal</span></td><td>MIT</td></tr>
      <tr><td>Arduino-ESP32</td><td><span data-l="de">Laufzeitumgebung</span><span data-l="en">runtime framework</span></td><td>LGPL 2.1</td></tr>
      <tr><td>ESP Web Tools</td><td><span data-l="de">Installation im Browser (Ordner ewt/)</span><span data-l="en">browser installation (folder ewt/)</span></td><td>Apache 2.0</td></tr>
-     <tr><td>B612</td><td><span data-l="de">Schrift auf dem Gerät (Airbus, Polarsys) und in der Simulation</span><span data-l="en">font on the device (Airbus, Polarsys) and in the simulation</span></td><td>SIL OFL 1.1</td></tr>
+     <tr><td>B612</td><td><span data-l="de">Schrift auf dem Gerät (Airbus, Polarsys) und in der Demo</span><span data-l="en">font on the device (Airbus, Polarsys) and in the demo</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>Raleway</td><td><span data-l="de">Schrift dieser Seite (Google Fonts) und der Seite im Gerät</span><span data-l="en">font of this page (Google Fonts) and of the page in the device</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>adsb.fi</td><td><span data-l="de">Flugzeugpositionen</span><span data-l="en">aircraft positions</span></td><td><span data-l="de">offene Daten, Nutzungsbedingungen des Dienstes</span><span data-l="en">open data, service terms</span></td></tr>
      <tr><td>adsb.lol</td><td><span data-l="de">Flugzeugpositionen, erster Ersatz für adsb.fi</span><span data-l="en">aircraft positions, first fallback for adsb.fi</span></td><td><a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL 1.0</a></td></tr>
-     <tr><td>OpenSky Network</td><td><span data-l="de">Datenquelle am Gerät (mit Konto oder anonym als letzter Ersatz); Live-Modus der Simulation auf dieser Seite (Abfrage direkt aus deinem Browser, Standort auf ca. 1 km gerundet)</span><span data-l="en">data source on the device (with an account, or anonymously as last resort); live mode of the simulation on this page (requested straight from your browser, location rounded to about 1 km)</span></td><td><a href="https://opensky-network.org/about/terms-of-use" target="_blank" rel="noopener"><span data-l="de">Nutzungsbedingungen von OpenSky</span><span data-l="en">OpenSky terms of use</span></a><span data-l="de"> (nicht kommerziell)</span><span data-l="en"> (non-commercial)</span></td></tr>
-     <tr><td>Open-Meteo Geocoding</td><td><span data-l="de">Ortssuche auf dieser Seite (Daten von GeoNames, CC BY 4.0)</span><span data-l="en">place search on this page (data from GeoNames, CC BY 4.0)</span></td><td><a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener"><span data-l="de">Bedingungen von Open-Meteo</span><span data-l="en">Open-Meteo terms</span></a><span data-l="de"> (frei für nicht kommerzielle Nutzung)</span><span data-l="en"> (free for non-commercial use)</span></td></tr>
+     <tr><td>OpenSky Network</td><td><span data-l="de">Datenquelle am Gerät (mit Konto oder anonym als letzter Ersatz); Live-Modus der Demo (Abfrage direkt aus deinem Browser, Standort auf ca. 1 km gerundet)</span><span data-l="en">data source on the device (with an account, or anonymously as last resort); live mode of the demo (requested straight from your browser, location rounded to about 1 km)</span></td><td><a href="https://opensky-network.org/about/terms-of-use" target="_blank" rel="noopener"><span data-l="de">Nutzungsbedingungen von OpenSky</span><span data-l="en">OpenSky terms of use</span></a><span data-l="de"> (nicht kommerziell)</span><span data-l="en"> (non-commercial)</span></td></tr>
+     <tr><td>Open-Meteo Geocoding</td><td><span data-l="de">Ortssuche auf dieser Seite, in der Demo und auf der Seite im Gerät (Daten von GeoNames, CC BY 4.0)</span><span data-l="en">place search on this page, in the demo and on the device's page (data from GeoNames, CC BY 4.0)</span></td><td><a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener"><span data-l="de">Bedingungen von Open-Meteo</span><span data-l="en">Open-Meteo terms</span></a><span data-l="de"> (frei für nicht kommerzielle Nutzung)</span><span data-l="en"> (free for non-commercial use)</span></td></tr>
      <tr><td>Flightradar24</td><td><span data-l="de">optionale Datenquelle mit eigenem API-Token</span><span data-l="en">optional data source with your own API token</span></td><td><span data-l="de">Nutzungsbedingungen und Tarif von Flightradar24</span><span data-l="en">Flightradar24 terms and plan</span></td></tr>
      <tr><td>adsbdb.com</td><td><span data-l="de">Routen und Airlines</span><span data-l="en">routes and airlines</span></td><td><span data-l="de">Anzeige erlaubt, keine Weiterverbreitung der Routendaten</span><span data-l="en">display allowed, no redistribution of route data</span></td></tr>
      <tr><td>AirLabs, FlightAware AeroAPI</td><td><span data-l="de">optionale Routen-Quellen mit eigenem Schlüssel</span><span data-l="en">optional route sources with your own key</span></td><td><span data-l="de">Nutzungsbedingungen und Tarif des Dienstes</span><span data-l="en">terms and plan of the service</span></td></tr>
@@ -1452,942 +1369,6 @@ $$('.doc table').forEach(function (t) {
 });
 function thLang() { $$('td[data-th-de]').forEach(function (td) { td.setAttribute('data-th', td.getAttribute('data-th-' + lang())); }); }
 onLang.push(thLang);
-
-/* h) Simulation der Geräteanzeige (320 × 170) mit Vollbild.
-   Die Anzeige hat eigene Farben wie das echte Gerät (Abbildung, nicht Seitenfarben). */
-(function () {
-  var cv = $('#simCv'), ctx = cv.getContext('2d'), simEl = $('#sim');
-  var W = 320, H = 170, PW = 174, CX = 87, CY = 85, R = 82, IX = 176, IW = W - IX;
-  var DARK = {
-    fade: 0.5, black: '#000', scopeBg: '#020e05', ring: '#18602c', ringDim: '#0e3a1b', sweep: '#46ff78', blip: '#78ff96',
-    ground: '#6e8273', sel: '#ffd600', mil: '#ff783c', emg: '#ff2828', trail: '#46be64', rim: '#3c9650',
-    panel: '#060a0e', divider: '#1e3c2d', text: '#f0f5f0', dim: '#788c87', accent: '#ffbe32', climb: '#3ce65a',
-    descent: '#ff3c32', warn: '#ff503c'
-  };
-  var LIGHT = {  /* kLightPalette in ui.cpp */
-    fade: 0.3, black: '#e2e8e3', scopeBg: '#f4faf5', ring: '#6ea07a', ringDim: '#c4d8c8', sweep: '#1eaa4b', blip: '#00782d',
-    ground: '#7d8a82', sel: '#c88c00', mil: '#e15514', emg: '#d70f0f', trail: '#46a05f', rim: '#3c8755',
-    panel: '#f6f8f6', divider: '#b4c8ba', text: '#121814', dim: '#5c6c64', accent: '#b96e00', climb: '#0f9b32',
-    descent: '#d22319', warn: '#cd2d19'
-  };
-  var C = DARK;
-  var FONT = 'B612, Raleway, sans-serif';
-  var RANGES = [5, 10, 20, 40, 80], ri = 2;
-  var POLL = 2000, SWEEP = 4000, SPEED = 10;   // Zeitraffer für sichtbare Bewegung
-  var FLEET = [
-    { cs: 'DLH4AB', al: 'Lufthansa', o: 'FRA', oc: 'Frankfurt am Main', d: 'JFK', dc: 'New York', t: 'A321', r: 'D-AIDA', alt: 6200, gs: 245, vr: 1800 },
-    { cs: 'CFG1KT', al: 'Condor', o: 'FRA', oc: 'Frankfurt am Main', d: 'PMI', dc: 'Palma de Mallorca', t: 'A320', r: 'D-AICA', alt: 11500, gs: 290, vr: -1200 },
-    { cs: 'UAE45', al: 'Emirates', o: 'DXB', oc: 'Dubai', d: 'FRA', dc: 'Frankfurt am Main', t: 'A388', r: 'A6-EUB', alt: 34000, gs: 470, vr: 0 },
-    { cs: 'RYR8PD', al: 'Ryanair', o: 'HHN', oc: 'Hahn', d: 'STN', dc: 'London', t: 'B738', r: 'EI-DCL', alt: 23000, gs: 410, vr: 2200 },
-    { cs: 'EWG7MJ', al: 'Eurowings', o: 'CGN', oc: 'Köln', d: 'VIE', dc: 'Wien', t: 'A20N', r: 'D-AENA', alt: 9000, gs: 270, vr: -900 },
-    { cs: 'BAW903', al: 'British Airways', o: 'LHR', oc: 'London', d: 'FRA', dc: 'Frankfurt am Main', t: 'A320', r: 'G-EUUA', alt: 15000, gs: 330, vr: -1500 },
-    { cs: 'AFR1418', al: 'Air France', o: 'CDG', oc: 'Paris', d: 'FRA', dc: 'Frankfurt am Main', t: 'A318', r: 'F-GUGA', alt: 21000, gs: 380, vr: -800 },
-    { cs: 'KLM1763', al: 'KLM', o: 'AMS', oc: 'Amsterdam', d: 'FRA', dc: 'Frankfurt am Main', t: 'E190', r: 'PH-EZA', alt: 27000, gs: 420, vr: 0 },
-    { cs: 'SWR1072', al: 'Swiss', o: 'ZRH', oc: 'Zürich', d: 'FRA', dc: 'Frankfurt am Main', t: 'BCS3', r: 'HB-JCA', alt: 13000, gs: 300, vr: -1100 },
-    { cs: 'BCS6NL', al: 'DHL', o: 'LEJ', oc: 'Leipzig', d: 'EMA', dc: 'East Midlands', t: 'A332', r: 'D-ALMA', alt: 31000, gs: 455, vr: 0 },
-    { cs: 'RCH472', mil: true, t: 'C17', r: '07-7180', alt: 26000, gs: 430, vr: 0 },
-    { cs: '', t: 'C172', r: 'D-EFLY', alt: 2500, gs: 105, vr: 0 },
-    { cs: 'TUI3KC', al: 'TUIfly', o: 'FRA', oc: 'Frankfurt am Main', d: 'HER', dc: 'Heraklion', t: 'B38M', r: 'D-AMAX', alt: 8000, gs: 260, vr: 2500 }
-  ];
-  var planes = [], list = [], selKey = null, sel = -1, auto = true;   // Auto-Modus ab Werk an
-  var lastPoll = 0, lastCycle = 0, lastManual = -1e9, msgUntil = 0, running = false, visible = true;
-  var paused = reduced.matches, sweepDeg = 45, lastFrame = 0, simTime = 0;
-  var smooth = true;  /* Bewegung: true = fließend (Standard), false = Radar (Position beim Überstreichen) */
-  var keyOf = function (p) { return p.cs || p.r || (p.hex ? p.hex.toUpperCase() : ''); };
-  /* Live-Modus: echte Flugzeuge von OpenSky rund um den Standort aus Abschnitt 3.5 */
-  var live = false, liveOk = false, liveCtr = null, liveBusy = false, liveNext = 0, liveFails = 0, liveCorner = '', liveCornerErr = false;
-  var LIVE_MS = 20000;  /* anonym gibt OpenSky rund 400 Abfragen pro Tag und neue Positionen etwa alle 10 s */
-  var rangeKm = function () { return RANGES[ri]; };
-
-  function rnd(a, b) { return a + Math.random() * (b - a); }
-  function spawn(def, inside) {
-    var b = rnd(0, 360), rk = rangeKm();
-    var d = inside ? rnd(0.15, 1.25) * rk : 1.35 * rk;
-    var rad = b * Math.PI / 180;
-    var p = Object.assign({}, def);
-    p.x = Math.sin(rad) * d; p.y = Math.cos(rad) * d;
-    var toC = (b + 180) % 360;
-    p.trk = inside ? rnd(0, 360) : (toC + rnd(-35, 35) + 360) % 360;
-    p.trail = [];
-    return p;
-  }
-  function seed() {
-    var pool = FLEET.slice().sort(function () { return Math.random() - 0.5; });
-    planes = pool.slice(0, 8).map(function (d) { return spawn(d, true); });
-  }
-  function freeDef() {
-    var used = {};
-    planes.forEach(function (p) { used[keyOf(p)] = 1; });
-    var free = FLEET.filter(function (d) { return !used[keyOf(d)]; });
-    return free[Math.floor(Math.random() * free.length)] || FLEET[0];
-  }
-  function move(dtMs) {
-    var rk = rangeKm();
-    if (live && liveOk) {
-      var k = 1 - Math.exp(-dtMs / 500);
-      planes.forEach(function (p) {
-        var km = p.gs * 1.852 / 3600 * (dtMs / 1000), r = p.trk * Math.PI / 180;
-        p.x += Math.sin(r) * km + (p.ex || 0) * k; p.y += Math.cos(r) * km + (p.ey || 0) * k;
-        p.ex = (p.ex || 0) * (1 - k); p.ey = (p.ey || 0) * (1 - k);
-        if (p.vr && !p.gnd) { p.alt = Math.max(0, p.alt + p.vr * dtMs / 60000); }
-      });
-      return;
-    }
-    planes = planes.map(function (p) {
-      var km = p.gs * 1.852 / 3600 * (dtMs / 1000) * SPEED * (rk / 20);
-      var r = p.trk * Math.PI / 180;
-      p.x += Math.sin(r) * km; p.y += Math.cos(r) * km;
-      if (p.vr) { p.alt = Math.max(1500, Math.min(39000, p.alt + p.vr * dtMs / 60000 * SPEED)); if (p.alt >= 39000 || p.alt <= 1500) { p.vr = 0; } }
-      var d = Math.hypot(p.x, p.y);
-      var away = p.x * Math.sin(r) + p.y * Math.cos(r) > 0;
-      return (d > 1.5 * rk && away) ? spawn(freeDef(), false) : p;
-    });
-  }
-  /* Abfrage wie auf dem Gerät: Liste nach Entfernung */
-  function poll() {
-    var lim = live && liveOk ? rangeKm() * 1.5 + 2 : Infinity;  /* wie feed::setQuery am Gerät */
-    list = planes.filter(function (p) { return Math.hypot(p.x, p.y) <= lim; }).map(function (p) {
-      var d = Math.hypot(p.x, p.y), b = (Math.atan2(p.x, p.y) * 180 / Math.PI + 360) % 360;
-      if (smooth && p.px === undefined) { paint(p); }
-      return { p: p, dist: d, brg: b };
-    }).sort(function (a, b) { return a.dist - b.dist; });
-    var idx = -1;
-    list.forEach(function (e, i) { if (keyOf(e.p) === selKey) { idx = i; } });
-    if (idx < 0) { select(list.length ? 0 : -1, true); } else { sel = idx; }
-    if (live && liveOk && list[sel]) { enrich(list[sel].p); }
-  }
-  /* Wie ein echtes Radar: die angezeigte Position (px/py) wird erst erneuert,
-     wenn die Sweep-Linie über das Flugzeug läuft; dort entsteht auch die Spur. */
-  function paint(p) {
-    p.px = p.x; p.py = p.y; p.ptrk = p.trk;
-    var last = p.trail[p.trail.length - 1];
-    if (!last || Math.hypot(last[0] - p.x, last[1] - p.y) > rangeKm() * 0.006) {
-      p.trail.push([p.x, p.y, simTime]);
-      if (p.trail.length > 12) { p.trail.shift(); }
-    }
-  }
-  function sweepPaint(prev, swept) {
-    planes.forEach(function (p) {
-      var b = (Math.atan2(p.x, p.y) * 180 / Math.PI + 360) % 360;
-      var behind = (((sweepDeg - b) % 360) + 360) % 360;
-      if (behind <= swept || (smooth && p.px === undefined)) { paint(p); }
-    });
-  }
-  function shown(en) {  /* angezeigte Position: fließend = aktuell, Radar = zuletzt überstrichen */
-    var p = en.p, x = smooth ? p.x : p.px, y = smooth ? p.y : p.py;
-    if (x === undefined) { return null; }  /* noch nicht vom Sweep erfasst */
-    return { dist: Math.hypot(x, y), brg: (Math.atan2(x, y) * 180 / Math.PI + 360) % 360, trk: smooth ? p.trk : p.ptrk };
-  }
-  function inRangeCount() { return list.filter(function (e) { return e.dist <= rangeKm(); }).length; }
-  function select(i, quiet, manual) {
-    sel = i;
-    selKey = (i >= 0 && list[i]) ? keyOf(list[i].p) : null;
-    if (live && liveOk && list[i]) { enrich(list[i].p, manual); }
-    if (!quiet) { announce(); }
-  }
-  function selectNext(manual) {
-    if (!list.length) { select(-1); return; }
-    var any = inRangeCount() > 0;
-    for (var s = 1; s <= list.length; s++) {
-      var i = (sel + s + list.length) % list.length;
-      if (!any || list[i].dist <= rangeKm()) { select(i, false, manual); return; }
-    }
-  }
-  function announce() {
-    var e = list[sel];
-    $('#simLive').textContent = e ? (keyOf(e.p) + (e.p.al ? ', ' + e.p.al : '') + (e.p.o ? ', ' + e.p.o + ' – ' + e.p.d : '')) : '';
-  }
-
-  /* ---- Zeichnen (nachgebaut aus src/ui.cpp) ---- */
-  function hex2rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
-  function blend(a, b, t) {   // Mischfarbe als #rrggbb, t = 0 → a, t = 1 → b
-    t = Math.max(0, Math.min(1, t));
-    var x = hex2rgb(a), y = hex2rgb(b);
-    return '#' + [0, 1, 2].map(function (i) { return Math.round(x[i] + (y[i] - x[i]) * t).toString(16).padStart(2, '0'); }).join('');
-  }
-  function polar(b, r) { var a = b * Math.PI / 180; return [CX + Math.sin(a) * r, CY - Math.cos(a) * r]; }
-  /* Schriftgrößen wie in der Firmware (B612 in Pixeln), y ist immer die Grundlinie */
-  function big(px) { ctx.font = '700 ' + px + 'px ' + FONT; ctx.textBaseline = 'alphabetic'; }
-  function small() { ctx.font = '400 11px ' + FONT; ctx.textBaseline = 'alphabetic'; }
-  function label() { big(9); }
-  function tw(s) { return ctx.measureText(s).width; }
-  function txt(s, x, y, c) { ctx.fillStyle = c; ctx.fillText(s, x, y); return x + tw(s); }
-  function txtR(s, x, y, c) { txt(s, x - tw(s), y, c); }
-  function txtC(s, x, y, c) { txt(s, x - tw(s) / 2, y, c); }
-  function fit(s, w) {
-    if (tw(s) <= w) { return s; }
-    var parts = s.split(' ');
-    while (parts.length > 1) {
-      parts.pop();
-      // kleingeschriebene Füllwörter am Ende mit abwerfen („Frankfurt am“ → „Frankfurt“)
-      while (parts.length > 1 && /^[a-zäöüß]+$/.test(parts[parts.length - 1])) { parts.pop(); }
-      if (tw(parts.join(' ')) <= w) { return parts.join(' '); }
-    }
-    var t = s;
-    while (t.length > 2 && tw(t + '.') > w) { t = t.slice(0, -1).replace(/\s+$/, ''); }
-    return t + '.';
-  }
-  function fitBig(s, w, sizes) { for (var i = 0; i < sizes.length; i++) { big(sizes[i]); if (tw(s) <= w) { return; } } }
-  function icon(x, y, trk, size, c) {
-    ctx.fillStyle = c;
-    if (trk == null) { ctx.beginPath(); ctx.arc(x, y, size * 0.55, 0, 2 * Math.PI); ctx.fill(); return; }
-    var t = trk * Math.PI / 180, fx = Math.sin(t), fy = -Math.cos(t), rx = -fy, ry = fx;
-    ctx.beginPath();
-    ctx.moveTo(x + fx * size, y + fy * size);
-    ctx.lineTo(x - fx * size * 0.8 - rx * size * 0.8, y - fy * size * 0.8 - ry * size * 0.8);
-    ctx.lineTo(x - fx * size * 0.3, y - fy * size * 0.3);
-    ctx.lineTo(x - fx * size * 0.8 + rx * size * 0.8, y - fy * size * 0.8 + ry * size * 0.8);
-    ctx.closePath(); ctx.fill();
-  }
-  function color(p) { return p.emg ? C.emg : p.mil ? C.mil : p.gnd ? C.ground : C.blip; }
-  function line(x0, y0, x1, y1, c, w, a) {
-    ctx.globalAlpha = a == null ? 1 : a;
-    ctx.strokeStyle = c; ctx.lineWidth = w || 1; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-  function gradLine(x0, y0, x1, y1, w0, w1, a0, a1, c) {
-    var dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
-    if (len < 0.01) { return; }
-    var nx = -dy / len, ny = dx / len, h0 = w0 / 2, h1 = w1 / 2, rgb = hex2rgb(c).join(',');
-    var g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, 'rgba(' + rgb + ',' + a0 + ')'); g.addColorStop(1, 'rgba(' + rgb + ',' + a1 + ')');
-    ctx.fillStyle = g; ctx.beginPath();
-    ctx.moveTo(x0 + nx * h0, y0 + ny * h0); ctx.lineTo(x1 + nx * h1, y1 + ny * h1);
-    ctx.lineTo(x1 - nx * h1, y1 - ny * h1); ctx.lineTo(x0 - nx * h0, y0 - ny * h0);
-    ctx.closePath(); ctx.fill();
-  }
-  function circle(r, c, w) { ctx.strokeStyle = c; ctx.lineWidth = w || 1; ctx.beginPath(); ctx.arc(CX, CY, r, 0, 2 * Math.PI); ctx.stroke(); }
-
-  function drawScope() {
-    var rk = rangeKm(), ppk = R / rk;
-    ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, PW, H); ctx.clip();   // Radar bleibt im linken Feld
-    ctx.fillStyle = C.black; ctx.fillRect(0, 0, PW, H);
-    ctx.fillStyle = C.scopeBg; ctx.beginPath(); ctx.arc(CX, CY, R + 1, 0, 2 * Math.PI); ctx.fill();
-    // Sweep mit Nachleuchten
-    var N = 25, span = 50;
-    for (var i = N - 1; i >= 0; i--) {
-      var a0 = sweepDeg - (i + 1) * span / N, a1 = sweepDeg - i * span / N + 0.4;
-      ctx.fillStyle = blend(blend(C.scopeBg, C.sweep, 0.45), C.scopeBg, Math.pow(i / N, 0.7));
-      var p0 = polar(a0, R), p1 = polar(a1, R);
-      ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.closePath(); ctx.fill();
-    }
-    line(CX - R, CY + 0.5, CX + R, CY + 0.5, C.ringDim); line(CX + 0.5, CY - R, CX + 0.5, CY + R, C.ringDim);
-    circle(R / 3, C.ringDim); circle(2 * R / 3, C.ringDim); circle(R, C.ring); circle(R + 1.5, C.ring, 1.3);
-    for (var a = 0; a < 360; a += 30) { var q0 = polar(a, R - (a % 90 === 0 ? 7 : 4)), q1 = polar(a, R + 1); line(q0[0], q0[1], q1[0], q1[1], C.ring); }
-    var e = polar(sweepDeg, R); line(CX, CY, e[0], e[1], C.sweep, 1.4);
-    // Nordmarke knapp innerhalb des äußeren Rings
-    ctx.fillStyle = C.scopeBg; ctx.fillRect(CX - 5, CY - R + 4, 11, 11); small(); txtC('N', CX + 1, CY - R + 14, C.text);
-    line(CX - 3, CY, CX + 3, CY, C.text); line(CX, CY - 3, CX, CY + 3, C.text);
-    // Spuren: am Flugzeug hell und etwas breiter, nach hinten mit dem Alter stufenlos auslaufend
-    var FADE = 12 * SWEEP;
-    function strength(pt) {  /* im Radar-Modus altert ein Punkt nur, wenn der Sweep über ihn läuft */
-      var age = simTime - pt[2];
-      if (!smooth) {
-        var brg = Math.atan2(pt[0], pt[1]) * 180 / Math.PI;
-        var since = (((sweepDeg - brg) % 360) + 360) % 360 / 360 * SWEEP;
-        age = Math.max(0, age - since);
-      }
-      var x = 1 - age / FADE; return x <= 0 ? 0 : Math.pow(x, 1.4);
-    }
-    function flash(pt) {  /* kurzes Aufleuchten, wo der Sweep gerade war (Viertelumlauf) */
-      var brg = Math.atan2(pt[0], pt[1]) * 180 / Math.PI;
-      var g = 1 - (((sweepDeg - brg) % 360) + 360) % 360 / 90; return g <= 0 ? 0 : g * g;
-    }
-    list.forEach(function (en) {
-      var sh = shown(en);
-      if (!sh || sh.dist > rk) { return; }  /* Spur nur, solange der Pfeil zu sehen ist */
-      var tr = smooth && en.p.trail.length ? en.p.trail.concat([[en.p.x, en.p.y, simTime]]) : en.p.trail, n = tr.length;
-      for (var k = 0; k < n - 1; k++) {
-        var x0 = CX + tr[k][0] * ppk, y0 = CY - tr[k][1] * ppk, x1 = CX + tr[k + 1][0] * ppk, y1 = CY - tr[k + 1][1] * ppk;
-        if (Math.hypot(x0 - CX, y0 - CY) > R || Math.hypot(x1 - CX, y1 - CY) > R) { continue; }
-        var s0 = strength(tr[k]), s1 = strength(tr[k + 1]);
-        if (s0 < 0.02 && s1 < 0.02) { continue; }
-        var g0 = flash(tr[k]), g1 = flash(tr[k + 1]);
-        gradLine(x0, y0, x1, y1, 0.6 + (0.9 + 0.4 * g0) * s0, 0.6 + (0.9 + 0.4 * g1) * s1,
-          (0.75 + 0.25 * g0) * s0, (0.75 + 0.25 * g1) * s1, C.trail);
-      }
-    });
-    // Flugzeuge, ausgewähltes zuletzt
-    [false, true].forEach(function (pass) {
-      list.forEach(function (en, i) {
-        var isSel = i === sel;
-        if (isSel !== pass) { return; }
-        var p = en.p, sh = shown(en);
-        if (!sh) { return; }
-        if (sh.dist > rk) {
-          var m = polar(sh.brg, R - 4);
-          ctx.fillStyle = isSel ? C.sel : C.rim; ctx.beginPath(); ctx.arc(m[0], m[1], 1.5, 0, 2 * Math.PI); ctx.fill();
-          return;
-        }
-        var pt = polar(sh.brg, sh.dist * ppk), x = pt[0], y = pt[1];
-        if (isSel) {
-          icon(x, y, sh.trk, 6.5, C.sel);
-          /* Ecken an der exakten Position, damit sie mit dem Symbol gleiten statt pixelweise zu springen */
-          ctx.strokeStyle = C.sel; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
-          var bx = x, by = y, s = 10, l = 3.5;
-          [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sy) {
-            ctx.beginPath(); ctx.moveTo(bx + sx * s + -sx * l, by + sy * s); ctx.lineTo(bx + sx * s, by + sy * s); ctx.lineTo(bx + sx * s, by + sy * s - sy * l); ctx.stroke();
-          }); });
-          small();
-          /* Name ebenfalls an der exakten Position, sonst hüpft er gegenüber den Ecken */
-          var lbl = keyOf(p), w = tw(lbl), tx = x + 14;
-          if (tx + w > PW - 2) { tx = x - 14 - w; }
-          var ty = Math.max(11, Math.min(H - 3, y + 4));
-          ctx.fillStyle = C.black; ctx.fillRect(tx - 2, ty - 10, w + 4, 13);
-          txt(lbl, tx, ty, C.sel);
-        } else {
-          var since = (((sweepDeg - sh.brg) % 360) + 360) % 360 / 360, glow = 1 - since, base = color(p);
-          icon(x, y, sh.trk, 4.5, blend(blend(base, C.scopeBg, C.fade), base, glow * glow));
-        }
-      });
-    });
-    // Ecken
-    small();
-    txt(rk + ' km', 2, 10, C.dim);
-    var cnt = String(inRangeCount());
-    txtR(cnt, PW - 2, 10, C.dim);
-    icon(PW - 2 - tw(cnt) - 7, 6, 45, 3.5, C.dim);
-    if (auto) { txt('AUTO', 2, H - 3, C.accent); }
-    if (live) { txtR(liveCorner, PW - 2, H - 3, liveCornerErr ? C.warn : C.dim); }
-    ctx.restore();
-  }
-
-  function cell(x, y, w, lbl, value, unit) {
-    label(); txt(lbl, x, y + 8, C.dim);
-    small(); var uw = unit ? tw(unit) + 3 : 0;
-    fitBig(value, w - 2 - uw, [16, 14]);
-    var v = fit(value, w - 2 - uw);
-    var end = txt(v, x, y + 23, C.text);
-    if (uw) { small(); txt(unit, end + 3, y + 23, C.dim); }
-  }
-  function drawInfo() {
-    var x0 = IX, w = IW, xr = x0 + w - 4, xl = x0 + 4;
-    ctx.fillStyle = C.panel; ctx.fillRect(PW, 0, W - PW, H);
-    ctx.fillStyle = C.divider; ctx.fillRect(PW, 0, 1, H);
-    if (sel < 0 || !list[sel]) {
-      big(16); txtC(T('Kein Verkehr', 'No traffic'), x0 + w / 2, 70, C.text);
-      small(); txtC(T('im Umkreis von ', 'within ') + rangeKm() + ' km', x0 + w / 2, 90, C.dim);
-      txtC(T('KEY: Reichweite +', 'KEY: range +'), x0 + w / 2, 108, C.dim);
-      return;
-    }
-    var en = list[sel], p = en.p, lbl = keyOf(p);
-    small(); var idx = (sel + 1) + '/' + list.length; txtR(idx, xr, 11, C.dim);
-    fitBig(lbl, w - tw(idx) - 12, [26, 22, 18]);
-    txt(lbl, xl, 24, p.mil ? C.mil : C.text);
-    big(14);
-    var op = p.al || (p.mil ? 'MIL' : null);
-    if (op) { txt(fit(op, w - 8), xl, 42, p.mil ? C.mil : C.dim); }
-    if (p.o) {
-      big(22); txt(p.o, xl, 66, C.accent); txtR(p.d, xr, 66, C.accent);
-      var gl = xl + tw(p.o), gr = xr - tw(p.d), mid = (gl + gr) / 2;
-      line(mid - 11, 58, mid - 3, 58, C.dim);
-      icon(mid + 2, 58, 90, 5, C.text);
-      // the shorter city name leaves its space to the longer one (as on the device)
-      small();
-      var av = xr - xl - 8, wo = tw(p.oc || ''), wd = tw(p.dc || ''), mo = av / 2, md = av / 2;
-      if (wo + wd <= av) { mo = wo; md = wd; } else if (wo < av / 2) { md = av - wo; } else if (wd < av / 2) { mo = av - wd; }
-      txt(fit(p.oc || "", mo), xl, 78, C.dim); txtR(fit(p.dc || "", md), xr, 78, C.dim);
-    } else {
-      small(); txt(p.cs ? (p.rt === 1 ? T('Route wird geladen …', 'Loading route …') : T('Route unbekannt', 'Route unknown')) : T('kein Rufzeichen', 'no callsign'), xl, 62, C.dim);
-    }
-    ctx.fillStyle = C.divider; ctx.fillRect(x0 + 3, CY, w - 6, 1);
-    var cw = Math.floor((w - 8) / 2), c1 = xl, c2 = xl + cw + 2, y = CY + 3;   // Trennlinie auf Höhe der Radar-Querlinie
-    var altLbl = T('HÖHE', 'ALT');
-    cell(c1, y, cw, altLbl, String(Math.round(p.alt * 0.3048)), 'm');
-    if (Math.abs(p.vr) > 250) {
-      label(); var ax = c1 + tw(altLbl) + 7, ay = y + 4.5; ctx.beginPath();
-      if (p.vr > 0) { ctx.fillStyle = C.climb; ctx.moveTo(ax - 3.5, ay + 3); ctx.lineTo(ax + 3.5, ay + 3); ctx.lineTo(ax, ay - 3); }
-      else { ctx.fillStyle = C.descent; ctx.moveTo(ax - 3.5, ay - 3); ctx.lineTo(ax + 3.5, ay - 3); ctx.lineTo(ax, ay + 3); }
-      ctx.closePath(); ctx.fill();
-    }
-    cell(c2, y, cw, T('TEMPO', 'SPEED'), String(Math.round(p.gs * 1.852)), 'km/h');
-    y += 27;
-    var dk = en.dist < 10 ? en.dist.toFixed(1) : String(Math.round(en.dist));
-    if (lang() === 'de') { dk = dk.replace('.', ','); }
-    cell(c1, y, cw, T('ENTFERNUNG', 'DISTANCE'), dk, 'km');
-    cell(c2, y, cw, T('KURS', 'TRACK'), String(Math.round(p.trk) % 360).padStart(3, '0') + '°', '');
-    y += 27;
-    cell(c1, y, cw, T('TYP', 'TYPE'), p.t || '---', '');
-    cell(c2, y, cw, T('KENNUNG', 'REG'), p.r || '---', '');
-  }
-  function drawSetup() {
-    ctx.fillStyle = C.panel; ctx.fillRect(0, 0, W, H);
-    var cx = 44, cy = 85, r = 34;
-    ctx.fillStyle = C.scopeBg; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill();
-    [1, 2, 3].forEach(function (i) { ctx.lineWidth = 1; ctx.strokeStyle = i === 3 ? C.ring : C.ringDim; ctx.beginPath(); ctx.arc(cx, cy, r * i / 3, 0, 2 * Math.PI); ctx.stroke(); });
-    var a = Math.PI / 4; ctx.lineWidth = 1.4; ctx.strokeStyle = C.sweep; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a) * r, cy - Math.cos(a) * r); ctx.stroke();
-    big(22); txt(T('WLAN Setup', 'Wi-Fi setup'), 92, 40, C.text);
-    big(14);
-    var lines = [[T('Mit WLAN verbinden:', 'Join Wi-Fi network:'), C.dim], ['AirTraffic-Setup', C.accent],
-      [T('Dann im Browser:', 'Then open in browser:'), C.dim], ['192.168.4.1', C.accent]];
-    lines.forEach(function (l, i) { txt(l[0], 92, 66 + i * 22, l[1]); });
-  }
-  function draw() {
-    var s = cv.width / W;
-    ctx.setTransform(s, 0, 0, s, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    if (msgUntil > simTime) { drawSetup(); } else { drawScope(); drawInfo(); }
-    cv.setAttribute('aria-label', T('Simulierte Geräteanzeige: links Radar, rechts Daten des ausgewählten Flugs', 'Simulated device screen: radar on the left, data of the selected flight on the right'));
-  }
-
-  /* ---- Ablauf ---- */
-  function tick(now) {
-    running = false;
-    var dt = lastFrame ? Math.min(100, now - lastFrame) : 16;
-    lastFrame = now;
-    if (!paused) {
-      simTime += dt;
-      sweepDeg = (sweepDeg + dt * 360 / SWEEP) % 360;
-      move(dt);
-      sweepPaint(0, dt * 360 / SWEEP);
-      if (simTime - lastPoll >= POLL) { lastPoll = simTime; poll(); }
-      if (live && liveCtr && !liveBusy && Date.now() >= liveNext) { liveFetch(); }
-      if (auto && simTime - lastManual > 20000 && simTime - lastCycle >= 8000) { lastCycle = simTime; selectNext(); }
-    }
-    draw();
-    schedule();
-  }
-  function schedule() {
-    if (!running && !paused && visible && !document.hidden) { running = true; lastFrame = 0; requestAnimationFrame(tick); }
-  }
-  function redraw() { if (paused || !visible) { draw(); } }
-
-  function resize() {
-    var r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-    var s = Math.max(1, Math.round(r.width * dpr / W * 100) / 100);
-    var w = Math.round(W * s), h = Math.round(H * s);
-    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    draw();
-  }
-
-  /* Tasten wie am Gerät: kurz oder lang (BOOT 1 s; KEY 3 s, weiter bis 8 s) */
-  function bindButton(btn, longMs, onShort, onLong, veryLongMs, onVeryLong, onDouble) {
-    var t0 = 0, timer = null, timer2 = null, fired = false, pending = null;
-    function down() {
-      if (t0) { return; }
-      t0 = Date.now(); fired = false; btn.classList.add('press');
-      timer = setTimeout(function () { fired = true; onLong(); redraw(); }, longMs);
-      if (onVeryLong) { timer2 = setTimeout(function () { onVeryLong(); redraw(); }, veryLongMs); }
-    }
-    function up(cancel) {
-      if (!t0) { return; }
-      clearTimeout(timer); clearTimeout(timer2); btn.classList.remove('press');
-      if (!fired && !cancel) {
-        if (!onDouble) { onShort(); redraw(); }
-        else if (pending) { clearTimeout(pending); pending = null; onDouble(); redraw(); }
-        else { pending = setTimeout(function () { pending = null; onShort(); redraw(); }, 300); }
-      }
-      t0 = 0;
-    }
-    btn.addEventListener('pointerdown', function (e) { if (e.button === 0) { btn.setPointerCapture && btn.setPointerCapture(e.pointerId); down(); } });
-    btn.addEventListener('pointerup', function () { up(false); });
-    btn.addEventListener('pointercancel', function () { up(true); });
-    btn.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); down(); } });
-    btn.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); up(false); } });
-    btn.addEventListener('blur', function () { up(true); });
-    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    btn.addEventListener('dblclick', function (e) { e.preventDefault(); });
-  }
-  bindButton($('#bBoot'), 1000, function () {
-    if (msgUntil > simTime) { msgUntil = 0; return; }
-    selectNext(true); lastManual = simTime;
-  }, function () { auto = !auto; lastCycle = simTime; });
-  bindButton($('#bKey'), 3000, function () {
-    if (msgUntil > simTime) { msgUntil = 0; return; }
-    var old = rangeKm(); ri = (ri + 1) % RANGES.length; var f = rangeKm() / old;
-    if (live && liveOk) { f = 1; }  /* echte Positionen bleiben, nur der Maßstab ändert sich */
-    planes.forEach(function (p) {
-      p.x *= f; p.y *= f; if (p.px !== undefined) { p.px *= f; p.py *= f; }
-      p.trail.forEach(function (q) { q[0] *= f; q[1] *= f; });
-    });
-    poll();
-  }, function () {
-    C = C === DARK ? LIGHT : DARK;
-  }, 8000, function () {
-    C = C === DARK ? LIGHT : DARK;  /* wie am Gerät: Portal statt Umschalten */
-    msgUntil = simTime + 6000; if (paused) { msgUntil = Infinity; }
-  }, function () { C = C === DARK ? LIGHT : DARK; });
-
-  // Klick auf ein Flugzeug wählt es aus, Klick rechts blättert weiter
-  // Doppelklick = hell/dunkel (wie Doppeltipp an der Touch-Version); ein Klick wartet deshalb kurz
-  var clickTimer = null;
-  cv.addEventListener('click', function (e) {
-    if (msgUntil > simTime) { msgUntil = 0; redraw(); return; }
-    if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; C = C === DARK ? LIGHT : DARK; redraw(); return; }
-    var cx0 = e.clientX, cy0 = e.clientY;
-    clickTimer = setTimeout(function () { clickTimer = null; canvasClick(cx0, cy0); }, 300);
-  });
-  function canvasClick(clientX, clientY) {
-    var r = cv.getBoundingClientRect(), x = (clientX - r.left) / r.width * W, y = (clientY - r.top) / r.height * H;
-    if (x > PW) { selectNext(true); lastManual = simTime; redraw(); return; }
-    var best = -1, bd = 14, ppk = R / rangeKm();
-    list.forEach(function (en, i) {
-      var sh = shown(en);
-      if (!sh || sh.dist > rangeKm()) { return; }
-      var pt = polar(sh.brg, sh.dist * ppk), d = Math.hypot(pt[0] - x, pt[1] - y);
-      if (d < bd) { bd = d; best = i; }
-    });
-    if (best >= 0) { select(best, false, true); lastManual = simTime; redraw(); }
-  }
-
-  // ---- Protokoll: jede Abfrage der Demo mit Ergebnis (nie mit Schlüsseln) ----
-  var logList = $('#logList'), logN = $('#logN'), logCount = 0;
-  function hhmm(t, sec) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + (sec ? ':' + ('0' + d.getSeconds()).slice(-2) : ''); }
-  function log(kind, who, text) {
-    if (!logList) { return; }
-    var li = document.createElement('li'), tm = document.createElement('time'), b = document.createElement('b');
-    li.className = kind; tm.textContent = hhmm(Date.now(), true); b.textContent = who;
-    li.appendChild(tm); li.appendChild(b); li.appendChild(document.createTextNode(' ' + text));
-    logList.insertBefore(li, logList.firstChild);
-    while (logList.children.length > 150) { logList.removeChild(logList.lastChild); }
-    logN.textContent = ++logCount;
-    (kind === 'err' ? console.warn : console.info)('[demo] ' + who + ' ' + text);
-  }
-  function logEmpty() { if (logList) { logList.setAttribute('data-empty', T('Noch keine Einträge. „Live“ drücken, dann steht hier jede Abfrage mit Ergebnis.', 'No entries yet. Press “Live”, then every request is listed here with its result.')); } }
-  logEmpty();
-  onLang.push(logEmpty);
-  if (logList) {
-    $('#logClear').addEventListener('click', function () { logList.innerHTML = ''; logCount = 0; logN.textContent = '0'; });
-    $('#logCopy').addEventListener('click', function () {
-      var txt = Array.prototype.map.call(logList.children, function (li) { return li.textContent; }).reverse().join('\n');
-      var b = $('#logCopy'), done = function (ok) { b.firstChild.textContent = ok ? T('Kopiert', 'Copied') : T('Nicht möglich', 'Not possible'); setTimeout(function () { b.firstChild.textContent = T('Kopieren', 'Copy'); }, 1500); };
-      if (navigator.clipboard) { navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { done(false); }); } else { done(false); }
-    });
-  }
-
-  // ---- Live-Modus (Positionen von airplanes.live, adsb.fi, adsb.lol oder OpenSky; Route von adsbdb.com) ----
-  var bLive = $('#bLive'), liveMsgEl = $('#liveMsg'), liveMsgKey = null, liveSeq = 0;
-  var LIVE_TXT = {
-    locating: ['Standort wird ermittelt …', 'Locating …'],
-    noloc: ['Kein Standort: bitte im Feld „Standort für Live“ einen Ort oder Koordinaten eingeben.', 'No location: please enter a place or coordinates in the “Location for Live” field.'],
-    loading: ['Lade Flugzeuge …', 'Loading aircraft …'],
-    ok: ['Live: echte Flugzeuge um {c}, Daten von {s} (alle 20 s neu, dazwischen entlang des Kurses weitergerechnet). Der Standort geht auf etwa 1 km gerundet an {s}.', 'Live: real aircraft around {c}, data from {s} (refreshed every 20 s, moved along their track in between). The location is sent to {s}, rounded to about 1 km.'],
-    fail: ['Keine Datenquelle hat geantwortet ({e}). Ein Browser darf diese Dienste nur abfragen, wenn der Dienst es für fremde Seiten freigibt; daran scheitert es meist, nicht an deinem Netz. Mit einem API-Schlüssel von airplanes.live (unter „Eigener Zugang“) klappt es. Neuer Versuch in einer Minute; bis dahin läuft die Simulation weiter.', 'No data source answered ({e}). A browser may only query these services if the service allows it for other sites; that is usually the reason, not your network. With an airplanes.live API key (under “Own access”) it works. Retrying in a minute; the simulation keeps running meanwhile.'],
-    stale: ['Die Datenquellen antworten gerade nicht ({e}); die Flugzeuge werden entlang ihres Kurses weitergerechnet.', 'The data sources are not answering right now ({e}); aircraft are moved along their track.']
-  };
-  var liveArg = {};
-  function liveMsg(key, args) {
-    liveMsgKey = key; liveArg = args || {};
-    if (!key) { liveMsgEl.hidden = true; liveMsgEl.textContent = ''; return; }
-    var t = LIVE_TXT[key][lang() === 'de' ? 0 : 1].replace('{c}', liveArg.c || '').replace('{e}', liveArg.e || '').replace(/\{s\}/g, liveArg.s || '');
-    liveMsgEl.hidden = false; liveMsgEl.textContent = t;
-    liveMsgEl.classList.toggle('err', key === 'noloc' || key === 'fail');
-  }
-  function liveUi() {
-    bLive.setAttribute('aria-pressed', live ? 'true' : 'false');
-    bLive.title = live ? T('Zurück zur Simulation', 'Back to the simulation') : T('Echte Flugzeuge rund um deinen Standort zeigen', 'Show real aircraft around your location');
-    if (liveMsgKey) { liveMsg(liveMsgKey, liveArg); }
-  }
-  function savedLoc() {
-    try {
-      var st = JSON.parse(localStorage.getItem(KEY + 'loc'));
-      if (st && isFinite(st.lat) && isFinite(st.lon) && Math.abs(st.lat) <= 90 && Math.abs(st.lon) <= 180) { return st; }
-    } catch (e) {}
-    return null;
-  }
-  function liveStart() {
-    live = true; liveOk = false; liveFails = 0; liveNext = 0; liveCtr = null; liveUi();
-    liveCorner = 'LIVE …'; liveCornerErr = false;
-    var st = savedLoc();
-    if (st) { liveGo(st.lat, st.lon, /^(Mein Standort|My location)$/.test(st.name || '') ? T('deinen Standort', 'your location') : st.name); return; }
-    /* ohne gespeicherten Ort: die Standortbox unter der Demo ortet; Erfolg kommt als „atm-loc“ zurück */
-    liveMsg('locating'); liveSeq++;
-    document.dispatchEvent(new CustomEvent('atm-locate'));
-  }
-  function liveNoLoc() { liveCorner = T('KEIN ORT', 'NO LOC'); liveCornerErr = true; liveMsg('noloc'); log('err', 'Live', T('kein Standort', 'no location')); redraw(); }
-  function liveGo(lat, lon, name) {
-    /* auf 2 Nachkommastellen (gut 1 km) runden: genauer braucht das Radar den Mittelpunkt nicht */
-    liveCtr = { lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, name: name || '' };
-    log('info', 'Live', T('Standort: ', 'location: ') + (name && !/^(deinen Standort|your location)$/.test(name) ? name + ', ' : '') + T('gerundet ', 'rounded ') + liveCtr.lat.toFixed(2) + ' / ' + liveCtr.lon.toFixed(2));
-    liveNext = 0; liveMsg('loading'); schedule();
-    if (paused || !visible) { liveFetch(); }
-  }
-  function liveStop() {
-    log('info', 'Live', T('beendet, zurück zur Simulation', 'stopped, back to the simulation'));
-    live = false; liveSeq++; liveCtr = null; liveMsg(null); liveUi();
-    if (liveOk) { liveOk = false; seed(); selKey = null; poll(); }
-    redraw();
-  }
-  /* Quellen der Demo in dieser Reihenfolge; die erste, die antwortet, liefert.
-     Der Browser darf nur Dienste abfragen, die das für fremde Seiten erlauben (CORS). */
-  function aplKey() { try { return (localStorage.getItem(KEY + 'aplkey') || '').trim(); } catch (e) { return ''; } }
-  var NM = (RANGES[RANGES.length - 1] * 1.5 + 2) / 1.852;  /* ein festes Feld für alle Reichweiten */
-  function pt(c) { return c.lat.toFixed(2) + '/' + c.lon.toFixed(2); }
-  var LIVE_SRC = [
-    { id: 'apl', name: 'airplanes.live', need: function () { return !!aplKey(); },
-      url: function (c) { return 'https://api.airplanes.live/v2/point/' + pt(c) + '/' + NM.toFixed(0); },
-      headers: function () { return { 'X-API-Key': aplKey() }; }, parse: parseReadsb },
-    { id: 'fi', name: 'adsb.fi', url: function (c) { return 'https://opendata.adsb.fi/api/v3/lat/' + c.lat.toFixed(2) + '/lon/' + c.lon.toFixed(2) + '/dist/' + NM.toFixed(0); }, parse: parseReadsb },
-    { id: 'lol', name: 'adsb.lol', url: function (c) { return 'https://api.adsb.lol/v2/point/' + pt(c) + '/' + NM.toFixed(0); }, parse: parseReadsb },
-    { id: 'osky', name: 'OpenSky', url: function (c) {
-        var rk = NM * 1.852, dLat = rk / 110.574, dLon = rk / (111.32 * Math.cos(c.lat * Math.PI / 180));
-        return 'https://opensky-network.org/api/states/all?lamin=' + (c.lat - dLat).toFixed(2) + '&lomin=' + (c.lon - dLon).toFixed(2) +
-          '&lamax=' + (c.lat + dLat).toFixed(2) + '&lomax=' + (c.lon + dLon).toFixed(2);
-      }, parse: parseOpenSky }
-  ];
-  var liveBlock = {};  /* Quelle → Zeitpunkt, ab dem sie wieder versucht wird */
-  /* readsb-Format (adsb.fi, adsb.lol, airplanes.live) → einheitliche Liste */
-  function parseReadsb(d) {
-    var ac = d && (d.ac || d.aircraft);
-    if (!Array.isArray(ac)) { throw new Error(T('unerwartete Antwort', 'unexpected answer')); }
-    return ac.filter(function (a) { return a && a.lat != null && a.lon != null && a.hex; }).map(function (a) {
-      var gnd = a.alt_baro === 'ground', alt = typeof a.alt_baro === 'number' ? a.alt_baro : (a.alt_geom || 0);
-      return { hex: String(a.hex).replace('~', '').toLowerCase(), cs: callsign(a.flight), lat: a.lat, lon: a.lon,
-        age: Math.min(30, a.seen_pos || 0), gnd: gnd, alt: gnd ? 0 : alt, gs: a.gs || 0, trk: a.track != null ? a.track : (a.true_heading || 0),
-        vr: a.baro_rate != null ? a.baro_rate : (a.geom_rate || 0), sq: a.squawk, t: a.t || '', r: a.r || '', mil: !!(a.dbFlags & 1) };
-    });
-  }
-  function parseOpenSky(d) {
-    if (!d || typeof d.time !== 'number') { throw new Error(T('unerwartete Antwort', 'unexpected answer')); }
-    return (d.states || []).filter(function (s) { return s && s[0] && s[5] != null && s[6] != null && !(s[4] && d.time - s[4] > 60); }).map(function (s) {
-      var m = s[7] != null ? s[7] : s[13];
-      return { hex: String(s[0]).toLowerCase(), cs: callsign(s[1]), lat: s[6], lon: s[5],
-        age: Math.max(0, Math.min(30, Date.now() / 1000 - (s[3] || s[4] || Date.now() / 1000))), gnd: !!s[8],
-        alt: s[8] ? 0 : Math.max(0, (m || 0) / 0.3048), gs: (s[9] || 0) * 1.943844, trk: s[10] || 0, vr: (s[11] || 0) * 196.85, sq: s[14] };
-    });
-  }
-  /* nur Buchstaben und Ziffern: ohne gesetzte Flugnummer kommt „@@@@@@@@“, das gilt als kein Rufzeichen */
-  function callsign(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
-  function errText(e) {
-    return e && e.status ? 'HTTP ' + e.status : (e && e.name === 'AbortError' ? 'Timeout' : (e && e.parse ? e.message : T('gesperrt oder keine Verbindung', 'blocked or no connection')));
-  }
-  function getLive(src, c) {
-    var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) { ctl.abort(); } }, 12000);
-    var o = { headers: src.headers ? src.headers() : {} };
-    if (ctl) { o.signal = ctl.signal; }
-    return fetch(src.url(c), o).then(function (r) {
-      if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
-      return r.json().catch(function () { var e = new Error(T('keine JSON-Antwort', 'no JSON answer')); e.parse = true; throw e; });
-    }).then(function (d) {
-      try { return src.parse(d); } catch (x) { x.parse = true; throw x; }
-    }).then(function (v) { clearTimeout(to); return v; }, function (e) { clearTimeout(to); throw e; });
-  }
-  var liveSkipLogged = {};
-  function liveFetch() {
-    if (!liveCtr) { return; }
-    liveBusy = true; liveNext = Date.now() + LIVE_MS;
-    var my = liveSeq, c = liveCtr, now = Date.now(), tried = [];
-    var usable = LIVE_SRC.filter(function (s) { return !s.need || s.need(); });
-    var order = usable.filter(function (s) { return !(liveBlock[s.id] > now); });
-    if (!order.length) { order = usable.slice().sort(function (a, b) { return liveBlock[a.id] - liveBlock[b.id]; }).slice(0, 1); }
-    LIVE_SRC.forEach(function (s) {
-      if (s.need && !s.need()) { return; }
-      if (order.indexOf(s) < 0 && liveSkipLogged[s.id] !== liveBlock[s.id]) {
-        liveSkipLogged[s.id] = liveBlock[s.id];
-        log('info', s.name, T('Pause bis ', 'paused until ') + hhmm(liveBlock[s.id]));
-      }
-    });
-    (function next(i) {
-      if (my !== liveSeq || !live) { if (my === liveSeq) { liveBusy = false; } return; }
-      if (i >= order.length) { liveBusy = false; liveError(tried); return; }
-      var src = order[i], t0 = Date.now();
-      getLive(src, c).then(function (list) {
-        if (my !== liveSeq || !live) { return; }
-        log('ok', src.name, list.length + T(' Flugzeuge', ' aircraft') + ' (' + (Date.now() - t0) + ' ms)');
-        liveBusy = false; liveApply(list, c, src);
-      }, function (e) {
-        /* nicht gefragt werden: 429 10 Minuten, gesperrt/keine Verbindung 30 Minuten, sonst 5 Minuten */
-        var min = e && e.status === 429 ? 10 : e && (e.status || e.parse || e.name === 'AbortError') ? 5 : 30;
-        liveBlock[src.id] = Date.now() + min * 60000;
-        liveSkipLogged[src.id] = liveBlock[src.id];
-        log('err', src.name, errText(e) + ' (' + (Date.now() - t0) + ' ms), ' + T('Pause ', 'pause ') + min + ' min');
-        tried.push(src.name + ': ' + errText(e));
-        next(i + 1);
-      });
-    })(0);
-  }
-  function liveError(tried) {
-    liveFails++;
-    liveCornerErr = true; liveCorner = 'LIVE ✕';
-    liveNext = Date.now() + 60000;
-    if (liveOk && liveFails >= 6) { liveOk = false; seed(); selKey = null; poll(); }  /* lange ohne Daten: zurück zur Simulation */
-    liveMsg(liveOk ? 'stale' : 'fail', { e: tried.join('; ') });
-    redraw();
-  }
-  function liveApply(list, c, src) {
-    var kx = 111.32 * Math.cos(c.lat * Math.PI / 180), ky = 110.574;
-    var byHex = {}, next = [];
-    if (liveOk) { planes.forEach(function (p) { byHex[p.hex] = p; }); }
-    list.forEach(function (a) {
-      var r = a.trk * Math.PI / 180, km = a.gs * 1.852 / 3600 * a.age;
-      var x = (a.lon - c.lon) * kx + Math.sin(r) * km, y = (a.lat - c.lat) * ky + Math.cos(r) * km;  /* von der Meldezeit bis jetzt weiterrechnen */
-      var p = byHex[a.hex];
-      if (!p) { p = { hex: a.hex, trail: [], x: x, y: y, ex: 0, ey: 0 }; }
-      else {
-        var ex = x - p.x, ey = y - p.y;
-        if (Math.hypot(ex, ey) > 3) { p.x = x; p.y = y; p.ex = 0; p.ey = 0; p.trail = []; } else { p.ex = ex; p.ey = ey; }  /* kleine Korrektur gleitet */
-      }
-      if (p.cs !== a.cs) { p.rt = 0; p.al = p.o = p.d = p.oc = p.dc = undefined; }
-      p.cs = a.cs; p.gnd = a.gnd; p.alt = a.alt; p.gs = a.gs; p.trk = a.trk; p.vr = a.vr; p.mil = a.mil;
-      p.emg = a.sq === '7500' || a.sq === '7600' || a.sq === '7700';
-      if (a.t || a.r) { p.t = a.t; p.r = a.r; p.ac = 2; }  /* Typ und Kennung schon geliefert */
-      if (p.r === undefined) { p.r = ''; }
-      next.push(p);
-    });
-    if (!liveOk) { liveOk = true; selKey = null; }
-    planes = next; liveFails = 0; liveCornerErr = false; liveCorner = 'LIVE · ' + src.name;
-    liveMsg('ok', { c: c.name || (c.lat.toFixed(2) + ', ' + c.lon.toFixed(2)), s: src.name });
-    poll(); redraw();
-  }
-  function stored(n) { try { return (localStorage.getItem(KEY + n) || '').trim(); } catch (e) { return ''; } }
-  function alKey() { return stored('alkey'); }
-  function fr24Key() { return stored('fr24key'); }
-  function hasRouteKey() { return !!(alKey() || fr24Key()); }
-  /* „Testen“: eine Abfrage, Ergebnis in Klartext */
-  function keyTest(svc, k) {
-    if (svc === 'apl') {
-      return svcJson('https://api.airplanes.live/v2/point/50.03/8.56/5', { 'X-API-Key': k }).then(function (j) {
-        return T('antwortet, ', 'answers, ') + ((j && j.ac) || []).length + T(' Flugzeuge um Frankfurt', ' aircraft around Frankfurt');
-      });
-    }
-    if (svc === 'al') {
-      return svcJson('https://airlabs.co/api/v9/ping?api_key=' + encodeURIComponent(k)).then(function (j) {
-        if (j && j.error) { var e = new Error(j.error.message || j.error.code); e.code = j.error.code; throw e; }
-        return T('antwortet, Schlüssel gültig', 'answers, key valid');
-      });
-    }
-    return svcJson('https://fr24api.flightradar24.com/api/flight-summary/light?limit=1&callsigns=DLH400' + fr24Window(),
-      { 'Accept-Version': 'v1', 'Authorization': 'Bearer ' + k }).then(function () { return T('antwortet, Token gültig', 'answers, token valid'); });
-  }
-  function keyTestError(e) {
-    if (e instanceof TypeError) {
-      return T('keine Antwort: Der Dienst erlaubt keine Abfragen aus dem Browser (CORS) oder es gibt keine Verbindung. Am Gerät funktioniert der Schlüssel trotzdem.',
-        'no answer: the service does not allow requests from the browser (CORS) or there is no connection. The key still works on the device.');
-    }
-    if (e.status === 401 || e.status === 403 || /key/i.test(e.code || '')) { return T('Schlüssel ungültig', 'key not valid') + ' (' + (e.status ? 'HTTP ' + e.status : e.message) + ')'; }
-    if (e.status === 402 || /limit/i.test(e.code || '')) { return T('Kontingent oder Credits aufgebraucht', 'quota or credits used up') + ' (' + (e.status ? 'HTTP ' + e.status : e.message) + ')'; }
-    if (e.status === 429) { return T('zu viele Anfragen, später erneut testen', 'too many requests, test again later'); }
-    return T('Fehler: ', 'error: ') + e.message;
-  }
-  Array.prototype.forEach.call(document.querySelectorAll('.simloc .keyrow'), function (row) {
-    var svc = row.getAttribute('data-svc'), inp = row.querySelector('input'), out = row.querySelector('.keyout'), b = row.querySelector('.keytest');
-    b.addEventListener('click', function () {
-      var k = inp.value.trim();
-      try { localStorage.setItem(KEY + inp.className, k); } catch (e) {}
-      out.className = 'keyout';
-      if (!k) { out.textContent = T('Erst einen Schlüssel eintragen.', 'Enter a key first.'); return; }
-      out.textContent = T('teste …', 'testing …'); b.disabled = true;
-      var name = { apl: 'airplanes.live', al: 'AirLabs', fr24: 'Flightradar24' }[svc];
-      keyTest(svc, k).then(function (m) { out.className = 'keyout ok'; out.textContent = '✓ ' + m; log('ok', name, 'Test: ' + m); },
-        function (e) { out.className = 'keyout err'; out.textContent = '✕ ' + keyTestError(e); log('err', name, 'Test: ' + keyTestError(e)); })
-        .then(function () { b.disabled = false; });
-    });
-  });
-  [['aplkey', function () { liveBlock.apl = 0; if (live && liveCtr) { liveNext = 0; if (paused || !visible) { liveFetch(); } } }],
-   ['alkey', null], ['fr24key', null]].forEach(function (k) {
-    var inp = $('.simloc .' + k[0]);
-    if (!inp) { return; }
-    inp.value = stored(k[0]);
-    inp.addEventListener('change', function () {
-      try { localStorage.setItem(KEY + k[0], inp.value.trim()); } catch (e) {}
-      paidRoutes = {};
-      if (k[1]) { k[1](); }
-    });
-  });
-  /* Route, Airline, Typ und Kennung des ausgewählten Flugzeugs; einmal pro Flugzeug.
-     Reihenfolge wie am Gerät: Speicher -> (nur bei eigener Auswahl) AirLabs -> Flightradar24 -> adsbdb */
-  var routeCache = {}, acCache = {}, paidRoutes = {}, placesP = null;
-  function getJson(url) { return fetch(url).then(function (r) { if (r.status === 404) { return null; } if (!r.ok) { throw new Error(r.status); } return r.json(); }); }
-  function svcJson(url, headers) {
-    return fetch(url, { headers: headers || {} }).then(function (r) {
-      if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
-      return r.json();
-    });
-  }
-  /* Flughäfen und Airlines aus tools/data/make_tables.py, nur geladen, wenn ein Dienst nur Codes liefert */
-  function places() {
-    return placesP || (placesP = fetch('data/places.json').then(function (r) { return r.json(); }).then(function (pl) {
-      pl.iata = {};
-      Object.keys(pl.ap).forEach(function (k) { if (!pl.iata[pl.ap[k][0]]) { pl.iata[pl.ap[k][0]] = k; } });
-      return pl;
-    }).catch(function () { placesP = null; return { ap: {}, al: {}, iata: {} }; }));
-  }
-  function airport(pl, code) {
-    code = (code || '').toUpperCase();
-    var a = pl.ap[code] || pl.ap[pl.iata[code]];
-    return a ? { c: a[0], city: a[1] } : { c: code, city: '' };
-  }
-  function savedRoutes() { try { return JSON.parse(localStorage.getItem(KEY + 'routes') || '{}'); } catch (e) { return {}; } }
-  function savedRoute(cs) {
-    var r = savedRoutes()[cs];
-    return r && Date.now() - r.t < 30 * 864e5 ? r : null;
-  }
-  function saveRoute(cs, r) {
-    var all = savedRoutes(), keys = Object.keys(all);
-    if (keys.length >= 300) { keys.sort(function (a, b) { return all[a].t - all[b].t; }).slice(0, 60).forEach(function (k) { delete all[k]; }); }
-    all[cs] = { o: r.o, oc: r.oc, d: r.d, dc: r.dc, al: r.al, src: r.src, t: Date.now() };
-    try { localStorage.setItem(KEY + 'routes', JSON.stringify(all)); } catch (e) {}
-  }
-  function routeAirLabs(cs, k) {
-    return svcJson('https://airlabs.co/api/v9/flight?flight_icao=' + encodeURIComponent(cs) + '&api_key=' + encodeURIComponent(k)).then(function (j) {
-      if (j && j.error) { var e = new Error(j.error.message || j.error.code || 'error'); e.code = j.error.code; throw e; }
-      var f = j && j.response; if (Array.isArray(f)) { f = f[0]; }
-      var o = f && (f.dep_iata || f.dep_icao), d = f && (f.arr_iata || f.arr_icao);
-      return o && d ? { o: o, d: d, al: f.airline_icao || '', src: 'AirLabs' } : null;
-    });
-  }
-  function fr24Window() {
-    var n = Date.now();
-    return '&flight_datetime_from=' + new Date(n - 12 * 3600e3).toISOString().slice(0, 19) + '&flight_datetime_to=' + new Date(n + 2 * 3600e3).toISOString().slice(0, 19);
-  }
-  function routeFr24(cs, k) {
-    return svcJson('https://fr24api.flightradar24.com/api/flight-summary/light?limit=5&sort=desc&callsigns=' + encodeURIComponent(cs) + fr24Window(),
-      { 'Accept-Version': 'v1', 'Authorization': 'Bearer ' + k }).then(function (j) {
-      var list = j && j.data || [], f = list[0];
-      list.forEach(function (x) { if (x.flight_ended === false && f === list[0]) { f = x; } });
-      var d = f && (f.dest_icao_actual || f.dest_icao);
-      return f && f.orig_icao && d ? { o: f.orig_icao, d: d, al: f.painted_as || f.operating_as || '', src: 'Flightradar24' } : null;
-    });
-  }
-  /* Codes in IATA umsetzen, Städte und Airline-Namen ergänzen */
-  function completeRoute(r) {
-    return places().then(function (pl) {
-      var a = airport(pl, r.o), b = airport(pl, r.d);
-      return { o: a.c, oc: a.city, d: b.c, dc: b.city, al: pl.al[(r.al || '').toUpperCase()] || r.al || '', src: r.src };
-    });
-  }
-  function paidRoute(cs) {
-    if (paidRoutes[cs]) { return paidRoutes[cs]; }
-    var al = alKey(), fr = fr24Key();
-    var chain = Promise.resolve(null);
-    function svc(name, fn, key) {
-      chain = chain.then(function (r) {
-        return r || fn(cs, key).then(function (x) {
-          log(x ? 'ok' : 'info', name, cs + ': ' + (x ? x.o + ' → ' + x.d : T('keine Route', 'no route')));
-          return x;
-        }, function (e) {
-          log('err', name, cs + ': ' + (e instanceof TypeError ? T('keine Antwort (Browser-Sperre/CORS oder Netz)', 'no answer (browser block/CORS or network)') : e.message));
-          return null;
-        });
-      });
-    }
-    if (al) { svc('AirLabs', routeAirLabs, al); }
-    if (fr) { svc('Flightradar24', routeFr24, fr); }
-    return (paidRoutes[cs] = chain.then(function (r) {
-      if (!r) { return null; }
-      return completeRoute(r).then(function (c) { saveRoute(cs, c); return c; });
-    }));
-  }
-  function freeRoute(cs) {
-    return routeCache[cs] || (routeCache[cs] = getJson('https://api.adsbdb.com/v0/callsign/' + encodeURIComponent(cs)).then(function (j) {
-      var f = j && j.response && j.response.flightroute;
-      if (!f || !f.origin || !f.destination) { log('info', 'adsbdb', cs + ': ' + T('Route unbekannt', 'route unknown')); return null; }
-      log('ok', 'adsbdb', cs + ': ' + (f.origin.iata_code || f.origin.icao_code) + ' → ' + (f.destination.iata_code || f.destination.icao_code));
-      return { al: f.airline && f.airline.name || '',
-        o: f.origin.iata_code || f.origin.icao_code, oc: f.origin.municipality || f.origin.name || '',
-        d: f.destination.iata_code || f.destination.icao_code, dc: f.destination.municipality || f.destination.name || '', src: 'adsbdb' };
-    }).catch(function (e) { log('err', 'adsbdb', cs + ': ' + errText(e)); delete routeCache[cs]; return null; }));
-  }
-  function applyRoute(p, cs, r) {
-    p.rt = 2;
-    if (r && p.cs === cs) { p.al = r.al || p.al || ''; p.o = r.o; p.oc = r.oc || ''; p.d = r.d; p.dc = r.dc || ''; }
-    announce(); redraw();
-  }
-  function enrich(p, manual) {
-    var cs = p.cs;
-    if (cs && !p.rt) {
-      p.rt = 1;
-      var c = savedRoute(cs), useKeys = manual && hasRouteKey();
-      if (c) { log('info', T('Speicher', 'memory'), cs + ': ' + c.o + ' → ' + c.d + ' (' + (c.src || '?') + ')'); }
-      if (useKeys) { p.paid = true; }
-      var pr = c ? Promise.resolve(c) : useKeys ? paidRoute(cs).then(function (r) { return r || freeRoute(cs); }) : freeRoute(cs);
-      pr.then(function (r) { applyRoute(p, cs, r); });
-    } else if (cs && manual && p.rt === 2 && !p.o && !p.paid && hasRouteKey()) {
-      /* vorher nur kostenlos gesucht und nichts gefunden: jetzt einmal die Dienste mit Schlüssel */
-      p.paid = true; p.rt = 1; redraw();
-      paidRoute(cs).then(function (r) { applyRoute(p, cs, r); });
-    }
-    if (p.hex && !p.ac) {
-      p.ac = 1;
-      var hx = p.hex;
-      var pa = acCache[hx] || (acCache[hx] = getJson('https://api.adsbdb.com/v0/aircraft/' + hx).then(function (j) {
-        return j && j.response && j.response.aircraft || null;
-      }).catch(function () { delete acCache[hx]; return null; }));
-      pa.then(function (a) {
-        p.ac = 2;
-        if (a) { p.t = a.icao_type || a.type || ''; p.r = a.registration || ''; }
-        redraw();
-      });
-    }
-  }
-  bLive.addEventListener('click', function () { if (live) { liveStop(); } else { liveStart(); } });
-  document.addEventListener('atm-loc', function (e) {
-    if (live) { liveSeq++; liveBusy = false; if (liveOk) { liveOk = false; seed(); selKey = null; poll(); } liveStart(); }
-    else if (e.detail && e.detail.start) { liveStart(); }  /* Ort unter der Demo gewählt: gleich live zeigen */
-  });
-  document.addEventListener('atm-loc-fail', function () { if (live && !liveCtr) { liveNoLoc(); } });
-  onLang.push(liveUi);
-  liveUi();
-
-  // Bewegung: Radar / fließend (am Gerät im Portal einstellbar)
-  var bMotion = $('#bMotion');
-  function motionUi() {
-    bMotion.options[0].textContent = T('Fließend', 'Smooth');
-    bMotion.options[1].textContent = 'Radar';
-    bMotion.value = smooth ? '1' : '0';
-    bMotion.title = T('Bewegung: fließend oder wie ein Radar beim Überstreichen', 'Motion: smooth or like a radar when the sweep passes');
-    bMotion.setAttribute('aria-label', T('Bewegung', 'Motion'));
-  }
-  bMotion.addEventListener('change', function () { smooth = bMotion.value === '1'; motionUi(); redraw(); });
-  onLang.push(motionUi);
-  motionUi();
-
-  // Abspielen / Anhalten
-  var bPlay = $('#bPlay');
-  function playUi() {
-    var t = paused ? T('Abspielen', 'Play') : T('Anhalten', 'Pause');
-    bPlay.title = t; bPlay.setAttribute('aria-label', t);
-    $('#playIc').setAttribute('d', paused ? 'M7 4l13 8-13 8z' : 'M8 5v14M16 5v14');
-  }
-  bPlay.addEventListener('click', function () {
-    paused = !paused;
-    if (!paused && msgUntil === Infinity) { msgUntil = simTime + 6000; }
-    playUi(); schedule(); redraw();
-  });
-
-  // Vollbild: Fullscreen-API, sonst Ersatz über feste Positionierung (iPhone)
-  var bFs = $('#bFs');
-  function isFs() { return document.fullscreenElement === simEl || document.webkitFullscreenElement === simEl || simEl.classList.contains('pfs'); }
-  function fsUi() {
-    var on = isFs(), t = on ? T('Vollbild beenden', 'Exit full screen') : T('Vollbild', 'Full screen');
-    bFs.title = t; bFs.setAttribute('aria-label', t);
-    $('#fsIc').setAttribute('d', on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
-    requestAnimationFrame(resize);
-  }
-  bFs.addEventListener('click', function () {
-    if (isFs()) {
-      if (simEl.classList.contains('pfs')) { simEl.classList.remove('pfs'); fsUi(); }
-      else if (document.exitFullscreen) { document.exitFullscreen(); }
-      else if (document.webkitExitFullscreen) { document.webkitExitFullscreen(); }
-      return;
-    }
-    var req = simEl.requestFullscreen || simEl.webkitRequestFullscreen;
-    if (req) {
-      try {
-        var pr = req.call(simEl);
-        if (pr && pr.catch) { pr.catch(function () { simEl.classList.add('pfs'); fsUi(); }); }
-      } catch (e) { simEl.classList.add('pfs'); fsUi(); }
-    } else { simEl.classList.add('pfs'); fsUi(); }
-  });
-  document.addEventListener('fullscreenchange', fsUi);
-  document.addEventListener('webkitfullscreenchange', fsUi);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && simEl.classList.contains('pfs')) { simEl.classList.remove('pfs'); fsUi(); } });
-
-  // Nur animieren, wenn sichtbar
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; schedule(); }).observe(cv);
-  }
-  document.addEventListener('visibilitychange', schedule);
-  reduced.addEventListener('change', function () { paused = reduced.matches; playUi(); schedule(); redraw(); });
-  if ('ResizeObserver' in window) { new ResizeObserver(resize).observe(cv); } else { window.addEventListener('resize', resize); }
-  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(redraw); }
-  onLang.push(function () { playUi(); fsUi(); redraw(); });
-  onTheme.push(redraw);
-
-  seed(); poll(); resize(); playUi(); fsUi(); schedule();
-})();
 
 /* Start */
 applyLang();

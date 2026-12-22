@@ -74,7 +74,8 @@ rechte Hälfte antippen = nächstes Flugzeug, Reichweite oben links antippen = n
 Rest-Credits, Routen-Verbrauch, WLAN, Speicher), Einstellungen in Gruppen und Protokoll (letzte 80 Meldungen).
 Änderungen werden sofort gespeichert. Im Heimnetz ist sie erreichbar, solange das Gerät verbunden ist.
 Sie hat kein Passwort; Zugangsdaten zeigt sie nie an. Abschaltbar mit „Diese Seite im Heimnetz anbieten“.
-[Demo ohne Gerät](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/demo/)
+[Demo ohne Gerät](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/demo/): dieselbe Seite mit simuliertem Display,
+Tasten BOOT/KEY und „Live“ mit echten Flugzeugen um den eingestellten Standort.
 
 Einstellungen:
 

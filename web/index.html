@@ -3,7 +3,8 @@
   Weboberfläche des Air Traffic Monitor (wird vom Gerät ausgeliefert).
   Quelle für src/webpage.h (tools/gen_webpage.py: Kommentare raus, gzip) und für die Demo
   docs/demo/index.html (tools/gen_demo.py: dieselbe Seite plus web/demo/mock-api.js).
-  Gestaltung wie Projektseite und die anderen Projekte (Siemens-iX-Stil): Farben nur über
+  Gestaltung wie Projektseite und die anderen Projekte (Siemens-iX-Stil); Akzent Orange wie die
+  Flughafenkürzel am Gerät (dunkel #ffbe32, hell etwas dunkler für Kontrast). Farben nur über
   Variablen, 4 px Radius, flache Karten, Raleway (font.woff2, SIL Open Font License).
 
   Schnittstellen des Geräts:
@@ -25,11 +26,11 @@ try{thm(localStorage.getItem("airtraffic.theme"));if(localStorage.getItem("airtr
 <style>
 @font-face{font-family:'Raleway';src:url(font.woff2) format('woff2');font-weight:100 900;font-display:swap}
 :root{color-scheme:light dark;--rad:4px;--bg:#f2f2f5;--card:#fff;--card2:#f2f2f5;--fg:#000;--mute:#38383d;--line:#e3e3e8;--hov:#e9e9ee;
- --acc:#5f6368;--accfg:#fff;--ok:#1e7e34;--warn:#c2410c;--err:#c62828;
+ --acc:#a86400;--accfg:#fff;--ok:#1e7e34;--warn:#c2410c;--err:#c62828;
  --sans:'Raleway',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 :root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;--acc:#a1a1aa;--accfg:#0b0b0d;--ok:#30d158;--warn:#ff9f0a;--err:#ff6b6b}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;--acc:#a1a1aa;--accfg:#0b0b0d;--ok:#30d158;--warn:#ff9f0a;--err:#ff6b6b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;--acc:#ffbe32;--accfg:#000;--ok:#30d158;--warn:#ff9f0a;--err:#ff6b6b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;--acc:#ffbe32;--accfg:#000;--ok:#30d158;--warn:#ff9f0a;--err:#ff6b6b}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{background:var(--card)}
