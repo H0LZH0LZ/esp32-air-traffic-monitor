@@ -20,4 +20,9 @@ build() {  # env  output
 
 build t-display-s3 air-traffic-monitor.bin
 build t-display-s3-touch air-traffic-monitor-touch.bin
+version="$(python3 tools/version.py)"
+sed -i.bak -E "s/\"version\": \"[^\"]*\"/\"version\": \"$version\"/" docs/firmware/manifest.json docs/firmware/manifest-touch.json
+sed -i.bak -E "s/(<span class=\"ver\">v)[^<]*/\1$version/" docs/index.html
+rm docs/firmware/*.bak docs/index.html.bak
+echo "Version $version"
 ls -l docs/firmware/*.bin

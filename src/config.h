@@ -2,6 +2,15 @@
 
 #include <cstdint>
 
+#define FIRMWARE_VERSION "1.0.1"
+// Grundversion, die letzte Stelle zählt der Bau selbst hoch: tools/version.py
+#ifdef BUILD_VERSION
+#define VERSION_TEXT_(x) #x
+#define VERSION_TEXT(x) VERSION_TEXT_(x)
+#undef FIRMWARE_VERSION
+#define FIRMWARE_VERSION VERSION_TEXT(BUILD_VERSION)
+#endif
+
 /**
  * LilyGO T-Display-S3 (ESP32-S3R8, 16 MB flash, 8 MB OPI PSRAM)
  * 1.9" ST7789 IPS, 170x320, 8-bit parallel (i8080) bus, two buttons.

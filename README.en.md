@@ -9,7 +9,7 @@ a radar with a rotating sweep on the left, the data of the selected flight on th
 
 **[Project page with browser installation](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/?lang=en)** · **[Demo](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/demo/?lang=en)**
 
-> **Status:** version 1.0.0, tested on the board.
+> **Status:** tested on the board.
 
 ## Features
 
@@ -210,6 +210,10 @@ boards/          PlatformIO board definition (16 MB flash, OPI PSRAM)
 ```
 
 Adjusting the layout is quickest with the PC preview, without flashing every time: see [tools/preview/README.md](tools/preview/README.md) (German).
+
+### Version
+
+The last digit counts by itself: every commit that changes code or web pages raises it by one, pure text and documentation changes do not. For a bigger step, set the base version `FIRMWARE_VERSION` in `src/config.h` by hand, for example to `1.3.0`. `python3 tools/version.py` shows the current number. To get the new number onto the project page, run `tools/build-webflash.sh` and commit the result.
 
 ## Notes
 

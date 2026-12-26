@@ -1033,7 +1033,7 @@ void setup() {
 
   Serial.begin(115200);
   delay(200);
-  Serial.println("\nAir Traffic Monitor (T-Display-S3)");
+  Serial.println("\nAir Traffic Monitor " FIRMWARE_VERSION " (T-Display-S3)");
 
   settings::load();
   ui::setLanguage(settings::get().lang);
