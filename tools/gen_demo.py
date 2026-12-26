@@ -84,8 +84,10 @@ CSS = ('.demo{margin-top:12px;border-style:dashed;padding:2px 16px 14px}.demo p{
        '.dbtn button.press{background:var(--hov)}#dLive[aria-pressed=true]{background:var(--acc);color:var(--accfg);border-color:var(--acc)}'
        '.livemsg{margin:8px 0 0;font-size:14px;color:var(--mute)}.livemsg.err{color:var(--err)}'
        '#lcd{cursor:pointer;touch-action:manipulation}</style>')
-FONTS = ('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
-         '<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap" rel="stylesheet">\n')
+FONTS = ("<style>@font-face{font-family:'B612';src:url(b612-Regular.woff2) format('woff2');font-weight:400}"
+         "@font-face{font-family:'B612';src:url(b612-Bold.woff2) format('woff2');font-weight:700}</style>\n"
+         '<link rel="preload" href="b612-Regular.woff2" as="font" type="font/woff2" crossorigin>\n'
+         '<link rel="preload" href="b612-Bold.woff2" as="font" type="font/woff2" crossorigin>\n')
 
 
 LANG_JS = """<script>/* ?lang=de oder ?lang=en in der Adresse geht vor */try{const l=new URLSearchParams(location.search).get('lang');if(l==='de'||l==='en')localStorage.setItem('airtraffic.lang',l)}catch(e){}</script>"""
@@ -113,6 +115,8 @@ def main():
     with open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + LANG_JS, 1).replace('</head>', '<style>\n' + read('web', 'board.css') + '</style></head>', 1))
     shutil.copyfile(os.path.join(ROOT, 'web', 'font.woff2'), os.path.join(OUT, 'font.woff2'))
+    for name in ('b612-Regular.woff2', 'b612-Bold.woff2'):   # Schrift des Displays (SIL OFL, tools/fontgen/ttf)
+        shutil.copyfile(os.path.join(ROOT, 'web', 'demo', name), os.path.join(OUT, name))
     print('docs/demo/index.html: %d Byte' % len(page.encode()))
 
 

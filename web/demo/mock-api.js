@@ -9,7 +9,7 @@
   'use strict';
   var DEF = window.DEMO_DEF;  /* Standardwerte aus der Firmware (gen_demo.py) */
   var KEY = 'airtraffic.demo', REAL = { apl: 'aplkey', al: 'alkey', fr24: 'fr24key' };
-  var S, started = Date.now(), LOG = [], used = [0, 0, 0];
+  var S, started = Date.now(), LOG = [], used = [0, 0, 0], host = 'air-traffic-monitor';
   function ls(k, v) {
     try {
       if (v === undefined) { return localStorage.getItem(k) || ''; }
@@ -76,7 +76,7 @@
       fail: 0, http: 200, kerr: 0, kerr_src: '', cr: -1, cr_src: '',
       used: used.slice(), have: [k.al, k.fa, k.fr24], lim: [S.limal, S.limfa, S.limfr],
       ap: !!S.ap, ssid: S.ap ? '' : (S.nets[0] || ''), rssi: -58 - Math.floor(now / 10000) % 5,
-      ip: S.ap ? '192.168.4.1' : '192.168.178.57', host: 'air-traffic-monitor.local',
+      ip: S.ap ? '192.168.4.1' : '192.168.178.57', host: host + '-1.local', base: host, boards: [],
       up: Math.floor((now - started) / 1000), heap: 142, psram: 7610 };
   }
   function reply(body, type, code) {
@@ -122,6 +122,13 @@
         var i = S.nets.indexOf(a.get('ssid'));
         if (i >= 0) { S.nets.splice(i, 1); save(); window.DEMO_LOG('wifi', 'network deleted: ' + a.get('ssid')); }
         return res(i >= 0, 'Gelöscht', 'Deleted');
+      });
+    }
+    if (u === '/api/host') {
+      return wait(function () {
+        var n = new URLSearchParams(String(o.body)).get('name') || '';
+        if (!/^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$/i.test(n)) { return res(false, 'Nur Buchstaben, Ziffern und Bindestrich', 'Letters, digits and hyphens only'); }
+        host = n.toLowerCase(); return res(true, 'Gespeichert', 'Saved');
       });
     }
     if (u === '/api/reconnect') {

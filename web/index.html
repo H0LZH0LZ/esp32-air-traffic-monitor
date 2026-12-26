@@ -232,9 +232,12 @@ h2.coll[aria-expanded=false]+*{display:none}
 <button type="button" class="sec" id="reconBtn" data-i="recon">Neu verbinden (mit dem stärksten Netz)</button>
 <div class="key" data-k="appw"><label for="k_appw"><span data-i="appw">Passwort des Setup-WLANs</span> – <span class="st"></span></label><div class="inl"><input type="password" id="k_appw" autocomplete="new-password" maxlength="63"><button type="button" class="sec del" data-i="del">Löschen</button></div></div>
 <small data-i="h_appw">Ohne Passwort ist „AirTraffic-Setup“ offen. Mit Passwort (8–63 Zeichen) zeigt das Display es an, solange das Setup-WLAN läuft – wer das Gerät sieht, kommt hinein, sonst niemand in Funkreichweite. Gilt ab dem nächsten Öffnen des Setup-WLANs.</small>
+<form id="f_host" autocomplete="off"><label for="host" data-i="host">Name im Netz</label>
+<div class="inl"><input type="text" id="host" maxlength="32" autocapitalize="none" autocorrect="off" spellcheck="false" required><button type="submit" class="sec" data-i="save">Speichern</button></div>
+<small data-i="h_host">Buchstaben, Ziffern und Bindestrich. Mehrere Boards im selben Netz nummerieren sich selbst: Das erste heißt …-1.local, das nächste -2. Auf den Namen ohne Nummer hört das erste.</small></form>
 <div class="chk"><input type="checkbox" id="lanweb" name="lanweb"><label for="lanweb" data-i="lanweb">Diese Seite im Heimnetz anbieten</label></div>
 <small data-i="h_lanweb">Unter http://air-traffic-monitor.local und der IP des Geräts. Aus: nur noch über das Setup-WLAN (KEY 8 s halten).</small>
-<small id="lanbox" data-i="h_lan">Setup-WLAN öffnen: KEY 8 s halten (oder beim Einschalten gedrückt halten), dann mit „AirTraffic-Setup“ verbinden.</small>
+<small id="lanbox" data-i="h_lan">Setup-WLAN öffnen: KEY 8 s halten (oder beim Einschalten gedrückt halten), dann mit „AirTraffic-Setup“ verbinden. Ist kein gespeichertes Netz erreichbar, öffnet es sich von selbst.</small>
 <div class="btns"><button type="button" class="sec" id="exitBtn" data-i="exit" hidden>Einrichtung beenden</button><button type="button" class="sec" id="restartBtn" data-i="restart">Neu starten</button></div>
 </section>
 
@@ -263,9 +266,10 @@ token:'API token',key:'API key',del:'Delete',fr24pos:'Flightradar24 for position
 poll:'Query these services every … seconds',h_poll:'At least 5 s, OpenSky at least 20 s. The free sources are polled every 3 s.',
 h_route:'Origin and destination come for free from adsbdb. When you select an aircraft with BOOT or touch, the device first asks the services with a key: AirLabs, FlightAware, Flightradar24 (token above). Routes found stay in flash; the limits cap the requests per month.',
 lims:'Route requests per month (0 = no limit)',lanweb:'Offer this page in the home network',
+host:'Name in the network',h_host:'Letters, digits and hyphens. Several boards on the same network number themselves: the first is called …-1.local, the next -2. The first one also answers to the name without a number.',
 h_lanweb:'At http://air-traffic-monitor.local and the device\'s IP. Off: only via the setup Wi-Fi (hold KEY for 8 s).',
 h_ap:'You are connected to the device\'s setup Wi-Fi. Enter your Wi-Fi below; the device then closes the setup Wi-Fi, connects and starts the display.',
-exit:'Finish setup',h_lan:'Open the setup Wi-Fi: hold KEY for 8 s (or hold it while powering on), then join “AirTraffic-Setup”.',
+exit:'Finish setup',h_lan:'Open the setup Wi-Fi: hold KEY for 8 s (or hold it while powering on), then join “AirTraffic-Setup”. It opens by itself when no saved network can be reached.',
 nets:'Saved networks',h_nets:'The device joins the strongest of them (up to 8) and switches when one is gone for a minute. Passwords are never shown.',
 scan:'Search networks in range',ssid:'Network name (SSID)',npw:'Password',eye:'Show',h_npw:'Leave empty for open networks. Tapping a network in the list above takes over its name.',
 netsave:'Save network',recon:'Reconnect (to the strongest network)',appw:'Password of the setup Wi-Fi',
@@ -388,6 +392,7 @@ $('eye').addEventListener('click',()=>{const p=$('npw');p.type=p.type==='passwor
 $('f_net').addEventListener('submit',async e=>{e.preventDefault();const id=$('ssid').value.trim(),pw=$('npw').value;
  if(pw&&(pw.length<8||pw.length>63)){note(false,T('Passwort: leer oder 8–63 Zeichen','Password: empty or 8–63 characters'));return}
  if(await wifi('/api/wifi',{ssid:id,pw})){$('npw').value='';$('ssid').value=''}});
+$('f_host').addEventListener('submit',e=>{e.preventDefault();$('host').blur();wifi('/api/host',{name:$('host').value.trim()})});
 $('reconBtn').addEventListener('click',()=>{if(confirm(T('Verbindung kurz trennen und mit dem stärksten gespeicherten Netz neu verbinden?','Disconnect briefly and reconnect to the strongest saved network?')))wifi('/api/reconnect',{})});
 $('exitBtn').addEventListener('click',()=>{location.href='/exit'});
 $('restartBtn').addEventListener('click',()=>{if(!confirm(T('Gerät neu starten?','Restart the device?')))return;
@@ -407,6 +412,8 @@ function status(s){const was=st&&st.ssid;st=s;if(cfg&&was!==s.ssid)nets(cfg);con
  if(s.ap)row(T('WLAN','Wi-Fi'),T('Mit dem Handy verbinden, um das Gerät einzurichten','Connect with your phone to set up the device'),'Setup-WLAN AirTraffic-Setup');
  else row(T('WLAN','Wi-Fi'),T('Über −67 dBm gut, unter −80 dBm schwach','Above −67 dBm good, below −80 dBm weak'),esc(s.ssid)+' ('+s.rssi+' dBm)',s.rssi<-80?'warn':'');
  row(T('Netzwerkadresse','Network address'),T('Unter dieser Adresse ist das Gerät im Browser erreichbar','The device can be reached in the browser at this address'),esc(s.ip)+(s.ap?'':'<br>'+esc(s.host)));
+ if(s.boards.length)row(T('Weitere Boards','Other boards'),T('Boards mit demselben Namen in diesem Netz','Boards with the same name on this network'),s.boards.map(b=>'<a href="http://'+esc(b[1])+'/">'+esc(b[0])+'</a>').join('<br>'));
+ if(document.activeElement!==$('host'))$('host').value=s.base;
  row(T('Laufzeit','Uptime'),T('Seit dem letzten Neustart','Since the last restart'),dur(s.up));
  row(T('Arbeitsspeicher','Memory'),T('Frei, RAM und PSRAM','Free, RAM and PSRAM'),s.heap+' KB · '+s.psram+' KB');
  $('status').innerHTML=R.join('')}

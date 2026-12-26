@@ -59,6 +59,7 @@ Board not detected? Hold `BOOT`, press `RST`, release `BOOT` and try again.
    Up to 8 networks can be stored; the device takes the strongest. Optionally a password for the setup Wi-Fi.
 3. Back on your own Wi-Fi, open `http://air-traffic-monitor.local` or the IP address shown and enter location and
    settings. Alternatively hold KEY for 8 s (opens the setup Wi-Fi).
+   Several boards on the same network number themselves: the first is called `air-traffic-monitor-1.local`, the second `air-traffic-monitor-2.local`. The first one also answers to `air-traffic-monitor.local`.
 
 **The device's page** is laid out like the project page: live picture of the display, status (data source, errors,
 credits left, route usage, Wi-Fi, memory), settings in groups and the log (last 80 messages). Changes are saved

@@ -355,7 +355,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 </nav>
 
 <main>
- <h1><span class="ttl">Air Traffic Monitor<span class="ver">v1.0.4</span></span>
+ <h1><span class="ttl">Air Traffic Monitor<span class="ver">v1.0.5</span></span>
  </h1>
 
  <!-- ===== Projekt ===== -->
@@ -611,7 +611,7 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
     <figure><img src="img/setup.png" alt="Geräteanzeige WLAN Setup mit Netzname AirTraffic-Setup und Adresse 192.168.4.1" width="960" height="510" loading="lazy"><figcaption>Setup-Bildschirm des Geräts</figcaption></figure>
     <div class="step"><b class="n">2</b><div>Mit dem Handy in dieses WLAN gehen. Die Einstellungsseite öffnet sich meist von selbst, sonst <span class="mono">http://192.168.4.1</span> aufrufen.</div></div>
     <div class="step"><b class="n">3</b><div>Unter <b>WLAN und Heimnetz</b> auf <b>Netze in Reichweite suchen</b> tippen, das eigene Netz antippen, Passwort eingeben und <b>Netz speichern</b>. Das Gerät beendet das Setup-WLAN, verbindet sich und zeigt danach Netzname, IP-Adresse und <span class="mono">air-traffic-monitor.local</span>.</div></div>
-    <div class="step"><b class="n">4</b><div>Zurück ins eigene WLAN und im Browser <span class="mono">http://air-traffic-monitor.local</span> oder die angezeigte IP-Adresse öffnen, dort den Standort eintragen (<a href="#kap3-5">3.5</a>).</div></div>
+    <div class="step"><b class="n">4</b><div>Zurück ins eigene WLAN und im Browser <span class="mono">http://air-traffic-monitor.local</span> oder die angezeigte IP-Adresse öffnen, dort den Standort eintragen (<a href="#kap3-5">3.5</a>). Mehrere Boards im selben Netz nummerieren sich selbst: Das erste heißt <span class="mono">air-traffic-monitor-1.local</span>, das zweite <span class="mono">air-traffic-monitor-2.local</span>. Auf <span class="mono">air-traffic-monitor.local</span> hört das erste.</div></div>
     <h4>Einstellungen und Protokoll im Heimnetz</h4>
     <p>Solange das Gerät mit dem WLAN verbunden ist, ist seine Seite von jedem Gerät im selben Netz erreichbar, ohne Setup-WLAN. Sie ist aufgebaut wie diese Projektseite: oben das Live-Bild des Displays, darunter Status, die Einstellungen in Gruppen und das Protokoll; jede Änderung wird sofort gespeichert und übernommen. Zum Ausprobieren ohne Gerät: <a href="demo/" target="_blank" rel="noopener">Demo</a>.</p>
     <ul>
@@ -706,7 +706,7 @@ pio device monitor       # serial log, 115200 baud</code></pre>
     <figure><img src="img/setup.png" alt="Device screen Wi-Fi setup with network name AirTraffic-Setup and address 192.168.4.1" width="960" height="510" loading="lazy"><figcaption>Setup screen of the device</figcaption></figure>
     <div class="step"><b class="n">2</b><div>Join this network with your phone. The settings page usually opens by itself; otherwise open <span class="mono">http://192.168.4.1</span>.</div></div>
     <div class="step"><b class="n">3</b><div>Under <b>Wi-Fi and home network</b> tap <b>Search networks in range</b>, tap your network, enter the password and tap <b>Save network</b>. The device closes the setup Wi-Fi, connects and then shows the network name, IP address and <span class="mono">air-traffic-monitor.local</span>.</div></div>
-    <div class="step"><b class="n">4</b><div>Back on your own Wi-Fi, open <span class="mono">http://air-traffic-monitor.local</span> or the IP address shown in a browser and enter the location (<a href="#kap3-5-en">3.5</a>).</div></div>
+    <div class="step"><b class="n">4</b><div>Back on your own Wi-Fi, open <span class="mono">http://air-traffic-monitor.local</span> or the IP address shown in a browser and enter the location (<a href="#kap3-5-en">3.5</a>). Several boards on the same network number themselves: the first is called <span class="mono">air-traffic-monitor-1.local</span>, the second <span class="mono">air-traffic-monitor-2.local</span>. The first one also answers to <span class="mono">air-traffic-monitor.local</span>.</div></div>
     <h4>Settings and log in the home network</h4>
     <p>While the device is connected to Wi-Fi, its page can be reached from any device on the same network, without the setup Wi-Fi. It is laid out like this project page: the live picture of the display at the top, then status, the settings in groups and the log; every change is saved and applied right away. To try it without a device: <a href="demo/?lang=en" target="_blank" rel="noopener">Demo</a>.</p>
     <ul>

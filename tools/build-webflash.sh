@@ -18,6 +18,8 @@ build() {  # env  output
     0x10000 "$b/firmware.bin"
 }
 
+python3 tools/gen_webpage.py   # Einstellungsseite für die Firmware
+python3 tools/gen_demo.py
 build t-display-s3 air-traffic-monitor.bin
 build t-display-s3-touch air-traffic-monitor-touch.bin
 version="$(python3 tools/version.py)"

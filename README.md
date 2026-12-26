@@ -59,6 +59,7 @@ Board nicht erkannt? `BOOT` halten, `RST` drücken, `BOOT` loslassen und neu ver
    Bis zu 8 Netze lassen sich speichern; das Gerät nimmt das stärkste. Optional ein Passwort für das Setup-WLAN.
 3. Zurück im eigenen WLAN `http://air-traffic-monitor.local` oder die angezeigte IP-Adresse öffnen und
    Standort und Einstellungen eintragen. Alternativ KEY 8 s halten (öffnet das Setup-WLAN).
+   Mehrere Boards im selben Netz nummerieren sich selbst: Das erste heißt `air-traffic-monitor-1.local`, das zweite `air-traffic-monitor-2.local`. Auf `air-traffic-monitor.local` hört das erste.
 
 **Die Seite des Geräts** ist aufgebaut wie die Projektseite: Live-Bild des Displays, Status (Datenquelle, Fehler,
 Rest-Credits, Routen-Verbrauch, WLAN, Speicher), Einstellungen in Gruppen und Protokoll (letzte 80 Meldungen).

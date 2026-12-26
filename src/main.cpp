@@ -20,7 +20,6 @@
 #include <Arduino.h>
 #include <Arduino_GFX_Library.h>
 #include <WiFi.h>
-#include <ESPmDNS.h>
 #include <WiFiManager.h>
 #include <ArduinoJson.h>
 #include <esp_heap_caps.h>
@@ -35,6 +34,7 @@
 #include "config.h"
 #include "feed.h"
 #include "logbuf.h"
+#include "names.h"
 #include "model.h"
 #include "settings.h"
 #if ATM_TOUCH
@@ -492,7 +492,10 @@ void handleStatus() {
   d["rssi"] = WiFi.RSSI();
   d["ip"] = inSetupAp() && WiFi.status() != WL_CONNECTED ? WiFi.softAPIP().toString()
                                                          : WiFi.localIP().toString();
-  d["host"] = String(cfg::kHostname) + ".local";
+  d["host"] = names::host() + ".local";
+  d["base"] = names::base();
+  const String boards = names::json();
+  d["boards"] = serialized(boards.substring(boards.indexOf('[')));  // the others with this name
   d["up"] = now / 1000;
   d["heap"] = ESP.getFreeHeap() / 1024;
   d["psram"] = ESP.getFreePsram() / 1024;
@@ -606,10 +609,14 @@ void handleWifiAdd() {
     return;
   }
   if (inSetupAp()) {
-    sendResult(true, ui::tr("Gespeichert. Das Gerät beendet jetzt das Setup-WLAN und verbindet sich; "
-                            "danach ist diese Seite im Heimnetz unter http://air-traffic-monitor.local erreichbar.",
-                            "Saved. The device now closes the setup Wi-Fi and connects; afterwards this page "
-                            "is at http://air-traffic-monitor.local in the home network."));
+    char msg[240];
+    snprintf(msg, sizeof(msg),
+             ui::tr("Gespeichert. Das Gerät beendet jetzt das Setup-WLAN und verbindet sich; "
+                    "danach ist diese Seite im Heimnetz unter http://%s.local erreichbar.",
+                    "Saved. The device now closes the setup Wi-Fi and connects; afterwards this page "
+                    "is at http://%s.local in the home network."),
+             names::base().c_str());
+    sendResult(true, msg);
     g_net_added = true;
     g_wm.stopConfigPortal();  // ends the portal loop after this reply
   } else {
@@ -660,6 +667,11 @@ void addWebRoutes() {
   w.on("/api/wifi", HTTP_POST, handleWifiAdd);
   w.on("/api/wifi/delete", HTTP_POST, handleWifiDelete);
   w.on("/api/reconnect", HTTP_POST, handleReconnect);
+  w.on("/api/host", HTTP_POST, [] {
+    const bool ok = names::set(g_wm.server->arg("name"));
+    sendResult(ok, ok ? ui::tr("Gespeichert", "Saved")
+                      : ui::tr("Nur Buchstaben, Ziffern und Bindestrich", "Letters, digits and hyphens only"));
+  });
   w.on("/api/restart", HTTP_POST, [] {
     g_wm.server->send(200, "text/plain", "ok");
     delay(300);
@@ -678,7 +690,7 @@ void setupWifiManager() {
   // count as portal access for WiFiManager's timeout)
   g_wm.setAPClientCheck(true);
   g_wm.setAPCallback([](WiFiManager*) { showPortalMessage(ui::tr("WLAN Setup", "Wi-Fi setup")); });
-  g_wm.setHostname(cfg::kHostname);
+  g_wm.setHostname(names::base());
   g_wm.setWebServerCallback(addWebRoutes);
 }
 
@@ -690,17 +702,17 @@ bool g_lan_web = false;
 
 void lanWebStart() {
   if (g_lan_web || !settings::get().lan_portal || WiFi.status() != WL_CONNECTED) return;
-  if (MDNS.begin(cfg::kHostname)) MDNS.addService("http", "tcp", 80);
+  names::enable(true);
   g_wm.startWebPortal();
   g_lan_web = true;
-  logbuf::printf("Settings in the home network: http://%s.local or http://%s", cfg::kHostname,
+  logbuf::printf("Settings in the home network: http://%s.local or http://%s", names::host().c_str(),
                  WiFi.localIP().toString().c_str());
 }
 
 void lanWebStop() {
   if (!g_lan_web) return;
   g_wm.stopWebPortal();
-  MDNS.end();
+  names::enable(false);
   g_lan_web = false;
 }
 
@@ -1061,6 +1073,8 @@ void setup() {
 
   showMessage("Air Traffic", "Monitor", ui::tr("Verbinde mit WLAN ...", "Connecting to Wi-Fi ..."));
 
+  names::begin(cfg::kHostname);
+  names::enable(settings::get().lan_portal);
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   setupWifiManager();
@@ -1082,7 +1096,7 @@ void setup() {
     if (settings::get().lan_portal) {
       // where the settings are reachable from now on
       const String ip = "*http://" + WiFi.localIP().toString();
-      const String host = String("*") + cfg::kHostname + ".local";
+      const String host = String("*") + names::host() + ".local";
       showMessage(ui::tr("Verbunden", "Connected"), ssid.c_str(), ip.c_str(), host.c_str());
       delay(2500);
     } else {
@@ -1140,7 +1154,19 @@ void loop() {
     s_wifi_lost_ms = 0;
     delay(300);  // let the reply reach the browser
     lanWebStop();
-    joinSaved();
+    if (!joinSaved()) {
+      // no saved network answers: open the setup Wi-Fi like the other projects do, and try the
+      // saved networks again every minute as long as nobody is connected to it
+      g_wm.setConfigPortalTimeout(60);
+      while (WiFi.status() != WL_CONNECTED && !runSetupAp(ui::tr("Kein WLAN", "No Wi-Fi")) && !joinSaved()) {}
+      g_wm.setConfigPortalTimeout(cfg::kPortalTimeoutSec);
+      applySettingsChange();
+      g_btn_a.reset();
+      g_btn_b.reset();
+#if ATM_TOUCH
+      touch::reset();
+#endif
+    }
     lanWebStart();
     g_last_lan_try_ms = millis();
   }
