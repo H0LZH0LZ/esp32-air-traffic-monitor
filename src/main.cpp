@@ -672,6 +672,20 @@ void addWebRoutes() {
     sendResult(ok, ok ? ui::tr("Gespeichert", "Saved")
                       : ui::tr("Nur Buchstaben, Ziffern und Bindestrich", "Letters, digits and hyphens only"));
   });
+  w.on("/api/defaults", HTTP_POST, [] {
+    settings::resetView();
+    logbuf::printf("Settings reset to defaults");
+    g_apply_pending = true;
+    sendConfig();
+  });
+  w.on("/api/reset", HTTP_POST, [] {
+    g_wm.server->send(200, "text/plain", "ok");
+    delay(300);  // let the reply reach the browser
+    settings::eraseAll();
+    names::erase();
+    nets::eraseAll();
+    ESP.restart();
+  });
   w.on("/api/restart", HTTP_POST, [] {
     g_wm.server->send(200, "text/plain", "ok");
     delay(300);

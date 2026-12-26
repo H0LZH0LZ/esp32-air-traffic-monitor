@@ -19,5 +19,7 @@ bool remove(const char* ssid);
  *  15 s per network tried). Without saved networks it tries the network the Wi-Fi chip
  *  last used (earlier firmware) and saves it on success. */
 bool connectBest();
+/** Forgets all networks, also the one the Wi-Fi chip stored itself. Restart afterwards. */
+void eraseAll();
 
 }  // namespace nets

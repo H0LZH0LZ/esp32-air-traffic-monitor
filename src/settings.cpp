@@ -80,4 +80,31 @@ void save() {
   p.end();
 }
 
+void resetView() {
+  static Settings d;  // static: the key buffers are too large for the web task's stack
+  d = Settings();
+  d.lat = s_settings.lat;
+  d.lon = s_settings.lon;
+  d.lang = s_settings.lang;
+  d.lan_portal = s_settings.lan_portal;
+  memcpy(d.fr24_key, s_settings.fr24_key, sizeof(d.fr24_key));
+  memcpy(d.apl_key, s_settings.apl_key, sizeof(d.apl_key));
+  memcpy(d.osky_id, s_settings.osky_id, sizeof(d.osky_id));
+  memcpy(d.osky_secret, s_settings.osky_secret, sizeof(d.osky_secret));
+  memcpy(d.airlabs_key, s_settings.airlabs_key, sizeof(d.airlabs_key));
+  memcpy(d.fa_key, s_settings.fa_key, sizeof(d.fa_key));
+  memcpy(d.ap_pass, s_settings.ap_pass, sizeof(d.ap_pass));
+  s_settings = d;
+  save();
+}
+
+void eraseAll() {
+  for (const char* ns : {kNs, "atmusage"}) {
+    Preferences p;
+    if (!p.begin(ns, false)) continue;
+    p.clear();
+    p.end();
+  }
+}
+
 }  // namespace settings

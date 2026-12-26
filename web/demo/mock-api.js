@@ -91,6 +91,12 @@
     if (u === '/api/config') { return wait(function () { return reply(JSON.stringify(m === 'POST' ? post(o.body) : config())); }); }
     if (u === '/api/status') { return wait(function () { return reply(JSON.stringify(status())); }); }
     if (u === '/api/log') { return wait(function () { return reply(LOG.join('\n') + '\n', 'text/plain'); }); }
+    if (u === '/api/defaults') {
+      var keep = { lat: S.lat, lon: S.lon, lang: S.lang, lanweb: S.lanweb, keys: S.keys, nets: S.nets, ap: S.ap };
+      S = Object.assign(JSON.parse(JSON.stringify(DEF)), keep); save(); sim(); window.DEMO_LOG('settings', 'reset to defaults');
+      return wait(function () { return reply(JSON.stringify(config())); });
+    }
+    if (u === '/api/reset') { window.DEMO_RESET(); setTimeout(function () { location.reload(); }, 1200); return wait(function () { return reply('ok', 'text/plain'); }); }
     if (u === '/api/restart') { started = Date.now(); LOG = []; window.DEMO_LOG('demo', 'Air Traffic Monitor (Demo) neu gestartet'); return wait(function () { return reply('ok', 'text/plain'); }); }
     /* WLAN: nur die Namen werden gespeichert, Passwörter verwirft die Demo */
     var res = function (ok, de, en) { return reply(JSON.stringify({ ok: ok, msg: T(de, en) })); };

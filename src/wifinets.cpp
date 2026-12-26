@@ -141,4 +141,10 @@ bool connectBest() {
   return false;
 }
 
+void eraseAll() {
+  s_count = 0;
+  save();
+  WiFi.disconnect(true, true);
+}
+
 }  // namespace nets

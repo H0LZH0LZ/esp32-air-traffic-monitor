@@ -55,7 +55,7 @@ Board not detected? Hold `BOOT`, press `RST`, release `BOOT` and try again.
 
 1. On first start the device opens the access point **`AirTraffic-Setup`**.
    Connect your phone; the settings page usually opens by itself, otherwise open `http://192.168.4.1`.
-2. Under **Wi-Fi and home network** → **Search networks in range**: tap the network, enter the password, **Save network**.
+2. Under **Wi-Fi** → **Search networks in range**: tap the network, enter the password, **Save network**.
    Up to 8 networks can be stored; the device takes the strongest. Optionally a password for the setup Wi-Fi.
 3. Back on your own Wi-Fi, open `http://air-traffic-monitor.local` or the IP address shown and enter location and
    settings. Alternatively hold KEY for 8 s (opens the setup Wi-Fi).

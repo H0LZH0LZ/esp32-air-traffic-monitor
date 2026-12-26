@@ -140,7 +140,7 @@ h2.coll[aria-expanded=false]+*{display:none}
 <label>Sprache / Language<select id="langSel"><option value="de">Deutsch</option><option value="en">English</option></select></label>
 <label><span data-i="appear">Darstellung</span><select id="themeSel"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
 <h3 data-i="secs">Abschnitte</h3>
-<a href="#s_status">Status</a><a href="#s_loc" data-i="loc">Standort</a><a href="#s_disp" data-i="disp">Anzeige</a><a href="#s_pos" data-i="pos">Positionsdaten</a><a href="#s_route" data-i="route">Routen</a><a href="#s_wifi" data-i="wifi">WLAN und Heimnetz</a><a href="#s_log" data-i="log">Protokoll</a>
+<a href="#s_loc" data-i="loc">Standort</a><a href="#s_disp" data-i="disp">Anzeige</a><a href="#s_pos" data-i="pos">Positionsdaten</a><a href="#s_route" data-i="route">Routen</a><a href="#s_wifi" data-i="wifi">WLAN</a><a href="#s_status">Status</a><a href="#s_log" data-i="log">Protokoll</a><a href="#s_reset" data-i="s_reset">Zurücksetzen</a>
 <h3 data-i="help">Hilfe</h3>
 <a id="proj" href="https://h0lzh0lz.github.io/esp32-air-traffic-monitor/" target="_blank" rel="noopener" data-i="proj">Projektseite ↗</a>
 </nav>
@@ -149,9 +149,6 @@ h2.coll[aria-expanded=false]+*{display:none}
 <div class="pcb"><div class="bezel"><canvas id="lcd" width="320" height="170" role="img" aria-label="Display"></canvas></div></div>
 <small id="lcdcap" data-i="lcdcap">Live-Bild des Displays</small>
 <!--DEMO-->
-
-<h2 id="s_status">Status</h2>
-<section class="card" id="status"><div class="srow"><div class="k" data-i="loading">Wird geladen …</div></div></section>
 
 <h2 id="s_loc" data-i="loc">Standort</h2>
 <form class="card" id="f_loc">
@@ -211,7 +208,7 @@ h2.coll[aria-expanded=false]+*{display:none}
 </div>
 </section>
 
-<h2 id="s_wifi" data-i="wifi">WLAN und Heimnetz</h2>
+<h2 id="s_wifi" data-i="wifi">WLAN</h2>
 <section class="card">
 <div id="apbox" hidden>
 <small class="first" data-i="h_ap">Du bist mit dem Setup-WLAN des Geräts verbunden. Trage unten dein WLAN ein; danach beendet das Gerät das Setup-WLAN, verbindet sich und startet die Anzeige.</small>
@@ -238,8 +235,11 @@ h2.coll[aria-expanded=false]+*{display:none}
 <div class="chk"><input type="checkbox" id="lanweb" name="lanweb"><label for="lanweb" data-i="lanweb">Diese Seite im Heimnetz anbieten</label></div>
 <small data-i="h_lanweb">Unter http://air-traffic-monitor.local und der IP des Geräts. Aus: nur noch über das Setup-WLAN (KEY 8 s halten).</small>
 <small id="lanbox" data-i="h_lan">Setup-WLAN öffnen: KEY 8 s halten (oder beim Einschalten gedrückt halten), dann mit „AirTraffic-Setup“ verbinden. Ist kein gespeichertes Netz erreichbar, öffnet es sich von selbst.</small>
-<div class="btns"><button type="button" class="sec" id="exitBtn" data-i="exit" hidden>Einrichtung beenden</button><button type="button" class="sec" id="restartBtn" data-i="restart">Neu starten</button></div>
+<div class="btns"><button type="button" class="sec" id="exitBtn" data-i="exit" hidden>Einrichtung beenden</button></div>
 </section>
+
+<h2 id="s_status">Status</h2>
+<section class="card" id="status"><div class="srow"><div class="k" data-i="loading">Wird geladen …</div></div></section>
 
 <h2 id="s_log" data-i="log">Protokoll</h2>
 <section class="card">
@@ -248,13 +248,21 @@ h2.coll[aria-expanded=false]+*{display:none}
 <div class="chk"><input type="checkbox" id="logAuto" checked><label for="logAuto" data-i="logauto">Automatisch aktualisieren (alle 5 s)</label></div>
 <div class="btns"><button type="button" class="sec" id="logRef" data-i="refresh">Aktualisieren</button><button type="button" class="sec" id="logCopy" data-i="copy">Kopieren</button><button type="button" class="sec" id="logDl" data-i="dl">Herunterladen</button></div>
 </section>
+
+<h2 id="s_reset" data-i="s_reset">Zurücksetzen</h2>
+<section class="card">
+<button type="button" class="sec" id="defBtn" data-i="defs">Einstellungen auf Standard</button>
+<small data-i="h_defs">Standort, Zugangsdaten, WLAN und Name im Netz bleiben.</small>
+<button type="button" class="sec" id="restartBtn" data-i="rst">Neu starten</button>
+<button type="button" class="sec" id="facBtn" data-i="fac">Alles löschen, auch WLAN und Zugangsdaten</button>
+</section>
 <div id="msg"></div>
 </main>
 <footer>© Christian Holz</footer>
 <script>
 // Texte: Deutsch steht im HTML, Englisch kommt aus EN (Schlüssel = data-i / data-p).
 const EN={appear:'Appearance',secs:'Sections',help:'Help',proj:'Project page ↗',loc:'Location',disp:'Display',pos:'Position data',route:'Routes',
-wifi:'Wi-Fi and home network',log:'Log',lcdcap:'Live picture of the display',loading:'Loading …',lat:'Latitude',lon:'Longitude',
+wifi:'Wi-Fi',log:'Log',lcdcap:'Live picture of the display',loading:'Loading …',lat:'Latitude',lon:'Longitude',
 h_latlon:'Centre of the radar in decimal degrees, e.g. 50.0379 / 8.5622 (Frankfurt airport).',search:'Find a place',ex:'e.g. Leipzig',find:'Search',
 h_search:'The search sends the place name to Open-Meteo and needs internet (not available in the setup Wi-Fi). The location itself goes to the service that supplies the flight data.',
 floor:'Minimum altitude in ft (0 = everything, incl. on the ground)',units:'Units',u0:'Metric<small>km, m, km/h</small>',u1:'Aviation<small>nm, ft, kt</small>',
@@ -274,7 +282,7 @@ nets:'Saved networks',h_nets:'The device joins the strongest of them (up to 8) a
 scan:'Search networks in range',ssid:'Network name (SSID)',npw:'Password',eye:'Show',h_npw:'Leave empty for open networks. Tapping a network in the list above takes over its name.',
 netsave:'Save network',recon:'Reconnect (to the strongest network)',appw:'Password of the setup Wi-Fi',
 h_appw:'Without a password “AirTraffic-Setup” is open. With a password (8–63 characters) the display shows it while the setup Wi-Fi is running – whoever sees the device can join, nobody else in radio range. Applies the next time the setup Wi-Fi opens.',
-restart:'Restart',h_log:'Messages from the device about data sources, routes and settings, newest first (time in UTC). Access data never appears here.',
+s_reset:'Reset',defs:'Settings to defaults',h_defs:'Location, access data, Wi-Fi and network name stay.',rst:'Restart',fac:'Delete everything, including Wi-Fi and access data',h_log:'Messages from the device about data sources, routes and settings, newest first (time in UTC). Access data never appears here.',
 logauto:'Refresh automatically (every 5 s)',refresh:'Refresh',copy:'Copy',dl:'Download'};
 const $=id=>document.getElementById(id),doc=document.documentElement;
 let lang='de';
@@ -395,6 +403,10 @@ $('f_net').addEventListener('submit',async e=>{e.preventDefault();const id=$('ss
 $('f_host').addEventListener('submit',e=>{e.preventDefault();$('host').blur();wifi('/api/host',{name:$('host').value.trim()})});
 $('reconBtn').addEventListener('click',()=>{if(confirm(T('Verbindung kurz trennen und mit dem stärksten gespeicherten Netz neu verbinden?','Disconnect briefly and reconnect to the strongest saved network?')))wifi('/api/reconnect',{})});
 $('exitBtn').addEventListener('click',()=>{location.href='/exit'});
+$('defBtn').addEventListener('click',()=>{if(confirm(T('Einstellungen auf Standard zurücksetzen? Standort, Zugangsdaten und WLAN bleiben.','Reset the settings to defaults? Location, access data and Wi-Fi stay.')))
+ fetch('/api/defaults',{method:'POST'}).then(r=>r.json()).then(c=>{show(c);note(true,T('Zurückgesetzt ✓','Reset ✓'))}).catch(()=>note(false,T('Keine Antwort vom Gerät','No answer from the device')))});
+$('facBtn').addEventListener('click',()=>{if(confirm(T('Wirklich alles löschen? Danach ist das Gerät nur noch über sein Setup-WLAN erreichbar.','Really delete everything? The device can then only be reached through its setup Wi-Fi.')))
+ fetch('/api/reset',{method:'POST'}).then(r=>note(r.ok,T('Gelöscht, startet neu …','Deleted, restarting …'))).catch(()=>note(false,T('Keine Antwort vom Gerät','No answer from the device')))});
 $('restartBtn').addEventListener('click',()=>{if(!confirm(T('Gerät neu starten?','Restart the device?')))return;
  fetch('/api/restart',{method:'POST'}).then(r=>note(r.ok,r.ok?T('Startet neu …','Restarting …'):T('Fehler','Error'))).catch(()=>note(false,T('Keine Antwort vom Gerät','No answer from the device')))});
 // ---- Status ----

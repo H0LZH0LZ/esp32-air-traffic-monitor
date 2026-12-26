@@ -55,7 +55,7 @@ Board nicht erkannt? `BOOT` halten, `RST` drücken, `BOOT` loslassen und neu ver
 
 1. Beim ersten Start öffnet das Gerät den Access Point **`AirTraffic-Setup`**.
    Mit dem Handy verbinden; die Einstellungsseite öffnet sich meist von selbst, sonst `http://192.168.4.1` aufrufen.
-2. Unter **WLAN und Heimnetz** → **Netze in Reichweite suchen**: Netz antippen, Passwort eingeben, **Netz speichern**.
+2. Unter **WLAN** → **Netze in Reichweite suchen**: Netz antippen, Passwort eingeben, **Netz speichern**.
    Bis zu 8 Netze lassen sich speichern; das Gerät nimmt das stärkste. Optional ein Passwort für das Setup-WLAN.
 3. Zurück im eigenen WLAN `http://air-traffic-monitor.local` oder die angezeigte IP-Adresse öffnen und
    Standort und Einstellungen eintragen. Alternativ KEY 8 s halten (öffnet das Setup-WLAN).

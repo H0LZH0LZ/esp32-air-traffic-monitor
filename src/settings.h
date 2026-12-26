@@ -36,6 +36,8 @@ namespace settings {
 
 Settings& get();
 void load();
+void resetView();  // back to the defaults; location, language, access data and home-network page stay
+void eraseAll();   // settings, access data and usage counters; restart afterwards
 void save();
 
 }  // namespace settings
