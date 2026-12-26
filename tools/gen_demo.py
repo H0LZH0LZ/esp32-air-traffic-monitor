@@ -111,7 +111,7 @@ def main():
                 + read('web', 'demo', 'demo-ui.js') + '</script></body>')
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8') as f:
-        f.write(page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + LANG_JS, 1))
+        f.write(page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + LANG_JS, 1).replace('</head>', '<style>\n' + read('web', 'board.css') + '</style></head>', 1))
     shutil.copyfile(os.path.join(ROOT, 'web', 'font.woff2'), os.path.join(OUT, 'font.woff2'))
     print('docs/demo/index.html: %d Byte' % len(page.encode()))
 

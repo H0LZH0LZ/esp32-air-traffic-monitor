@@ -5,7 +5,7 @@
 Live air traffic around your location on the 1.9″ display of the **LilyGO T-Display-S3**:
 a radar with a rotating sweep on the left, the data of the selected flight on the right.
 
-![Radar with flight details](docs/img/radar-metric-en.png)
+![Radar with flight details](docs/readme/radar-metric-en.png)
 
 **[Project page with browser installation](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/?lang=en)** · **[Demo](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/demo/?lang=en)**
 
@@ -37,7 +37,7 @@ a radar with a rotating sweep on the left, the data of the selected flight on th
 
 | Aviation units + auto mode | No traffic | Wi-Fi setup |
 |---|---|---|
-| ![](docs/img/radar-aviation.png) | ![](docs/img/empty.png) | ![](docs/img/setup.png) |
+| ![](docs/readme/radar-aviation.png) | ![](docs/readme/empty.png) | ![](docs/readme/setup.png) |
 
 *(The images are rendered with `tools/preview` from exactly the drawing code of the firmware.)*
 

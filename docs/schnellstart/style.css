@@ -3,7 +3,7 @@
 @font-face { font-family: "Raleway"; src: url("fonts/Raleway-Bold.ttf") format("truetype"); font-weight: 700; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: "Raleway", Arial, sans-serif; font-variant-numeric: lining-nums; color: #1a1a1a; font-size: 10pt; line-height: 1.4; -webkit-print-color-adjust: exact; }
-.page { position: relative; width: 210mm; height: 297mm; padding: 11mm 15mm 18mm; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; break-after: page; }
+.page { position: relative; width: 210mm; height: 297mm; padding: 11mm 15mm 18mm; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: 8mm; break-after: page; }
 .page:last-child { break-after: auto; }
 h1 { font-size: 19pt; line-height: 1.2; margin: 0; }
 .sub { margin: 1mm 0 0; color: #555; font-size: 10.8pt; }
@@ -34,7 +34,7 @@ td.k { font-weight: 700; }
 .url { font-weight: 700; font-size: 11pt; text-align: center; }
 .qr { display: flex; gap: 3mm; align-items: center; font-size: 8.6pt; color: #555; }
 .qr svg { width: 22mm; height: 22mm; flex: none; }
-.more { padding: 2.5mm 4mm; border: .4mm solid var(--accent); border-radius: 2mm; text-align: center; line-height: 1.6; }
+.more { margin-top: auto; padding: 2.5mm 4mm; border: .4mm solid var(--accent); border-radius: 2mm; text-align: center; line-height: 1.6; }
 a { color: inherit; text-decoration: none; }
 .pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
 .pics figure { margin: 0; }
@@ -52,3 +52,4 @@ a { color: inherit; text-decoration: none; }
 .box td { padding-top: .8mm; padding-bottom: .8mm; }
 .foot { position: absolute; bottom: 8mm; left: 15mm; right: 15mm; border-top: .4mm solid var(--accent); padding-top: 1.5mm; font-size: 8.4pt; color: #444; display: flex; justify-content: space-between; }
 code { font-family: inherit; font-weight: 700; }
+/* Inhalt beginnt immer oben, freier Platz bleibt unten */
