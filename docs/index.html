@@ -25,11 +25,8 @@ var KEY = 'airtraffic.';
   try { if (localStorage.getItem(KEY + 'navoff') === '1') { d.classList.add('navoff'); } } catch (e) {}
 })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Raleway für die Seite (B612 nutzt nur noch die Demo) -->
-<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:'Raleway';src:url(demo/font.woff2) format('woff2');font-weight:100 900;font-display:swap}
 /* ---------- Farben (ausschließlich über Variablen) ---------- */
 :root{
  --rad:4px;
@@ -119,6 +116,7 @@ main>h1 .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Gruppen */
 .grp>h2{display:flex;align-items:center;gap:10px;min-height:52px;margin:0;padding:0 2px;font-size:18px;font-weight:700;
  scroll-margin-top:calc(var(--hh) + var(--sat))}
+h1 .ver{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:var(--rad);background:var(--acc);color:var(--accfg);font-size:12px;font-weight:600;letter-spacing:.02em;vertical-align:2px}
 .grp>h2 .num{color:var(--mute);font-weight:600;min-width:18px}
 .grp>section{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);margin:0 0 20px;padding:6px 16px}
 h2.coll{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;border-radius:var(--rad)}
@@ -134,15 +132,15 @@ h2.coll::after{content:"";margin-left:auto;margin-right:12px;width:8px;height:8p
 @media (max-width:360px){#allBtn{width:44px;justify-content:center;padding:0}#allBtn .tx{display:none}}
 
 /* Einstieg */
-.intro{padding:0!important;overflow:hidden}
-.hero{display:flex;gap:20px;align-items:center;padding:20px;border-top:4px solid var(--acc)}
+.intro{padding:0!important;overflow:hidden;border-top:4px solid var(--acc)!important}
+.hero{display:flex;gap:20px;align-items:center;padding:0 20px 20px}
 .hero img{width:128px;height:128px;flex:none;border-radius:var(--rad)}
 .hero .ht{font-size:22px;font-weight:700;margin:0 0 6px;line-height:1.2}
 .hero p{margin:0;font-size:14px;color:var(--mute)}
 @media (max-width:600px){.hero{flex-direction:column;align-items:flex-start}}
 
 /* Bild der Geräteanzeige mit Link zur Demo (Gehäuse: eigene Farben) */
-.shot{display:block;max-width:640px;margin:0 auto 20px;color:inherit;text-decoration:none}
+.shot{display:block;max-width:640px;margin:20px auto;color:inherit;text-decoration:none}
 .shot img{display:block;width:100%;height:auto;padding:10px;background:#0c0c0e;border-radius:10px;box-shadow:inset 0 0 0 1px #2a2a2e}
 .shotbtn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-top:12px;padding:8px 14px;text-align:center;
  border:1px solid var(--line);border-radius:var(--rad);background:var(--card2);color:var(--acc);font-weight:600}
@@ -351,7 +349,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 </nav>
 
 <main>
- <h1><span class="ttl">Air Traffic Monitor</span>
+ <h1><span class="ttl">Air Traffic Monitor<span class="ver">v1.0.0</span></span>
  </h1>
 
  <!-- ===== Projekt ===== -->
@@ -360,6 +358,11 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
    <button id="allBtn" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="allIc" d="M4 3l4 4 4-4M4 9l4 4 4-4"/></svg><span class="tx"></span></button>
   </h2>
   <section class="intro">
+   <a class="shot" href="demo/" target="_blank" rel="noopener">
+    <img data-l="de" src="img/radar-metric.png" alt="Geräteanzeige: links Radar mit Flugzeugen, rechts Rufzeichen, Route und Flugdaten" width="960" height="510">
+    <img data-l="en" src="img/radar-metric-en.png" alt="Device screen: radar with aircraft on the left, callsign, route and flight data on the right" width="960" height="510">
+    <span class="shotbtn"><span data-l="de">Demo öffnen: Display, Live-Daten und Einstellungen im Browser</span><span data-l="en">Open the demo: display, live data and settings in the browser</span> ↗</span>
+   </a>
    <div class="hero">
     <img src="img/icon.svg" alt="" width="128" height="128">
     <div>
@@ -369,11 +372,6 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
      <p data-l="en">Firmware for the LilyGO T-Display-S3: a sweeping radar scope around your location on the left, callsign, airline, route and flight data of the selected aircraft on the right. Data from adsb.fi, adsb.lol or OpenSky (automatic failover) and adsbdb.com, set up from your phone, installed straight from the browser.</p>
     </div>
    </div>
-   <a class="shot" href="demo/" target="_blank" rel="noopener">
-    <img data-l="de" src="img/radar-metric.png" alt="Geräteanzeige: links Radar mit Flugzeugen, rechts Rufzeichen, Route und Flugdaten" width="960" height="510">
-    <img data-l="en" src="img/radar-metric-en.png" alt="Device screen: radar with aircraft on the left, callsign, route and flight data on the right" width="960" height="510">
-    <span class="shotbtn"><span data-l="de">Demo öffnen: Display, Live-Daten und Einstellungen im Browser</span><span data-l="en">Open the demo: display, live data and settings in the browser</span> ↗</span>
-   </a>
   </section>
  </div>
 
@@ -1037,7 +1035,7 @@ GFX_DIR=/tmp/Arduino_GFX tools/preview/build.sh</code></pre>
      <tr><td>Arduino-ESP32</td><td><span data-l="de">Laufzeitumgebung</span><span data-l="en">runtime framework</span></td><td>LGPL 2.1</td></tr>
      <tr><td>ESP Web Tools</td><td><span data-l="de">Installation im Browser (Ordner ewt/)</span><span data-l="en">browser installation (folder ewt/)</span></td><td>Apache 2.0</td></tr>
      <tr><td>B612</td><td><span data-l="de">Schrift auf dem Gerät (Airbus, Polarsys) und in der Demo</span><span data-l="en">font on the device (Airbus, Polarsys) and in the demo</span></td><td>SIL OFL 1.1</td></tr>
-     <tr><td>Raleway</td><td><span data-l="de">Schrift dieser Seite (Google Fonts) und der Seite im Gerät</span><span data-l="en">font of this page (Google Fonts) and of the page in the device</span></td><td>SIL OFL 1.1</td></tr>
+     <tr><td>Raleway</td><td><span data-l="de">Schrift dieser Seite und der Seite im Gerät</span><span data-l="en">font of this page and of the page in the device</span></td><td>SIL OFL 1.1</td></tr>
      <tr><td>adsb.fi</td><td><span data-l="de">Flugzeugpositionen</span><span data-l="en">aircraft positions</span></td><td><span data-l="de">offene Daten, Nutzungsbedingungen des Dienstes</span><span data-l="en">open data, service terms</span></td></tr>
      <tr><td>adsb.lol</td><td><span data-l="de">Flugzeugpositionen, erster Ersatz für adsb.fi</span><span data-l="en">aircraft positions, first fallback for adsb.fi</span></td><td><a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL 1.0</a></td></tr>
      <tr><td>OpenSky Network</td><td><span data-l="de">Datenquelle am Gerät (mit Konto oder anonym als letzter Ersatz); Live-Modus der Demo (Abfrage direkt aus deinem Browser, Standort auf ca. 1 km gerundet)</span><span data-l="en">data source on the device (with an account, or anonymously as last resort); live mode of the demo (requested straight from your browser, location rounded to about 1 km)</span></td><td><a href="https://opensky-network.org/about/terms-of-use" target="_blank" rel="noopener"><span data-l="de">Nutzungsbedingungen von OpenSky</span><span data-l="en">OpenSky terms of use</span></a><span data-l="de"> (nicht kommerziell)</span><span data-l="en"> (non-commercial)</span></td></tr>

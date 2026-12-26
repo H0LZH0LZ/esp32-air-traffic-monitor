@@ -1,16 +1,15 @@
-# Air Traffic Monitor – ADS-B radar for the LilyGO T-Display-S3
+# Air Traffic Monitor
 
 🇩🇪 [Deutsch](README.md) · 🇬🇧 **English**
 
 Live air traffic around your location on the 1.9″ display of the **LilyGO T-Display-S3**:
 a radar with a rotating sweep on the left, the data of the selected flight on the right.
 
-![Radar with flight details](docs/img/radar-metric.png)
+![Radar with flight details](docs/img/radar-metric-en.png)
 
-The idea and the data sources come from **[FlightScnr](https://github.com/yashmulgaonkar/FlightScnr)**
-by yashmulgaonkar (for the round LilyGO T-Encoder Pro and Waveshare Knob).
-This firmware is a lean reimplementation for the rectangular 320×170 display
-with two buttons, with or without touch.
+**[Project page with browser installation](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/?lang=en)** · **[Demo](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/demo/?lang=en)**
+
+> **Status:** version 1.0.0, tested on the board.
 
 ## Features
 
@@ -42,6 +41,23 @@ with two buttons, with or without touch.
 
 *(The images are rendered with `tools/preview` from exactly the drawing code of the firmware.)*
 
+## Installation
+
+1. Install the firmware from the [project page](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/?lang=en#kap3) (Chrome or Edge on a PC) or [build it yourself](#building-it-yourself).
+2. On first start the device opens the access point **`AirTraffic-Setup`**.
+   Connect your phone; the settings page usually opens by itself, otherwise open `http://192.168.4.1`.
+3. Under **Wi-Fi and home network** → **Search networks in range**: tap the network, enter the password, **Save network**.
+   Up to 8 networks can be stored; the device takes the strongest. Optionally a password for the setup Wi-Fi.
+4. Back on your own Wi-Fi, open `http://air-traffic-monitor.local` or the IP address shown and enter location and
+   settings. Alternatively hold KEY for 8 s (opens the setup Wi-Fi).
+
+**The device's page** is laid out like the project page: live picture of the display, status (data source, errors,
+credits left, route usage, Wi-Fi, memory), settings in groups and the log (last 80 messages). Changes are saved
+right away. In the home network it can be reached while the device is connected. It has no password; it never
+shows access data. Switch off with “Offer this page in the home network”.
+[Demo without a device](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/demo/?lang=en): the same page with a simulated display,
+BOOT/KEY buttons and “Live” with real aircraft around the location set.
+
 ## Operation
 
 The display is used in landscape; the two buttons sit next to the USB-C socket.
@@ -61,24 +77,7 @@ If the selected aircraft no longer appears in the data, the selection jumps to t
 tap the right half = next aircraft, tap the range at the top left = next range,
 hold 1 s = auto mode on/off, double tap = light/dark. The buttons keep working.
 
-## Setup
-
-1. Flash the firmware (see below).
-2. On first start the device opens the access point **`AirTraffic-Setup`**.
-   Connect your phone; the settings page usually opens by itself, otherwise open `http://192.168.4.1`.
-3. Under **Wi-Fi and home network** → **Search networks in range**: tap the network, enter the password, **Save network**.
-   Up to 8 networks can be stored; the device takes the strongest. Optionally a password for the setup Wi-Fi.
-4. Back on your own Wi-Fi, open `http://air-traffic-monitor.local` or the IP address shown and enter location and
-   settings. Alternatively hold KEY for 8 s (opens the setup Wi-Fi).
-
-**The device's page** is laid out like the project page: live picture of the display, status (data source, errors,
-credits left, route usage, Wi-Fi, memory), settings in groups and the log (last 80 messages). Changes are saved
-right away. In the home network it can be reached while the device is connected. It has no password; it never
-shows access data. Switch off with “Offer this page in the home network”.
-[Demo without a device](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/demo/?lang=en): the same page with a simulated display,
-BOOT/KEY buttons and “Live” with real aircraft around the location set.
-
-Settings:
+### Settings
 
 | Field | Meaning | Default |
 |---|---|---|
@@ -149,7 +148,7 @@ Airport codes are shown as IATA codes when the table knows the airport (`EDDF` �
 
 The settings are stored in flash (NVS) and are kept after a restart.
 
-## Build and flash
+## Building it yourself
 
 Requirement: [PlatformIO](https://platformio.org/) (VS Code extension or CLI).
 
@@ -183,7 +182,7 @@ Platform: espressif32 6.9.0 (Arduino-ESP32 2.0.17).
 GPIO 15 is set HIGH at start so the display also gets power on battery.
 The image is drawn completely in a buffer in PSRAM and transferred in one piece, so it does not flicker.
 
-## Project structure
+### Project structure
 
 ```
 src/
@@ -224,7 +223,12 @@ Adjusting the layout is quickest with the PC preview, without flashing every tim
   [OpenFlights](https://openflights.org/data) (ODbL), aircraft types from the Mictronics database via
   [tar1090-db](https://github.com/wiedehopf/tar1090-db) (no license file, used here non-commercially only).
 
-## License
+## Origin and licenses
+
+The idea and the data sources come from **[FlightScnr](https://github.com/yashmulgaonkar/FlightScnr)**
+by yashmulgaonkar (for the round LilyGO T-Encoder Pro and Waveshare Knob).
+This firmware is a lean reimplementation for the rectangular 320×170 display
+with two buttons, with or without touch.
 
 [CC BY-NC-SA 4.0](LICENSE). The project builds on FlightScnr (same license).
 The font *B612* (Airbus/Polarsys) is under the SIL Open Font License 1.1
