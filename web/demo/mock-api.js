@@ -10,7 +10,10 @@
   var DEF = window.DEMO_DEF;  /* Standardwerte aus der Firmware (gen_demo.py) */
   var KEY = 'airtraffic.demo', REAL = { apl: 'aplkey', al: 'alkey', fr24: 'fr24key' };
   var S, started = Date.now(), LOG = [], used = [0, 0, 0], host = 'air-traffic-monitor';
+  /* ?vorschau: Übersichtsseite, immer im Auslieferungszustand, eigene gespeicherte Werte bleiben unberührt */
+  var PREVIEW = /[?&]vorschau/.test(location.search);
   function ls(k, v) {
+    if (PREVIEW) { return ''; }
     try {
       if (v === undefined) { return localStorage.getItem(k) || ''; }
       if (v === null) { localStorage.removeItem(k); } else { localStorage.setItem(k, v); }
