@@ -43,12 +43,21 @@ a radar with a rotating sweep on the left, the data of the selected flight on th
 
 ## Installation
 
-1. Install the firmware from the [project page](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/?lang=en#kap3) (Chrome or Edge on a PC) or [build it yourself](#building-it-yourself).
-2. On first start the device opens the access point **`AirTraffic-Setup`**.
+**Quick start:** two pages for printing, [English](docs/Quick-start.pdf) and [German](docs/Schnellstart.pdf)
+
+- **In the browser (easiest):** open the [project page](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/?lang=en#kap3) in Chrome or Edge on a PC, connect the board, “Install firmware”. When updating, leave the erase box unticked to keep your settings.
+- **Arduino IDE:** unpack [AirTrafficMonitor.zip](https://h0lzh0lz.github.io/esp32-air-traffic-monitor/arduino/AirTrafficMonitor.zip), open `AirTrafficMonitor/AirTrafficMonitor.ino`. Install “esp32 by Espressif” in the Boards Manager (checked with 3.3.12) and *GFX Library for Arduino* 1.7.0, *ArduinoJson* 7.4.2 and *WiFiManager* 2.0.17 in the Library Manager. Board *LilyGo T-Display-S3*, *USB CDC On Boot*: *Enabled*, upload. Touch version: first add the line `-DATM_TOUCH=1` to `build_opt.h`.
+- **PlatformIO:** clone the repository, then `pio run -t upload`, with touch `pio run -e t-display-s3-touch -t upload`.
+
+Board not detected? Hold `BOOT`, press `RST`, release `BOOT` and try again.
+
+### Set up
+
+1. On first start the device opens the access point **`AirTraffic-Setup`**.
    Connect your phone; the settings page usually opens by itself, otherwise open `http://192.168.4.1`.
-3. Under **Wi-Fi and home network** → **Search networks in range**: tap the network, enter the password, **Save network**.
+2. Under **Wi-Fi and home network** → **Search networks in range**: tap the network, enter the password, **Save network**.
    Up to 8 networks can be stored; the device takes the strongest. Optionally a password for the setup Wi-Fi.
-4. Back on your own Wi-Fi, open `http://air-traffic-monitor.local` or the IP address shown and enter location and
+3. Back on your own Wi-Fi, open `http://air-traffic-monitor.local` or the IP address shown and enter location and
    settings. Alternatively hold KEY for 8 s (opens the setup Wi-Fi).
 
 **The device's page** is laid out like the project page: live picture of the display, status (data source, errors,

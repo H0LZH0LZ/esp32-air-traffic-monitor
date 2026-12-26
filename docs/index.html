@@ -284,6 +284,8 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
  .shot{break-inside:avoid}
  footer.copy{margin:0}
 }
+.lh{grid-column:1/-1;margin:10px 0 -4px;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.doc h4{margin:20px 0 6px;font-size:15px;font-weight:700}
 </style>
 </head>
 <body>
@@ -349,7 +351,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 </nav>
 
 <main>
- <h1><span class="ttl">Air Traffic Monitor<span class="ver">v1.0.1</span></span>
+ <h1><span class="ttl">Air Traffic Monitor<span class="ver">v1.0.2</span></span>
  </h1>
 
  <!-- ===== Projekt ===== -->
@@ -358,11 +360,10 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
    <button id="allBtn" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="allIc" d="M4 3l4 4 4-4M4 9l4 4 4-4"/></svg><span class="tx"></span></button>
   </h2>
   <section class="intro">
-   <a class="shot" href="demo/" target="_blank" rel="noopener">
+   <div class="shot">
     <img data-l="de" src="img/radar-metric.png" alt="Geräteanzeige: links Radar mit Flugzeugen, rechts Rufzeichen, Route und Flugdaten" width="960" height="510">
     <img data-l="en" src="img/radar-metric-en.png" alt="Device screen: radar with aircraft on the left, callsign, route and flight data on the right" width="960" height="510">
-    <span class="shotbtn"><span data-l="de">Demo öffnen: Display, Live-Daten und Einstellungen im Browser</span><span data-l="en">Open the demo: display, live data and settings in the browser</span> ↗</span>
-   </a>
+   </div>
    <div class="hero">
     <img src="img/icon.svg" alt="" width="128" height="128">
     <div>
@@ -379,11 +380,21 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
  <div class="grp">
   <h2 id="links" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Links &amp; Dokumente</span><span data-l="en">Links &amp; documents</span></h2>
   <section class="tiles">
-   <a class="row" href="https://github.com/H0LZH0LZ/esp32-air-traffic-monitor" target="_blank" rel="noopener"><span><span class="t">GitHub</span><small class="note" data-l="de">Repository mit Quellcode und Dokumentation</small><small class="note" data-l="en">Repository with source code and documentation</small></span></a>
-   <a class="row" href="demo/" target="_blank" rel="noopener"><span><span class="t">Demo</span><small class="note" data-l="de">Display, Live-Daten, Einstellungen und Protokoll im Browser</small><small class="note" data-l="en">Display, live data, settings and log in the browser</small></span></a>
-   <a class="row" href="firmware/air-traffic-monitor.bin" download><span><span class="t">Firmware (.bin)</span><small class="note" data-l="de">Gesamtimage ab Adresse 0x0, 16 MB Flash</small><small class="note" data-l="en">Merged image at address 0x0, 16 MB flash</small></span></a>
-   <a class="row" href="https://github.com/yashmulgaonkar/FlightScnr" target="_blank" rel="noopener"><span><span class="t">FlightScnr</span><small class="note" data-l="de">Vorbild: ADS-B-Radar für runde Displays</small><small class="note" data-l="en">Original: ADS-B radar for round displays</small></span></a>
-   <a class="row" href="https://github.com/Xinyuan-LilyGO/T-Display-S3" target="_blank" rel="noopener"><span><span class="t">LilyGO T-Display-S3</span><small class="note" data-l="de">Hersteller-Repository mit Schaltplan</small><small class="note" data-l="en">Manufacturer repository with schematic</small></span></a>
+   <a class="row" href="demo/" target="_blank" rel="noopener"><span><span class="t">Demo</span><small class="note"><span data-l="de">Display, Live-Daten, Einstellungen und Protokoll im Browser, ohne Board</span><span data-l="en">Display, live data, settings and log in the browser, no board needed</span></small></span></a>
+   <a class="row" data-l="de" href="https://github.com/H0LZH0LZ/esp32-air-traffic-monitor" target="_blank" rel="noopener"><span><span class="t">GitHub</span><small class="note">Quellcode und Anleitung</small></span></a>
+   <a class="row" data-l="en" href="https://github.com/H0LZH0LZ/esp32-air-traffic-monitor/blob/main/README.en.md" target="_blank" rel="noopener"><span><span class="t">GitHub</span><small class="note">Source code and guide</small></span></a>
+   <a class="row" data-l="de" href="Schnellstart.pdf" target="_blank"><span><span class="t">Schnellstart (PDF)</span><small class="note">Zwei Seiten A4 zum Ausdrucken</small></span></a>
+   <a class="row" data-l="en" href="Quick-start.pdf" target="_blank"><span><span class="t">Quick start (PDF)</span><small class="note">Two A4 pages for printing</small></span></a>
+   <p class="lh"><span data-l="de">Installieren</span><span data-l="en">Install</span></p>
+   <a class="row" data-l="de" href="#kap3-1"><span><span class="t">Im Browser</span><small class="note">Fertige Firmware mit Chrome oder Edge aufspielen</small></span></a>
+   <a class="row" data-l="en" href="#kap3-1-en"><span><span class="t">In the browser</span><small class="note">Install the ready-made firmware with Chrome or Edge</small></span></a>
+   <a class="row" data-l="de" href="#arduino"><span><span class="t">Arduino IDE</span><small class="note">ZIP laden, öffnen, hochladen</small></span></a>
+   <a class="row" data-l="en" href="#arduino-en"><span><span class="t">Arduino IDE</span><small class="note">Get the ZIP, open it, upload</small></span></a>
+   <a class="row" data-l="de" href="#platformio"><span><span class="t">PlatformIO</span><small class="note">Mit einem Befehl bauen und aufspielen</small></span></a>
+   <a class="row" data-l="en" href="#platformio-en"><span><span class="t">PlatformIO</span><small class="note">Build and upload with one command</small></span></a>
+   <p class="lh"><span data-l="de">Vorbilder und Quellen</span><span data-l="en">Inspiration and sources</span></p>
+   <a class="row" href="https://github.com/yashmulgaonkar/FlightScnr" target="_blank" rel="noopener"><span><span class="t">FlightScnr</span><small class="note"><span data-l="de">Vorlage: ADS-B-Radar für runde Displays</span><span data-l="en">Original: ADS-B radar for round displays</span></small></span></a>
+   <a class="row" href="https://github.com/Xinyuan-LilyGO/T-Display-S3" target="_blank" rel="noopener"><span><span class="t">LilyGO T-Display-S3</span><small class="note"><span data-l="de">Hersteller-Repository mit Schaltplan</span><span data-l="en">Manufacturer repository with schematic</span></small></span></a>
   </section>
  </div>
 
@@ -577,7 +588,13 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
     <p class="msg warn" id="scNo" hidden></p>
    </div>
    <div data-l="de">
-    <h3 id="kap3-3"><span class="num">3.3</span>Mit PlatformIO bauen</h3>
+    <h3 id="kap3-3"><span class="num">3.3</span>Mit Arduino IDE oder PlatformIO</h3>
+<h4 id="arduino">Mit der Arduino IDE</h4>
+<div class="step"><b class="n">1</b><div><a href="arduino/AirTrafficMonitor.zip" download>AirTrafficMonitor.zip</a> herunterladen und entpacken.</div></div>
+<div class="step"><b class="n">2</b><div>Im <b>Boardverwalter</b> „esp32 by Espressif“ installieren (geprüft mit 3.3.12), im <b>Bibliotheksverwalter</b> <b>GFX Library for Arduino</b> 1.7.0, <b>ArduinoJson</b> 7.4.2 und <b>WiFiManager</b> 2.0.17.</div></div>
+<div class="step"><b class="n">3</b><div><code>AirTrafficMonitor/AirTrafficMonitor.ino</code> öffnen, Board <b>LilyGo T-Display-S3</b> wählen, <b>USB CDC On Boot</b> auf „Enabled“ stellen und hochladen.</div></div>
+<p>Für die Touch-Version vorher in <code>build_opt.h</code> eine Zeile <code>-DATM_TOUCH=1</code> ergänzen.</p>
+<h4 id="platformio">Mit PlatformIO</h4>
     <p>Für eigene Änderungen am Code. Voraussetzung ist <a href="https://platformio.org/" target="_blank" rel="noopener">PlatformIO</a> (VS-Code-Erweiterung oder Kommandozeile). Bibliotheken und Toolchain lädt PlatformIO beim ersten Bauen selbst.</p>
     <pre><code>git clone https://github.com/H0LZH0LZ/esp32-air-traffic-monitor
 cd esp32-air-traffic-monitor
@@ -666,7 +683,13 @@ pio device monitor       # serielles Log, 115200 Baud</code></pre>
     <p>Die Reichweite wird nicht im Portal, sondern mit <kbd>KEY</kbd> am Gerät eingestellt und ebenfalls gespeichert.</p>
    </div>
    <div data-l="en">
-    <h3 id="kap3-3-en"><span class="num">3.3</span>Build with PlatformIO</h3>
+    <h3 id="kap3-3-en"><span class="num">3.3</span>With the Arduino IDE or PlatformIO</h3>
+<h4 id="arduino-en">With the Arduino IDE</h4>
+<div class="step"><b class="n">1</b><div>Download <a href="arduino/AirTrafficMonitor.zip" download>AirTrafficMonitor.zip</a> and unpack it.</div></div>
+<div class="step"><b class="n">2</b><div>In the <b>Boards Manager</b> install “esp32 by Espressif” (checked with 3.3.12), in the <b>Library Manager</b> <b>GFX Library for Arduino</b> 1.7.0, <b>ArduinoJson</b> 7.4.2 and <b>WiFiManager</b> 2.0.17.</div></div>
+<div class="step"><b class="n">3</b><div>Open <code>AirTrafficMonitor/AirTrafficMonitor.ino</code>, select the board <b>LilyGo T-Display-S3</b>, set <b>USB CDC On Boot</b> to “Enabled” and upload.</div></div>
+<p>For the touch version, first add a line <code>-DATM_TOUCH=1</code> to <code>build_opt.h</code>.</p>
+<h4 id="platformio-en">With PlatformIO</h4>
     <p>For your own code changes. You need <a href="https://platformio.org/" target="_blank" rel="noopener">PlatformIO</a> (VS Code extension or command line). PlatformIO fetches the libraries and toolchain on the first build.</p>
     <pre><code>git clone https://github.com/H0LZH0LZ/esp32-air-traffic-monitor
 cd esp32-air-traffic-monitor

@@ -248,7 +248,9 @@ void secure(WiFiClientSecure& client, bool verify) {
     client.setInsecure();  // public, read-only data; no secrets are sent
     return;
   }
-#if ATM_HAVE_CA_BUNDLE
+#if ESP_IDF_VERSION_MAJOR >= 5
+  client.useBuiltinCACertBundle();   // Arduino core 3.x (Arduino IDE) brings its own list, in a newer format
+#elif ATM_HAVE_CA_BUNDLE
   client.setCACertBundle(kCaBundle);
 #else
   client.setInsecure();

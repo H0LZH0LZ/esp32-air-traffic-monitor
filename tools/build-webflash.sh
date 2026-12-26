@@ -24,5 +24,6 @@ version="$(python3 tools/version.py)"
 sed -i.bak -E "s/\"version\": \"[^\"]*\"/\"version\": \"$version\"/" docs/firmware/manifest.json docs/firmware/manifest-touch.json
 sed -i.bak -E "s/(<span class=\"ver\">v)[^<]*/\1$version/" docs/index.html
 rm docs/firmware/*.bak docs/index.html.bak
+python3 tools/make_arduino.py docs/arduino
 echo "Version $version"
 ls -l docs/firmware/*.bin
