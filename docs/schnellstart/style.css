@@ -14,6 +14,7 @@ b.a { color: var(--accent); }
 .hero { display: grid; grid-template-columns: 90mm 1fr; gap: 7mm; align-items: center; }
 .hero > svg, .hero > img { width: 100%; display: block; }
 .hero > img { border-radius: 2mm; }
+.hero > svg.hoch { height: 84mm; width: auto; margin: 0 auto; }
 table { border-collapse: collapse; width: 100%; }
 td { padding: 1.1mm 3mm 1.1mm 0; vertical-align: top; border-top: .25mm solid #dcdce2; }
 tr:first-child td { border-top: 0; }
@@ -38,6 +39,7 @@ a { color: inherit; text-decoration: none; }
 .pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
 .pics figure { margin: 0; }
 .pics img { width: 100%; display: block; background: #0c0c0e; border-radius: 1.2mm; }
+.pics img.h { width: auto; height: 27.5mm; margin: 0 auto; }
 .pics figcaption { font-size: 9pt; text-align: center; margin-top: 1mm; }
 .set { font-size: 9.2pt; line-height: 1.32; }
 .set td { padding-top: .9mm; padding-bottom: .9mm; }

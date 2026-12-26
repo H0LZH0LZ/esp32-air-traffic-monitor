@@ -88,6 +88,9 @@ FONTS = ('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n
          '<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap" rel="stylesheet">\n')
 
 
+LANG_JS = """<script>/* ?lang=de oder ?lang=en in der Adresse geht vor */try{const l=new URLSearchParams(location.search).get('lang');if(l==='de'||l==='en')localStorage.setItem('airtraffic.lang',l)}catch(e){}</script>"""
+
+
 def main():
     page = gen_webpage.minify(read('web', 'index.html'))
 
@@ -108,7 +111,7 @@ def main():
                 + read('web', 'demo', 'demo-ui.js') + '</script></body>')
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8') as f:
-        f.write(page)
+        f.write(page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + LANG_JS, 1))
     shutil.copyfile(os.path.join(ROOT, 'web', 'font.woff2'), os.path.join(OUT, 'font.woff2'))
     print('docs/demo/index.html: %d Byte' % len(page.encode()))
 

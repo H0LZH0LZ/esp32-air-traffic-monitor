@@ -4,16 +4,31 @@
 <link rel="stylesheet" href="style.css"><style>body { --accent: #a86400; }</style></head>
 <body><div class="page">
 <div><h1>Air Traffic Monitor – Schnellstart</h1><p class="sub">Flugzeuge über dir, live auf einem kleinen Radar.</p><hr></div>
-<div class="hero"><svg viewBox="0 0 520 262" xmlns="http://www.w3.org/2000/svg" font-family="Raleway, Arial, sans-serif">
-  <rect x="14" y="40" width="452" height="182" rx="12" fill="#23262b" stroke="#111" stroke-width="2"/>
-  <rect x="30" y="54" width="352" height="154" rx="4" fill="#000"/>
-  <image href="../img/radar-metric.png" x="54" y="56" width="284" height="150" preserveAspectRatio="xMidYMid meet"/>
-  <g fill="#e9eaee" stroke="#0b0c0e" stroke-width="2"><rect x="410" y="62" width="34" height="30" rx="4"/><rect x="410" y="170" width="34" height="30" rx="4"/></g>
-  <g fill="#8c9099"><circle cx="427" cy="77" r="8"/><circle cx="427" cy="185" r="8"/></g>
-  <rect x="440" y="110" width="44" height="42" rx="7" fill="#d9dbe0" stroke="#222" stroke-width="2"/><rect x="452" y="123" width="32" height="16" rx="6" fill="#fff" stroke="#555" stroke-width="1.4"/>
-  <g stroke="#444" stroke-width="1.3" fill="none"><path d="M427 62V22M427 200V240M478 152V240M196 54V22"/></g>
-  <g font-size="16" fill="#111" text-anchor="middle" font-weight="700"><text x="427" y="16">KEY</text><text x="419" y="257">BOOT</text><text x="484" y="257">USB-C</text><text x="196" y="16">Display</text></g>
-</svg>
+<div class="hero"><svg viewBox="-4 -66 944 536" xmlns="http://www.w3.org/2000/svg" font-family="Raleway, Arial, sans-serif">
+ <defs>
+  <linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a5293"/><stop offset="1" stop-color="#173465"/></linearGradient>
+  <linearGradient id="rand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2d32"/><stop offset=".08" stop-color="#141518"/><stop offset="1" stop-color="#08090a"/></linearGradient>
+  <linearGradient id="usb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d9199"/><stop offset=".09" stop-color="#d5d8dd"/><stop offset=".45" stop-color="#eef0f3"/><stop offset=".9" stop-color="#c4c7ce"/><stop offset="1" stop-color="#7f838b"/></linearGradient>
+  <radialGradient id="knopf" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b8bcc4"/></radialGradient>
+ </defs>
+ <rect x="6" y="9" width="912" height="405" rx="26" fill="#000" opacity=".14"/>
+ <rect x="700" y="0" width="210" height="405" rx="24" fill="url(#pcb)"/>
+ <rect x="0" y="0" width="797" height="405" rx="26" fill="url(#rand)" stroke="#3a3c42" stroke-width="2"/>
+ <rect x="760" y="24" width="15" height="357" rx="2" fill="#3d62a8"/>
+ <g fill="#0b0c0e" stroke="#a9adb5" stroke-width="3.5"><circle cx="34" cy="30" r="10"/><circle cx="34" cy="375" r="10"/></g>
+ <rect x="14" y="101" width="40" height="203" rx="4" fill="#e6e7ea"/>
+ <text transform="translate(42 202) rotate(-90)" text-anchor="middle" font-size="25" letter-spacing="2" fill="#6a6d74">LILYGO</text>
+ <rect x="72" y="20" width="680" height="365" rx="6" fill="#000"/>
+ <g><rect x="846" y="22" width="46" height="60" rx="6" fill="#23262b"/><ellipse cx="869" cy="52" rx="15" ry="18" fill="url(#knopf)"/>
+ <rect x="846" y="323" width="46" height="60" rx="6" fill="#23262b"/><ellipse cx="869" cy="353" rx="15" ry="18" fill="url(#knopf)"/></g>
+ <g fill="#c9ccd2" stroke="#7b7f87" stroke-width="1.5"><rect x="822" y="125" width="20" height="10" rx="2"/><rect x="884" y="125" width="20" height="10" rx="2"/><rect x="822" y="270" width="20" height="10" rx="2"/><rect x="884" y="270" width="20" height="10" rx="2"/></g>
+ <rect x="808" y="132" width="118" height="141" rx="7" fill="url(#usb)" stroke="#6d7179" stroke-width="2"/>
+ <path d="M918 134V271" stroke="#8b8f97" stroke-width="2"/><path d="M810 202.500H868" stroke="#9a9ea6" stroke-width="2"/>
+ <g fill="#8f939b" stroke="#777b83" stroke-width="1.500"><rect x="868" y="158" width="26" height="13" rx="3"/><rect x="868" y="234" width="26" height="13" rx="3"/></g>
+ <image href="../img/radar-metric.png" x="76" y="24" width="672" height="357" preserveAspectRatio="xMidYMid slice"/>
+ <g stroke="#555" stroke-width="3" fill="none"><path d="M412 2V-22"/><path d="M869 22V-22"/><path d="M862 383V424M909 274V424"/></g>
+ <g font-size="30" font-weight="700" text-anchor="middle" fill="#111"><text x="412" y="-34">Display</text><text x="869" y="-34">KEY</text><text x="815" y="456">BOOT</text><text x="896" y="456" text-anchor="start" style="display:none"></text></g>
+ <g font-size="30" font-weight="700" fill="#111"><text x="936" y="456" text-anchor="end">USB</text></g></svg>
 <table class="keys"><tr><td class="k">BOOT</td><td class="n">kurz</td><td>nächstes Flugzeug</td></tr><tr><td class="k"></td><td class="n">1 s</td><td>Auto-Modus an oder aus</td></tr><tr><td class="k">KEY</td><td class="n">kurz</td><td>nächste Reichweite</td></tr><tr><td class="k"></td><td class="n">2×</td><td>hell oder dunkel</td></tr><tr><td class="k"></td><td class="n">8 s</td><td>Setup-WLAN öffnen</td></tr></table></div>
 <div><h2>In vier Schritten</h2>
 <div class="step"><div><h3><span>1</span>Firmware aufspielen</h3><p>Projektseite in <b>Chrome oder Edge am PC</b> öffnen, Board mit einem USB-Datenkabel anschließen und „Firmware installieren“ anklicken.</p></div><div class="qr"><svg viewBox="0 0 33 33" class="segno"><path class="qrline" stroke="#000" d="M0 0.5h7m3 0h3m1 0h1m1 0h2m1 0h2m1 0h3m1 0h7m-33 1h1m5 0h1m4 0h1m2 0h4m3 0h2m1 0h1m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h5m1 0h1m6 0h2m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h2m3 0h1m1 0h3m2 0h3m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m2 0h1m3 0h1m2 0h1m1 0h1m1 0h2m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m1 0h3m2 0h1m5 0h1m4 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h1m1 0h1m1 0h1m2 0h2m2 0h1m1 0h1m1 0h2m-25 1h1m1 0h5m2 0h5m1 0h3m4 0h1m1 0h1m1 0h5m-31 1h2m1 0h3m2 0h1m1 0h1m1 0h1m1 0h1m1 0h5m2 0h1m2 0h2m1 0h2m1 0h1m-31 1h6m1 0h1m1 0h1m3 0h3m3 0h2m1 0h1m3 0h1m1 0h2m-29 1h1m4 0h2m1 0h2m2 0h2m3 0h5m1 0h1m1 0h4m-30 1h2m1 0h8m2 0h1m1 0h1m2 0h1m1 0h4m2 0h2m1 0h2m-29 1h1m2 0h1m1 0h3m1 0h1m2 0h1m1 0h3m2 0h1m2 0h1m3 0h3m-33 1h1m1 0h2m2 0h1m2 0h5m1 0h4m1 0h3m2 0h3m1 0h3m-28 1h2m1 0h2m2 0h1m1 0h4m1 0h4m2 0h3m2 0h2m-31 1h1m4 0h6m2 0h1m3 0h4m1 0h2m1 0h1m1 0h2m3 0h1m-31 1h1m1 0h1m3 0h1m1 0h1m1 0h2m2 0h5m1 0h2m2 0h2m1 0h2m1 0h1m-33 1h1m1 0h1m1 0h3m2 0h3m2 0h3m3 0h1m1 0h1m1 0h1m2 0h2m1 0h1m-31 1h1m1 0h2m1 0h1m1 0h1m1 0h1m3 0h2m1 0h1m1 0h1m2 0h2m2 0h1m1 0h4m1 0h1m-33 1h1m1 0h2m2 0h1m5 0h2m2 0h2m1 0h1m2 0h4m2 0h2m-30 1h1m2 0h1m13 0h4m2 0h1m2 0h1m5 0h1m-33 1h1m1 0h2m1 0h3m1 0h2m4 0h3m6 0h1m1 0h1m2 0h3m-32 1h1m1 0h1m1 0h2m1 0h2m1 0h2m2 0h1m1 0h1m1 0h1m1 0h2m1 0h1m4 0h4m-32 1h1m1 0h2m1 0h5m2 0h1m1 0h2m1 0h1m6 0h6m1 0h2m-25 1h2m2 0h1m1 0h1m3 0h3m3 0h1m3 0h1m1 0h3m-33 1h7m3 0h3m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m1 0h1m1 0h1m-31 1h1m5 0h1m1 0h1m2 0h1m1 0h2m1 0h1m2 0h3m1 0h2m3 0h5m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h3m3 0h1m2 0h1m1 0h1m1 0h6m-30 1h1m1 0h3m1 0h1m1 0h1m4 0h2m1 0h5m3 0h1m3 0h1m1 0h3m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h5m2 0h1m1 0h1m1 0h1m1 0h4m-28 1h1m5 0h1m2 0h1m1 0h1m4 0h1m4 0h1m3 0h1m2 0h1m1 0h1m-31 1h7m1 0h2m3 0h1m3 0h1m1 0h1m2 0h3m1 0h2m3 0h1"/></svg><span>Projektseite</span></div></div>
