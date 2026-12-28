@@ -113,8 +113,9 @@ def main():
                 + read('web', 'demo', 'demo-ui.js') + '</script></body>')
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8') as f:
-        f.write(page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + LANG_JS, 1).replace('</head>', '<style>\n' + read('web', 'board.css') + '</style></head>', 1))
+        f.write(page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + LANG_JS, 1).replace('</head>', '<style>\n' + read('web', 'board.css') + '</style></head>', 1).replace('</body>', '<script src="tasten.js"></script>\n<script>boardKeys.demo(".bezel","#dBoot","#dKey")</script>\n</body>', 1))
     shutil.copyfile(os.path.join(ROOT, 'web', 'font.woff2'), os.path.join(OUT, 'font.woff2'))
+    shutil.copyfile(os.path.join(ROOT, 'web', 'tasten.js'), os.path.join(OUT, 'tasten.js'))   # Tasten am gezeichneten Board, auch für die Projektseite
     for name in ('b612-Regular.woff2', 'b612-Bold.woff2'):   # Schrift des Displays (SIL OFL, tools/fontgen/ttf)
         shutil.copyfile(os.path.join(ROOT, 'web', 'demo', name), os.path.join(OUT, name))
     print('docs/demo/index.html: %d Byte' % len(page.encode()))

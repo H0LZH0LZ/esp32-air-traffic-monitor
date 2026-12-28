@@ -355,7 +355,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 </nav>
 
 <main>
- <h1><span class="ttl">Air Traffic Monitor<span class="ver">v2.0.8</span></span>
+ <h1><span class="ttl">Air Traffic Monitor<span class="ver">v2.0.9</span></span>
  </h1>
 
  <!-- ===== Projekt ===== -->
@@ -1580,6 +1580,14 @@ spy();
 
 })();
 
+</script>
+<script src="demo/tasten.js"></script>
+<script>
+// Im Board läuft die Demo, die gemalten Tasten wirken wie am Gerät
+if (window.boardKeys) {
+  boardKeys('.hero .shot img, .intro .shot img', { boot: '#dBoot', key: '#dKey', live: { src: 'demo/?vorschau' },
+    text: { boot: ['nächstes Flugzeug', 'next aircraft'], key: ['Reichweite', 'range'] } });
+}
 </script>
 </body>
 </html>
