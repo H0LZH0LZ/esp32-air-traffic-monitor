@@ -223,7 +223,7 @@ Adjusting the layout is quickest with the PC preview, without flashing every tim
 
 ### Version
 
-The last digit counts by itself: every commit that changes code or web pages raises it by one, pure text and documentation changes do not. For a bigger step, set the base version `FIRMWARE_VERSION` in `src/config.h` by hand, for example to `1.3.0`. `python3 tools/version.py` shows the current number. To get the new number onto the project page, run `tools/build-webflash.sh` and commit the result.
+The first digit shows the status: `0` not yet tested on the board, `1` tested, `2` tested and based on someone else’s project. The middle one counts larger changes, the last one smaller ones. It counts by itself: every commit that changes code or web pages raises it by one, pure text and documentation changes do not. For a larger change, set the base version `FIRMWARE_VERSION` in `src/config.h` by hand, for example to `1.3.0`. `python3 tools/version.py` shows the current number. To get the new number onto the project page, run `tools/build-webflash.sh` and commit the result.
 
 ## Notes
 

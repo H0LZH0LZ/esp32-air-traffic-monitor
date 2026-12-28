@@ -6,7 +6,8 @@
 Im Code steht die Grundversion, z. B. FIRMWARE_VERSION "1.2.0" (src/config.h). Die letzte Stelle wächst mit jedem
 Commit danach um eins: 1.2.1, 1.2.2 ... Nicht gezählt werden reine Text- und Doku-Änderungen (*.md, docs/),
 Abläufe (.github/) und Commits des automatischen Baus.
-Für einen größeren Schritt die Grundversion von Hand auf 1.3.0 oder 2.0.0 setzen, dann zählt es von dort weiter.
+Vorne: 0 = noch nicht am Board getestet, 1 = getestet, 2 = getestet und auf einem fremden Projekt aufgebaut.
+Mitte: größere Änderungen. Dafür die Grundversion von Hand erhöhen, z. B. auf 1.3.0, dann zählt es von dort weiter.
 
 Beim Bauen landet die Zahl als BUILD_VERSION in Firmware, Installer und Projektseite. Ohne Git (ZIP, Arduino IDE)
 gilt die Grundversion.

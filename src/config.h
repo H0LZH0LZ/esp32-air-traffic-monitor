@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#define FIRMWARE_VERSION "1.0.1"
+#define FIRMWARE_VERSION "2.0.8"
 // Grundversion, die letzte Stelle zählt der Bau selbst hoch: tools/version.py
 #ifdef BUILD_VERSION
 #define VERSION_TEXT_(x) #x
