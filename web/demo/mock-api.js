@@ -80,7 +80,7 @@
       used: used.slice(), have: [k.al, k.fa, k.fr24], lim: [S.limal, S.limfa, S.limfr],
       ap: !!S.ap, ssid: S.ap ? '' : (S.nets[0] || ''), rssi: -58 - Math.floor(now / 10000) % 5,
       ip: S.ap ? '192.168.4.1' : '192.168.178.57', host: host + '-1.local', base: host, boards: [],
-      up: Math.floor((now - started) / 1000), heap: 142, psram: 7610 };
+      up: Math.floor((now - started) / 1000), heap: 142, psram: 7610, v: 'Demo' };
   }
   function reply(body, type, code) {
     return new Response(body, { status: code || 200, headers: { 'Content-Type': type || 'application/json' } });

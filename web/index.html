@@ -428,6 +428,7 @@ function status(s){const was=st&&st.ssid;st=s;if(cfg&&was!==s.ssid)nets(cfg);con
  if(document.activeElement!==$('host'))$('host').value=s.base;
  row(T('Laufzeit','Uptime'),T('Seit dem letzten Neustart','Since the last restart'),dur(s.up));
  row(T('Arbeitsspeicher','Memory'),T('Frei, RAM und PSRAM','Free, RAM and PSRAM'),s.heap+' KB · '+s.psram+' KB');
+ row('Firmware',T('Installierte Version','Installed version'),esc(s.v));
  $('status').innerHTML=R.join('')}
 function loadStatus(){if(document.hidden){setTimeout(loadStatus,1000);return}
  fetch('/api/status').then(r=>r.json()).then(s=>{status(s);setTimeout(loadStatus,3000)}).catch(()=>{

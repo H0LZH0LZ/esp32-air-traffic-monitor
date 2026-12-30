@@ -477,6 +477,7 @@ void handleStatus() {
     d["cr"] = -1;
   }
   d["shown"] = g_count;
+  d["v"] = FIRMWARE_VERSION;
   uint16_t used[3];
   feed::routeUsage(&used[0], &used[1], &used[2]);
   const bool have[3] = {s.airlabs_key[0] != 0, s.fa_key[0] != 0, s.fr24_key[0] != 0};
@@ -740,7 +741,7 @@ void applySettingsChange() {
 
 /** Joins the strongest saved network and says so on the display. */
 bool joinSaved() {
-  showMessage("Air Traffic", "Monitor", ui::tr("Verbinde mit WLAN ...", "Connecting to Wi-Fi ..."));
+  showMessage("Air Traffic", "Monitor " FIRMWARE_VERSION, ui::tr("Verbinde mit WLAN ...", "Connecting to Wi-Fi ..."));
   return nets::connectBest();
 }
 
@@ -1085,7 +1086,7 @@ void setup() {
     for (;;) delay(1000);
   }
 
-  showMessage("Air Traffic", "Monitor", ui::tr("Verbinde mit WLAN ...", "Connecting to Wi-Fi ..."));
+  showMessage("Air Traffic", "Monitor " FIRMWARE_VERSION, ui::tr("Verbinde mit WLAN ...", "Connecting to Wi-Fi ..."));
 
   names::begin(cfg::kHostname);
   names::enable(settings::get().lan_portal);

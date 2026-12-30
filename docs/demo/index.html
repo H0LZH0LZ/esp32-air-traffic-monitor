@@ -345,7 +345,7 @@ h2.coll[aria-expanded=false]+*{display:none}
       used: used.slice(), have: [k.al, k.fa, k.fr24], lim: [S.limal, S.limfa, S.limfr],
       ap: !!S.ap, ssid: S.ap ? '' : (S.nets[0] || ''), rssi: -58 - Math.floor(now / 10000) % 5,
       ip: S.ap ? '192.168.4.1' : '192.168.178.57', host: host + '-1.local', base: host, boards: [],
-      up: Math.floor((now - started) / 1000), heap: 142, psram: 7610 };
+      up: Math.floor((now - started) / 1000), heap: 142, psram: 7610, v: 'Demo' };
   }
   function reply(body, type, code) {
     return new Response(body, { status: code || 200, headers: { 'Content-Type': type || 'application/json' } });
@@ -572,6 +572,7 @@ function status(s){const was=st&&st.ssid;st=s;if(cfg&&was!==s.ssid)nets(cfg);con
  if(document.activeElement!==$('host'))$('host').value=s.base;
  row(T('Laufzeit','Uptime'),T('Seit dem letzten Neustart','Since the last restart'),dur(s.up));
  row(T('Arbeitsspeicher','Memory'),T('Frei, RAM und PSRAM','Free, RAM and PSRAM'),s.heap+' KB · '+s.psram+' KB');
+ row('Firmware',T('Installierte Version','Installed version'),esc(s.v));
  $('status').innerHTML=R.join('')}
 function loadStatus(){if(document.hidden){setTimeout(loadStatus,1000);return}
  fetch('/api/status').then(r=>r.json()).then(s=>{status(s);setTimeout(loadStatus,3000)}).catch(()=>{
